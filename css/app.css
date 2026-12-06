@@ -1919,6 +1919,11 @@ body.still .tw,body.still .glint path{animation:none}
 /* bond-of / card-guide 12/05 夜: 大きく開いた札の言葉の札は押せる（その絆だけの一覧）／カードの見方の図 */
 #bigflip .words span.tapw{cursor:pointer;outline:2px solid rgba(255,214,90,.9);outline-offset:1px;box-shadow:0 0 6px rgba(255,214,90,.8)}
 .dk .qk .blb{font-size:15px;white-space:nowrap}
+/* 12/06 スマホで「絆の一覧」が光って読めない: .dk .qk .btn の金文字が金の地に乗っていた → 落ち着いた金の地に濃い字 */
+/* 12/06 スマホの縦で背が低い時（.bt.short）: 下の枠の説明2行（歌手・特性）は畳む。札の中身は「カードを大きく」で見られる。「置くと」の数字は残す */
+.bt.short .dock .say{min-height:0;margin-bottom:4px}
+.bt.short .dock .say .tx > span:not(.fit){display:none}
+.dk .qk .btn.blb{color:#2a1d02;text-shadow:none;background:linear-gradient(135deg,#e9cf7e,#c9972b);border-color:#8a6418}
 .bnd.bof .bex1{font-size:16.5px;line-height:1.7;margin:0 0 10px;padding:8px 12px;border:1px solid var(--gold);border-radius:10px;background:rgba(246,223,154,.08)}.bnd.bof .bex1 .pl{color:#ffe45c}
 .bnd .bo1{border:1px solid var(--gold);border-radius:12px;background:#2d2a20;padding:10px 12px;margin-top:10px}
 .bnd .bo1 h4{margin:0 0 6px;font-size:19px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;color:#fff}

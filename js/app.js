@@ -1325,12 +1325,24 @@
       return '<div class="hc' + (B.sel.i === i ? ' sel' : '') + (B.rec && B.rec.i === i && B.sel.i === i ? ' rec' : '') + '" data-a="hand" data-v="' + i + '"' + (row ? '>' + handTile(x, st, i) : ' style="zoom:' + zh.toFixed(3) + '">' + C.mini(x)) + '</div>';
     }).join('') + '</div><div class="acts"><span class="mine"><small>あなた<br>総合力</small><b>' + B.myPower + '</b></span>' + (row ? '<div class="say">' + say + '</div>' : '') + '<button class="btn" data-a="omakase"' + (B.busy || st.over ? ' disabled' : '') + '>おまかせ</button><button class="btn pri" data-a="go"' + (B.sel.i >= 0 && B.sel.s >= 0 && !B.busy ? '' : ' disabled') + '>決定</button></div></div></div>';
     var oh = bt.querySelector('.hand'), sl = oh ? oh.scrollLeft : 0;
-    bt.className = 'bt' + (row ? ' row' : '') + (wide ? ' wide' : '');
+    bt.className = 'bt' + (row ? ' row' : '') + (wide ? ' wide' : '') + (!row && ih < 800 ? ' short' : '');
     bt.style.setProperty('--bw', w + 'px');
     bt.innerHTML = h;
     var nh = bt.querySelector('.hand'), dk = bt.querySelector('.dock');
     if (nh && sl) nh.scrollLeft = sl;
-    if (dk) { bt.style.setProperty('--dk', dk.offsetHeight + 'px'); var first = !B.dkh; B.dkh = dk.offsetHeight; if (first && Math.abs(B.dkh - 296) > 6) renderBattle(); }
+    if (dk) { bt.style.setProperty('--dk', dk.offsetHeight + 'px'); var first = !B.dkh; B.dkh = dk.offsetHeight; if (first && Math.abs(B.dkh - 296) > 6) return renderBattle(); }
+    fitPortrait(bt, dk, row);
+  }
+  // 12/06 内田さん「スマホで対戦…自分のカードを置いた場所が見えない」: スマホの縦はアドレスバーの分だけ背が低く、
+  //   ステージの下半分（自分の札の列と「ここに置く」）が下の手札の枠の裏に入っていた。
+  //   縦の時は、上の部分（相手・ステージ）を手札の枠の上にちょうど収まる大きさへ縮める（形は変えない）。
+  function fitPortrait(bt, dk, row) {
+    var bin = bt.querySelector('.bin'), stg = bt.querySelector('.stages');
+    if (!bin || !stg) return;
+    bin.style.zoom = '';
+    if (row || !dk) return;
+    var need = stg.getBoundingClientRect().bottom + bt.scrollTop + 6, avail = window.innerHeight - dk.offsetHeight;
+    if (need > avail) { bin.style.zoom = Math.max(0.6, avail / need).toFixed(3); bt.scrollTop = 0; }
   }
   function zoneHtml(rows, side, s, zz, place) {
     return rows.map(function (r, j) {
