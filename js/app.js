@@ -315,7 +315,7 @@
     h += '<div class="packhero"><div class="glow"></div><div class="phk" data-a="open">' + pk() + '</div><div class="phs">' + qrH +
       (cp.mix ? '<p class="mixn">✨ <b>ミックスは、SR・SSR・SSSR が ほかのパックより出やすい！</b><br><span>ぜんぶの年代から出ます（SSR 以上が出る割合は、ほかのパックの約1.25倍）</span></p>' : '') + '<p class="left">今日はあと <b>' + d.packs.left + '</b> パック<small>（1パック5枚）</small></p>' + giftLine() +
       '<button class="btn pri" data-a="open"' + (d.packs.left > 0 ? '' : ' disabled') + '>パックを開ける</button>' +
-      '<button class="btn sm" data-a="lineup" style="margin-top:10px">このパックで出るカードを見る（' + (inSet.length + fabN) + '枚）</button></div></div>';
+      '<button class="btn sm" data-a="lineup" style="margin-top:10px">このパックで出るカードを見る（' + (inSet.length + fabN) + '枚）</button><button class="btn sm cdb" data-a="codeOpen">🎁 プレゼントコードを入れる</button></div></div>';
     h += oshiRow() + misPanel();
     h += '<details class="pn rates"><summary>🎴 カードの出現率（N・R・SR・SSR・SSSR が、それぞれ何%で出るか）<small class="mu">　押すと開きます</small></summary><table class="rt"><tr><th>レア度</th><th>重さ</th><th>人気</th><th>1〜4枚目</th><th>5枚目</th></tr>' +
       ORDER.slice().reverse().map(function (r) { return '<tr><td><b>' + r + '</b></td><td>' + R.weight[r] + '</td><td>' + R.pop[r] + '</td><td>' + R.rate[r] + '%</td><td>' + R.rateLast[r] + '%</td></tr>'; }).join('') +
@@ -901,6 +901,91 @@
       '<button class="btn wide" data-a="close2" style="margin-top:12px">✕ とじる</button></div>';
     ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
     if (netOn()) Online.myRec().then(function (r) { var e = $('ghProf'); if (e && r.shared) e.innerHTML = '🏠 留守番デッキの成績　<b>' + r.w + '勝 ' + r.l + '敗</b>（あなたのデッキと、ほかの人が戦った結果）'; }).catch(function () { /* 出さない */ });
+  }
+  // ===== 結果を画像にして出す（12/06 夕方 内田さん「みんながこのゲームをしてくれないと対人も増えない」→ 遊んだ人が SNS に出せる1枚）=====
+  //   歌のジャケットは使わない（札は色と文字だけ）。画像は手元で描くだけで、どこにも送らない。出すかどうかは遊んだ人が決める
+  var RES = null, RESIMG = null;
+  var RCOL = { N: ['#5b6070', '#3a3e4a'], R: ['#3d8bff', '#1d4f9c'], SR: ['#ffd23a', '#b8860b'], SSR: ['#ff6fb0', '#7a5cff'], SSSR: ['#fff3b0', '#c9972b'] };
+  function resCanvas() {
+    var r = RES, W0 = 1200, H0 = 675, cv = document.createElement('canvas'); cv.width = W0; cv.height = H0;
+    var x = cv.getContext('2d'), F = '"Mochiy Pop One","M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif';
+    var g = x.createLinearGradient(0, 0, W0, H0); g.addColorStop(0, '#2a1846'); g.addColorStop(1, '#101a33'); x.fillStyle = g; x.fillRect(0, 0, W0, H0);
+    for (var i = 0; i < 70; i++) { x.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.25).toFixed(2) + ')'; x.beginPath(); x.arc(Math.random() * W0, Math.random() * H0, Math.random() * 2.2, 0, 7); x.fill(); }
+    x.textAlign = 'left'; x.fillStyle = '#ffd95a'; x.font = '44px ' + F; x.fillText('推しフェス', 48, 78);
+    x.fillStyle = '#fff'; x.font = '24px ' + F; x.fillText('おはこカードバトル', 290, 76);
+    var big = r.w === 0 ? '勝利！' : (r.w === 1 ? '負け…' : '引き分け');
+    x.textAlign = 'center'; x.font = '120px ' + F; x.fillStyle = r.w === 0 ? '#ffd95a' : (r.w === 1 ? '#9fb4ff' : '#e9e4f6');
+    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 16; x.fillText(big, W0 / 2, 220); x.shadowBlur = 0;
+    x.font = '34px ' + F; x.fillStyle = '#fff'; x.fillText('あなた ' + r.a + ' － ' + r.b + ' 相手', W0 / 2, 278);
+    x.font = '26px ' + F; x.fillStyle = '#e9e4f6'; x.fillText(String(r.name).slice(0, 12) + '  vs  ' + String(r.opp).slice(0, 14) + '（' + r.kind + '）', W0 / 2, 322);
+    var cw = 196, ch = 230, gap = 18, x0 = (W0 - (cw * 5 + gap * 4)) / 2, y0 = 352;
+    r.cards.forEach(function (d, k) {
+      var cx = x0 + k * (cw + gap), c = RCOL[d.rar] || RCOL.N, gg = x.createLinearGradient(cx, y0, cx + cw, y0 + ch); gg.addColorStop(0, c[0]); gg.addColorStop(1, c[1]);
+      x.fillStyle = gg; x.beginPath(); if (x.roundRect) x.roundRect(cx, y0, cw, ch, 16); else x.rect(cx, y0, cw, ch); x.fill();
+      x.fillStyle = 'rgba(10,12,22,.78)'; x.beginPath(); if (x.roundRect) x.roundRect(cx + 8, y0 + 46, cw - 16, ch - 54, 10); else x.rect(cx + 8, y0 + 46, cw - 16, ch - 54); x.fill();
+      x.textAlign = 'left'; x.fillStyle = '#12141a'; x.font = '26px ' + F; x.fillText(d.rar, cx + 14, y0 + 34);
+      x.fillStyle = '#fff'; x.font = '21px ' + F;
+      var t = String(d.title || ''), lines = [], cur = '';
+      for (var j = 0; j < t.length && lines.length < 4; j++) { var nx = cur + t[j]; if (x.measureText(nx).width > cw - 34) { lines.push(cur); cur = t[j]; } else cur = nx; }
+      if (cur && lines.length < 4) lines.push(cur);
+      lines.forEach(function (ln, q) { x.fillText(ln, cx + 17, y0 + 80 + q * 28); });
+      x.fillStyle = '#ffd95a'; x.font = '16px ' + F; var a = String(d.artist || ''); while (a && x.measureText(a).width > cw - 34) a = a.slice(0, -1);
+      x.fillText(a, cx + 17, y0 + ch - 18);
+    });
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '24px ' + F; x.fillText('総合力 ' + r.power + '　｜　' + r.venue + '　｜　#推しフェス', W0 / 2, 622);
+    x.fillStyle = '#9fd0ff'; x.font = '22px ' + F; x.fillText('無料で遊べる → fabas-official.github.io/oshifes', W0 / 2, 656);
+    return cv;
+  }
+  function resText() { var r = RES; return '推しフェス おはこカードバトルで ' + String(r.opp).slice(0, 14) + '（' + r.kind + '）に' + (r.w === 0 ? '勝ちました！' : (r.w === 1 ? '負けました…次は勝つ！' : '引き分けでした')) + '（' + r.a + '－' + r.b + '）\n好きな曲がカードになる、無料のカードゲームです。 #推しフェス'; }
+  function shareRes() {
+    if (!RES) return;
+    var cv = resCanvas(), url = 'https://fabas-official.github.io/oshifes/';
+    cv.toBlob(function (bl) { RESIMG = bl; });
+    ov2.className = 'ov';
+    ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd shp"><h3>📸 結果の画像</h3><img class="shi" alt="結果の画像" src="' + cv.toDataURL('image/png') + '">' +
+      '<div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+      (navigator.canShare ? '<button class="btn pri" data-a="resSend">📤 画像を送る・SNS に出す</button>' : '') +
+      '<a class="btn' + (navigator.canShare ? '' : ' pri') + '" download="oshifes_result.png" href="' + cv.toDataURL('image/png') + '">💾 画像を保存</a>' +
+      '<a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/post?text=' + encodeURIComponent(resText()) + '&url=' + encodeURIComponent(url) + '">X に書く</a></div>' +
+      '<p class="mu" style="margin:8px 0 0;font-size:13px">X に画像を付ける時は、先に「画像を保存」してから、X の画面で画像を選んでください。</p></div>';
+    ov2.hidden = false;
+  }
+  function resSend() {
+    var go = function (bl) {
+      var f = new File([bl], 'oshifes_result.png', { type: 'image/png' }), dt = { files: [f], text: resText() + '\nhttps://fabas-official.github.io/oshifes/' };
+      if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share(dt).catch(function () { /* やめた時は何もしない */ });
+      else toast('この端末では、画像を直接送れません', '「画像を保存」してから、SNS で選んでください');
+    };
+    if (RESIMG) go(RESIMG); else resCanvas().toBlob(go);
+  }
+  // ===== プレゼントコード（12/06 夕方 内田さん「合言葉を入れると、パックを5回まわせる、みたいなことはできる？」）=====
+  //   コードそのものはここに書かない（ずらした数＝ハッシュだけを書く）。1つのコードは1人1回。期限を過ぎたら使えない
+  //   新しいコードを足す時: 下の CODES に ハッシュ（fnv('oshifes:' + 大文字のコード)）・パックの数・期限 を1行足す
+  var CODES = {
+    '9ca9be91': { n: 5, until: '2027-03-31' }      // 宣伝用（12/06〜）
+  };
+  function codeNorm(t) { t = String(t || ''); try { t = t.normalize('NFKC'); } catch (e) { /* 古い端末はそのまま */ } return t.toUpperCase().replace(/[\s\-ー_・.]/g, ''); }
+  function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+  function codeOpen() {
+    ov2.className = 'ov';
+    ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd cdp"><h3>🎁 プレゼントコード</h3><p>SNS などで配っているコードを入れると、パックがもらえます（1つのコードは1回まで）。</p>' +
+      '<div class="row" style="justify-content:center;gap:8px"><input id="cdIn" maxlength="24" placeholder="コードを入れる" autocomplete="off" autocapitalize="characters"><button class="btn pri" data-a="codeUse">受け取る</button></div><p id="cdMsg" class="mu" style="min-height:1.4em;margin:10px 0 0"></p></div>';
+    ov2.hidden = false;
+    setTimeout(function () { var e = $('cdIn'); if (e) e.focus(); }, 50);
+  }
+  function codeUse() {
+    var e = $('cdIn'), m = $('cdMsg'); if (!e) return;
+    var c = codeNorm(e.value), k = fnv('oshifes:' + c), f = CODES[k];
+    var say = function (t, ok) { if (m) { m.innerHTML = t; m.style.color = ok ? '#7dffb0' : '#ffb4a8'; } };
+    if (!c) return say('コードを入れてください');
+    if (!f) return say('そのコードは見つかりませんでした。もう一度たしかめてください');
+    if (f.until && S.today() > f.until) return say('このコードは期限が切れています（' + f.until.replace(/-/g, '/') + ' まで）');
+    S.data.codes = S.data.codes || {};
+    if (S.data.codes[k]) return say('このコードは、もう使いました');
+    S.data.codes[k] = S.today(); S.data.packs.left += f.n; S.save();
+    say('🎉 パックを <b>' + f.n + '</b> つ もらいました！', true);
+    try { Snd.play('rankup'); } catch (x) { /* 鳴らなくてよい */ }
+    setTimeout(function () { close2(); if (view === 'pack') renderPack(); toast('🎁 パック +' + f.n, '今日はあと ' + S.data.packs.left + ' パック開けられます'); }, 1400);
   }
   // ===== 記録をそろえる（12/06 内田さん「家でパソコン、仕事場でスマホ」・合言葉は最初に1回だけ） =====
   var SYNC_NEW = '';
@@ -1596,6 +1681,8 @@
     var zo = (((Math.min(W(), 720) - 24 - 30 - 16) / 5) / 120 * 0.8).toFixed(3);
     var od = '<div class="pn rdk"><small>相手（' + esc(B.opp.name) + '）のデッキ</small><div class="mr">' + B.opp.deck.cards.map(function (c, k) { return '<div style="zoom:' + zo + '">' + C.mini({ def: c.def, stack: c.stack, oshi: B.opp.deck.oshi === k }) + '</div>'; }).join('') + '</div></div>';
     h = h.replace('%%RW%%', function () { return '<div class="rgrid' + (rw ? '' : ' one') + '">' + (rw ? '<div class="rwtop">' + rw + '</div>' : '') + '<div class="rside">' + up + fh + '</div></div>'; });      // もらったカードと会場ランクアップは、勝ち負けのすぐ下
+    RES = { w: w, a: st.wins[0], b: st.wins[1], opp: B.opp.name, kind: B.opp.online ? '対人' : (B.opp.ghost || B.opp.official ? '留守番' : 'コンピューター'), cards: B.me.cards.map(function (c) { return c.def; }), name: myName(), power: B.myPower, venue: vLab(B.venue, B.place) };
+    h += '<p class="rmb"><button class="btn sm shb" data-a="shareRes">📸 結果を画像にして出す</button></p>';      // 12/06 夕方: 遊んだ人が広めてくれる入口
     h += '<p class="rmb"><button class="btn sm" data-a="resMore">▼ くわしく見る（ステージごとの点数・相手のデッキ）</button></p><div class="rmore" hidden><div class="rs3">' + mid + '</div>' + od + '</div>';      // 12/05 夜 内田さん「見たい人は押して見ればいい。点数の内訳と相手のデッキは一緒に」
     h += '<h2 class="t" style="margin-top:16px">この試合の曲</h2><p class="mu" style="margin:0">押すと、その曲を紹介する面が開きます。</p><div class="songs">' + B.cards.map(function (id) {
       return '<div class="sg" data-a="song" data-v="' + id + '">' + C.back(defOf(id), ownOf(id)).replace('class="card ', 'style="zoom:.36" class="card ') + '</div>';
@@ -2113,6 +2200,10 @@
     ofYes: function () { offerYes(); },
     ofNo: function () { offerNo(); },
     chCancel: function () { chCancel(); },
+    shareRes: function () { shareRes(); },
+    resSend: function () { resSend(); },
+    codeOpen: function () { codeOpen(); },
+    codeUse: function () { codeUse(); },
     invite: function () { invite(); },
     invCopy: function () { invCopy(); },
     invShare: function () { invShare(); },      // "0"〜"3" = コンピューター／"g0" など = 留守番ライブ

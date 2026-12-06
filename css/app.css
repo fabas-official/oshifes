@@ -2036,3 +2036,12 @@ body.still .tw,body.still .glint path{animation:none}
 .bd.inv .invu{width:100%;box-sizing:border-box;margin-top:10px;padding:9px 10px;border-radius:10px;border:1px solid var(--ln);background:#12141c;color:#fff;font-size:14px}
 .bd.inv a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .opp.per .ghr.invr{color:#d6ceff}
+
+/* プレゼントコード（12/06 夕方） */
+.phs .cdb{margin-top:8px;background:linear-gradient(135deg,#4a2a12,#2c2418);border:1px solid #ffd95a;color:#ffe9a8}
+.bd.cdp #cdIn{font-size:18px;padding:9px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:inherit;width:210px;letter-spacing:.08em;text-transform:uppercase}
+
+/* 結果を画像にして出す（12/06 夕方） */
+.rmb .shb{background:linear-gradient(135deg,#ff6fb0,#7a5cff);border:0;color:#fff;font-weight:900;font-size:16px;padding:9px 18px}
+.bd.shp .shi{display:block;width:100%;max-width:720px;margin:6px auto 0;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.bd.shp a.btn{text-decoration:none;display:inline-flex;align-items:center}
