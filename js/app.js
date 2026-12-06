@@ -962,7 +962,7 @@
   //   コードそのものはここに書かない（ずらした数＝ハッシュだけを書く）。1つのコードは1人1回。期限を過ぎたら使えない
   //   新しいコードを足す時: 下の CODES に ハッシュ（fnv('oshifes:' + 大文字のコード)）・パックの数・期限 を1行足す
   var CODES = {
-    '9ca9be91': { n: 5, until: '2027-03-31' }      // 宣伝用（12/06〜）
+    '9ca9be91': { n: 3, until: '2027-03-31', lab: '推しフェス スタート特典' }      // OSHIFES。12/06 夕方 内田さん「パックの券を3つ。ゲームスタート特典みたいな感じで、ページ＋その番号で」
   };
   function codeNorm(t) { t = String(t || ''); try { t = t.normalize('NFKC'); } catch (e) { /* 古い端末はそのまま */ } return t.toUpperCase().replace(/[\s\-ー_・.]/g, ''); }
   function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
@@ -983,9 +983,9 @@
     S.data.codes = S.data.codes || {};
     if (S.data.codes[k]) return say('このコードは、もう使いました');
     S.data.codes[k] = S.today(); S.data.packs.left += f.n; S.save();
-    say('🎉 パックを <b>' + f.n + '</b> つ もらいました！', true);
+    say('🎉 ' + (f.lab ? esc(f.lab) + '！<br>' : '') + 'パックの券を <b>' + f.n + '</b> 枚 もらいました！', true);
     try { Snd.play('rankup'); } catch (x) { /* 鳴らなくてよい */ }
-    setTimeout(function () { close2(); if (view === 'pack') renderPack(); toast('🎁 パック +' + f.n, '今日はあと ' + S.data.packs.left + ' パック開けられます'); }, 1400);
+    setTimeout(function () { close2(); if (view === 'pack') renderPack(); toast('🎁 パックの券 +' + f.n, '今日はあと ' + S.data.packs.left + ' パック開けられます'); }, 1400);
   }
   // ===== 記録をそろえる（12/06 内田さん「家でパソコン、仕事場でスマホ」・合言葉は最初に1回だけ） =====
   var SYNC_NEW = '';
