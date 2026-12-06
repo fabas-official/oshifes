@@ -241,6 +241,7 @@
   O.rankTop = function (f) {
     return call('GET', '/k', undefined, '&orderBy=%22' + f + '%22&limitToLast=50').then(function (all) {
       return Object.keys(all || {}).map(function (u) { var e = all[u] || {}; return { u: u, me: u === O.uid, n: String(e.n || 'ななしのファン').slice(0, 12), c: +e.c || 0, k: +e.k || 0, f: +e.f || 0, w: +e.w || 0, z: +e.z || 0, b: typeof e.b === 'string' ? e.b.slice(0, 400) : '' }; })
+        .filter(function (r) { return r.z >= 0 && r.z <= 3000 && r.c >= 0 && r.c <= 7 && r.k >= 0 && r.k <= 60 && r.f >= 0 && r.w >= 0; })      /* ありえない数字（手で書き換えた物）は出さない */
         .sort(function (a, b) { return b[f] - a[f]; });
     });
   };

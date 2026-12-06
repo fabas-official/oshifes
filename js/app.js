@@ -1828,7 +1828,7 @@
       var mine = list.filter(function (r) { return r.me; })[0], h = head;
       h += '<p class="rkme">' + (mine ? 'あなたは <b>' + (list.indexOf(mine) + 1) + ' 位</b>' : 'あなたは 50位より下です。遊ぶほど上がります') + '</p><p class="mu" style="margin:0 0 8px">1〜10位の人は、押すと その人のベストアルバム（いちばん良い札12曲）と留守番デッキが見られます。</p><ol class="rkl">';
       // 12/06 夕方 内田さん「ちっちゃい。もっと大きく」「1位から10位までは、押すとその人の情報が見られる」
-      h += list.map(function (r, i) { return '<li class="' + (r.me ? 'me' : '') + (i < 3 ? ' t' + (i + 1) : '') + (i < 10 ? ' can" data-a="rankWho" data-v="' + i : '') + '"><span class="rn">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1)) + '</span>' + crownSvg(r.c, 40) + '<b class="nm">' + esc(r.n) + '</b><span class="rv">' + r[f] + '<small>' + RKT[f][1] + '</small></span>' + (i < 10 ? '<i class="go">›</i>' : '') + '</li>'; }).join('') + '</ol>';
+      h += list.map(function (r, i) { return '<li class="' + (r.me ? 'me' : '') + (i < 3 ? ' t' + (i + 1) : '') + (i < 10 ? ' can" data-a="rankWho" data-v="' + i : '') + '"><span class="rn">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1)) + '</span>' + crownSvg(r.c, 40) + '<b class="nm">' + esc(nm12(r.n)) + '</b><span class="rv">' + r[f] + '<small>' + RKT[f][1] + '</small></span>' + (i < 10 ? '<i class="go">›</i>' : '') + '</li>'; }).join('') + '</ol>';
       if (!list.length) h += '<p class="mu">まだだれもいません。</p>';
       ov2.innerHTML = h + '</div>';
     }, function () { if (ov2.querySelector('.rkp')) ov2.innerHTML = head + '<p class="mu">いまは読めません。電波がもどったら、もう一度押してください。</p></div>'; });
@@ -1839,7 +1839,7 @@
     var rk = R.rank[Math.max(0, Math.min(R.rank.length - 1, r.k))], al = albumFrom(r.b);
     var cards = function (cs, z) { return '<div class="rkcs">' + cs.map(function (c) { return '<div class="see" style="zoom:' + z + '" data-a="card" data-v="' + c.def.id + '">' + C.mini({ def: c.def, stack: c.stack }, { noTrait: true }) + '</div>'; }).join('') + '</div>'; };
     var h = '<button class="x" data-a="close2">✕</button><div class="bd rkp rkwho"><button class="btn sm" data-a="rankOpen" data-v="' + RKL.f + '">‹ ランキングへもどる</button>' +
-      '<div class="pc">' + crownSvg(r.c, 110) + '</div><h3>' + (+i < 3 ? ['🥇', '🥈', '🥉'][+i] + ' ' : (+i + 1) + '位　') + esc(r.n) + (r.me ? '（あなた）' : '') + '</h3>' +
+      '<div class="pc">' + crownSvg(r.c, 110) + '</div><h3>' + (+i < 3 ? ['🥇', '🥈', '🥉'][+i] + ' ' : (+i + 1) + '位　') + esc(nm12(r.n)) + (r.me ? '（あなた）' : '') + '</h3>' +
       '<p class="mu" style="margin:0 0 10px">' + (r.c ? CROWN[r.c - 1][1] + '　' : '') + '会場ランク ' + (r.k + 1) + '／' + R.rank.length + '　' + esc(rk ? rk.place : '') + '</p>' +
       '<div class="rkst">' + Object.keys(RKT).map(function (k) { return '<span' + (k === RKL.f ? ' class="on"' : '') + '><small>' + RKT[k][0] + '</small><b>' + r[k] + '</b><i>' + RKT[k][1] + '</i></span>'; }).join('') + '</div>' +
       '<h4>💿 ベストアルバム（12曲）</h4>' + (al.length ? cards(al, 0.62) : '<p class="mu">まだ届いていません（この人が次にゲームを開くと出ます）。</p>') +
@@ -1875,14 +1875,14 @@
     if (!netOn()) return '';
     return '<div class="pn net"><p class="nh">👥 ほかの人と対戦</p><p class="mu" style="margin:4px 0 0">上の相手には、<b>対人</b>（いまこの画面を開いている人）と<b>留守番</b>（ほかの人が置いていったデッキ・動かすのはコンピューター）が入ることがあります。総合力の差が5くらいまでの人を選んで、コンピューターと入れ替えます。対人に申し込んで10秒で返事が無い時は、その人のデッキと留守番ライブで戦います。</p>' +
       (INV.u && !INV.done ? '<p class="invw">🔗 招待のリンクから来ました。呼んでくれた人が「対戦」の画面にいると、自動で申し込みます（いなければ、ここで少し待ってください）。</p>' : '') +
-      '<button class="btn wide rkb2" data-a="rankOpen" data-v="f">🏆 みんなのランキング<small>ファン・勝ち・集めた札の数で、上位50人</small></button><button class="btn wide invb" data-a="invite">🔗 友だちを対戦に呼ぶ<small>リンクを送ると、友だちと時間を合わせて対人ができます</small></button><p id="ghMine" class="mu ghm"></p></div>';
+      '<p id="lbIdle" class="invw" hidden>😴 5分さわらなかったので、対人さがしをお休みしています。画面のどこかにさわると、また始まります。</p>' + '<button class="btn wide rkb2" data-a="rankOpen" data-v="f">🏆 みんなのランキング<small>ファン・勝ち・集めた札の数で、上位50人</small></button><button class="btn wide invb" data-a="invite">🔗 友だちを対戦に呼ぶ<small>リンクを送ると、友だちと時間を合わせて対人ができます</small></button><p id="ghMine" class="mu ghm"></p></div>';
   }
   // 留守番の相手を2人まで（総合力の差が5まで → いなければ10まで。その中から近い順）
   function pickGhosts(list) {
     var P = E.deckPower(S.deck());
     var os = list.map(function (g) {
       var d = deckFrom(g.p), p = E.deckPower(d), v = RK(+g.p.k || 0);
-      return { name: String(g.p.n || 'ななしのファン').slice(0, 12), deck: d, power: p, label: p > P ? '自分より上' : (p < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: v.venue, place: v.place, ghost: g.uid, crown: +g.p.c || 0, gw: g.w, gl: g.l };
+      return { name: nm12(g.p.n), deck: d, power: p, label: p > P ? '自分より上' : (p < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: v.venue, place: v.place, ghost: g.uid, crown: +g.p.c || 0, gw: g.w, gl: g.l };
     });
     var near = os.filter(function (o) { return Math.abs(o.power - P) <= 5; });
     for (var i = near.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = near[i]; near[i] = near[j]; near[j] = t; }      // 差5までの中は、毎回ちがう人に
@@ -1927,8 +1927,16 @@
   //   対戦の画面を開いている間だけ、待合に今のデッキを出す（10秒ごと）。ほかの人を6秒ごとに読み、総合力の差が5までの人を相手の並びへ入れる。
   //   申し込まれた側には「受ける／断る」が8秒出る。返事が無い・断られた → 申し込んだ側は、その人のデッキと留守番ライブで戦う（待たせない）
   var LB = { on: false, lastT: 0, lastL: 0, d: '', busy: false, offer: null, ch: null };
-  function lobbyWant() { return netOn() && view === 'vs' && !B && !LB.ch && !document.hidden && deckOk(); }
+  // ほかの人の名前: URL・メールアドレスらしい物は出さない（宣伝・荒らしよけ。12/06 夕方 公開前の点検で足した）
+  function nm12(n) { n = String(n || '').slice(0, 12); return !n || /https?:|www\.|\.(com|net|org|jp|io|me|ly|xyz)\b|[@＠]/i.test(n) ? 'ななしのファン' : n; }
+  // 5分さわらなかったら、対人さがしをお休みにする（開きっぱなしで置き場の無料枠＝月10GB を食わないように。さわると再開）
+  var LASTIN = Date.now();
+  function idleNow() { return Date.now() - LASTIN > 5 * 60e3; }
+  function idleShow() { var e = $('lbIdle'); if (e) e.hidden = !(view === 'vs' && idleNow()); }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { var was = idleNow(); LASTIN = Date.now(); if (was) idleShow(); }, { passive: true }); });
+  function lobbyWant() { return netOn() && view === 'vs' && !B && !LB.ch && !document.hidden && deckOk() && !idleNow(); }
   function lobbyLoop() {
+    idleShow();
     if (LB.busy || LB.offer) return;
     if (!lobbyWant()) { if (LB.on) { LB.on = false; Online.leave(); } if (VS.people && VS.people.length && !B) { VS.people = []; } return; }
     LB.busy = true;
@@ -1945,7 +1953,7 @@
           var dd = deckFrom(pp); if (!dd) return;
           var p = E.deckPower(dd), inv = x.u === INV.u; if (!inv && Math.abs(p - P) > 5) return;      // 12/06 内田さん「総合力が差があるから、せめて5ぐらいの上下で」（招待してくれた人は別）
           var v = RK(+pp.k || 0);
-          os.push({ name: String(pp.n || 'ななしのファン').slice(0, 12), deck: dd, power: p, label: p > P ? '自分より上' : (p < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: v.venue, place: v.place, person: x.u, crown: +pp.c || 0, inv: inv });
+          os.push({ name: nm12(pp.n), deck: dd, power: p, label: p > P ? '自分より上' : (p < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: v.venue, place: v.place, person: x.u, crown: +pp.c || 0, inv: inv });
         });
         os.sort(function (a, b) { return (b.inv ? 1 : 0) - (a.inv ? 1 : 0) || Math.abs(a.power - P) - Math.abs(b.power - P); });
         var iv = os.filter(function (o) { return o.inv; })[0];
@@ -2013,7 +2021,7 @@
     var t0 = Date.now(), my = LB.d, lim = m.inv ? 20 : 8;
     LB.offer = { m: m, tick: setInterval(function () { var e = $('ofT'); var r = lim - Math.floor((Date.now() - t0) / 1000); if (e) e.textContent = Math.max(0, r); if (r <= 0) offerNo(); }, 250) };
     ov2.className = 'ov';
-    ov2.innerHTML = '<div class="bd pvp"><h3>' + (m.inv ? '🔗 招待した友だちが来ました！' : '⚡ 対戦の申し込み') + '</h3><p><b>' + esc(String(pp.n || 'ななしのファン').slice(0, 12)) + '</b> さん（総合力 ' + E.deckPower(od) + '）から、対戦の申し込みが来ました。</p><p class="mu">あと <b id="ofT">' + lim + '</b> 秒で、自動で断ります</p><div class="row" style="justify-content:center;gap:10px"><button class="btn pri" data-a="ofYes">受ける</button><button class="btn" data-a="ofNo">断る</button></div></div>';
+    ov2.innerHTML = '<div class="bd pvp"><h3>' + (m.inv ? '🔗 招待した友だちが来ました！' : '⚡ 対戦の申し込み') + '</h3><p><b>' + esc(nm12(pp.n)) + '</b> さん（総合力 ' + E.deckPower(od) + '）から、対戦の申し込みが来ました。</p><p class="mu">あと <b id="ofT">' + lim + '</b> 秒で、自動で断ります</p><div class="row" style="justify-content:center;gap:10px"><button class="btn pri" data-a="ofYes">受ける</button><button class="btn" data-a="ofNo">断る</button></div></div>';
     ov2.hidden = false;
     try { Snd.play('tear'); } catch (e) { /* 鳴らなくてよい */ }
     LB.offer.my = my;
@@ -2094,7 +2102,7 @@
     var me = deckFrom(mp), od = deckFrom(op), fx = (s.fx || []).map(function (i) { return window.STAGE_FX[i]; });
     if (!me || !od || fx.length !== 3 || fx.some(function (f) { return !f; })) { toast('相手とつながりませんでした', 'もう一度さがしてください'); return; }
     var P = E.deckPower(me), p = E.deckPower(od);
-    var o = { name: String(op.n || 'ななしのファン').slice(0, 12), deck: od, power: p, label: '対人', tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: R.venue[s.v] ? s.v : 'fes', place: s.pl || '', online: true, crown: +op.c || 0, seen: [] };
+    var o = { name: nm12(op.n), deck: od, power: p, label: '対人', tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: R.venue[s.v] ? s.v : 'fes', place: s.pl || '', online: true, crown: +op.c || 0, seen: [] };
     if (view !== 'vs') nav('vs');
     startBattle(o, { me: me, fx: fx, star: s.star || null, side: side, mid: m.mid });
   }
