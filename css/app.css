@@ -2045,3 +2045,14 @@ body.still .tw,body.still .glint path{animation:none}
 .rmb .shb{background:linear-gradient(135deg,#ff6fb0,#7a5cff);border:0;color:#fff;font-weight:900;font-size:16px;padding:9px 18px}
 .bd.shp .shi{display:block;width:100%;max-width:720px;margin:6px auto 0;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 .bd.shp a.btn{text-decoration:none;display:inline-flex;align-items:center}
+
+/* みんなのランキング（12/06 夕方） */
+.pn.net .rkb2{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(135deg,#5a4210,#2c2418);border:2px solid #ffd95a;color:#fff3c4;font-weight:900;font-size:17px}
+.pn.net .rkb2 small{font-size:12.5px;font-weight:700;color:#f6df9a}
+.bd.rkp .rktab{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.bd.rkp .rkl{list-style:none;margin:0;padding:0;max-height:60vh;overflow:auto}
+.bd.rkp .rkl li{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid var(--ln)}
+.bd.rkp .rkl li.me{background:rgba(255,217,90,.16);border-radius:10px}
+.bd.rkp .rkl .rn{width:34px;text-align:center;font-weight:900;font-size:17px}
+.bd.rkp .rkl .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.bd.rkp .rkl .rv{font-weight:900;font-size:18px;color:#ffd95a}.bd.rkp .rkl .rv small{font-size:12px;margin-left:2px;color:#e9e4f6}

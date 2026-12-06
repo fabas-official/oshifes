@@ -1743,13 +1743,29 @@
     return { cards: cards, oshi: typeof p.o === 'number' && p.o >= -1 && p.o < cards.length ? p.o | 0 : -1 };
   }
   // 留守番ライブ: 自分のいちばん強いデッキを置いておく（中身が同じなら6時間に1回だけ書く）
-  function shareDeck() { if (!netOn() || !deckOk()) return; try { Online.share(deckPayload(bestDeck())); } catch (e) { /* 置けなくても遊べる */ } }
+  function shareDeck() { if (!netOn()) return; rankPush(); if (!deckOk()) return; try { Online.share(deckPayload(bestDeck())); } catch (e) { /* 置けなくても遊べる */ } }
+  // みんなのランキング（12/06 夕方）: 自分の数字を置く・上位50人を見る
+  function rankPush() { try { Online.rankPut({ n: (S.data.name || 'ななしのファン').slice(0, 12), c: crownLv(), k: curRank(), f: S.data.fans || 0, w: S.data.rec.win || 0, z: S.count() }); } catch (e) { /* 置けなくても遊べる */ } }
+  var RKT = { f: ['ファン', '人'], w: ['勝ち', '勝'], z: ['集めた札', '種類'] };
+  function rankOpen(f) {
+    f = RKT[f] ? f : 'f'; rankPush();
+    var head = '<button class="x" data-a="close2">✕</button><div class="bd rkp"><h3>🏆 みんなのランキング</h3><div class="rktab">' + Object.keys(RKT).map(function (k) { return '<button class="btn sm' + (k === f ? ' pri' : '') + '" data-a="rankOpen" data-v="' + k + '">' + RKT[k][0] + '</button>'; }).join('') + '</div>';
+    ov2.className = 'ov'; ov2.innerHTML = head + '<p class="mu">読みこんでいます…</p></div>'; ov2.hidden = false;
+    Online.rankTop(f).then(function (list) {
+      if (ov2.hidden || !ov2.querySelector('.rkp')) return;
+      var mine = list.filter(function (r) { return r.me; })[0], h = head;
+      h += '<p class="mu" style="margin:6px 0">' + (mine ? 'あなたは <b>' + (list.indexOf(mine) + 1) + ' 位</b>' : 'あなたは 50位より下です。遊ぶほど上がります') + '（数字は、それぞれの端末から届いたものです）</p><ol class="rkl">';
+      h += list.map(function (r, i) { return '<li class="' + (r.me ? 'me' : '') + (i < 3 ? ' t' + (i + 1) : '') + '"><span class="rn">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1)) + '</span>' + crownSvg(r.c, 30) + '<b class="nm">' + esc(r.n) + '</b><span class="rv">' + r[f] + '<small>' + RKT[f][1] + '</small></span></li>'; }).join('') + '</ol>';
+      if (!list.length) h += '<p class="mu">まだだれもいません。</p>';
+      ov2.innerHTML = h + '</div>';
+    }, function () { if (ov2.querySelector('.rkp')) ov2.innerHTML = head + '<p class="mu">いまは読めません。電波がもどったら、もう一度押してください。</p></div>'; });
+  }
   // 対戦の面の下の説明（対人・留守番の見方）と、自分の留守番デッキの成績
   function netNote() {
     if (!netOn()) return '';
     return '<div class="pn net"><p class="nh">👥 ほかの人と対戦</p><p class="mu" style="margin:4px 0 0">上の相手には、<b>対人</b>（いまこの画面を開いている人）と<b>留守番</b>（ほかの人が置いていったデッキ・動かすのはコンピューター）が入ることがあります。総合力の差が5くらいまでの人を選んで、コンピューターと入れ替えます。対人に申し込んで10秒で返事が無い時は、その人のデッキと留守番ライブで戦います。</p>' +
       (INV.u && !INV.done ? '<p class="invw">🔗 招待のリンクから来ました。呼んでくれた人が「対戦」の画面にいると、自動で申し込みます（いなければ、ここで少し待ってください）。</p>' : '') +
-      '<button class="btn wide invb" data-a="invite">🔗 友だちを対戦に呼ぶ<small>リンクを送ると、友だちと時間を合わせて対人ができます</small></button><p id="ghMine" class="mu ghm"></p></div>';
+      '<button class="btn wide rkb2" data-a="rankOpen" data-v="f">🏆 みんなのランキング<small>ファン・勝ち・集めた札の数で、上位50人</small></button><button class="btn wide invb" data-a="invite">🔗 友だちを対戦に呼ぶ<small>リンクを送ると、友だちと時間を合わせて対人ができます</small></button><p id="ghMine" class="mu ghm"></p></div>';
   }
   // 留守番の相手を2人まで（総合力の差が5まで → いなければ10まで。その中から近い順）
   function pickGhosts(list) {
@@ -2200,6 +2216,7 @@
     ofYes: function () { offerYes(); },
     ofNo: function () { offerNo(); },
     chCancel: function () { chCancel(); },
+    rankOpen: function (v) { rankOpen(v); },
     shareRes: function () { shareRes(); },
     resSend: function () { resSend(); },
     codeOpen: function () { codeOpen(); },
