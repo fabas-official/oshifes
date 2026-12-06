@@ -352,9 +352,9 @@
     });
     var order = PACKS.filter(function (p) { return p.ready; }).sort(function (x, y) { return (y.id === cur) - (x.id === cur); });
     var h = '<button class="x" data-a="close2">✕</button><div class="bd opick"><h3 style="font-size:20px;margin-top:0">推しの歌手を決める</h3><p class="mu" style="margin:0 0 10px">決めた歌手の札が、パックの4枚目に ' + R.oshiPull + '% で出ます（どのパックを開けても）。いつでも変えられます。名前の横は「持っている札／ぜんぶの札」。</p>';
-    // 12/06 夕方 内田さん「推しを Fabas にしたい」→ いちばん上に Fabas（どのパックにも入っている札なので、パックの列とは別に出す）
+    // 12/06 夕方 内田さん「推しを Fabas にしたい」「90年代に入れといて」→ Fabas を 90年代の列に並べる
     var fab = CARDS.filter(function (c) { return c.fabas; });
-    if (fab.length) h += '<h4>✨ Fabas（このゲームの公式アーティスト）</h4><div class="ol"><button data-a="oshiSet" data-v="' + esc(E.act(fab[0])) + '"' + (S.data.oshiAct === E.act(fab[0]) ? ' class="on"' : '') + '>' + esc(E.act(fab[0])) + '<small>' + fab.filter(function (c) { return S.has(c.id); }).length + '／' + fab.length + '</small></button></div>';
+    if (fab.length) { var fa = E.act(fab[0]); m[fa] = fab; (groups['90a'] = groups['90a'] || []).push(fa); }
     order.forEach(function (p) {
       var list = (groups[p.id] || []).sort(function (a, b) { return a.localeCompare(b, 'ja'); }); if (!list.length) return;
       h += '<h4>' + esc(p.name) + '</h4><div class="ol">' + list.map(function (a) {
@@ -893,10 +893,11 @@
       '<p class="note" style="margin:0 0 10px">' + (nx ? 'あと <b>' + (nx[0] - n) + '</b> 種類で「' + nx[1] + '」。' : 'いちばん上の王冠です。') + '王冠は、集めた札の種類の数で上がります（見た目だけで、対戦の強さは変わりません）。</p>' +
       '<div class="row" style="justify-content:center;margin-bottom:12px"><input id="nmIn" maxlength="12" value="' + esc(S.data.name || '') + '" placeholder="名前（12文字まで）" style="font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:inherit;width:190px"><button class="btn pri" data-a="nameSave">名前を決める</button></div>' +
       '<p class="mu ghm" id="ghProf"></p>' +
+      (netOn() ? '<button class="btn wide rkb3" data-a="rankOpen" data-v="' + ((S.data.rkBest && S.data.rkBest.best && S.data.rkBest.best.k) || 'f') + '">🏆 みんなのランキングを見る' + (rankBadge() ? '<small>' + rankBadge().replace(/<[^>]+>/g, '') + '</small>' : '') + '</button>' : '') +      // 12/06 夕方 内田さん「上の名前の中からも見られるように」
       '<button class="btn wide syb" data-a="syncOpen">📱💻 ほかの端末と記録をそろえる' + (window.Sync && Sync.on ? '<small>そろえています ✓</small>' : '<small>パソコンとスマホで同じ記録で遊べます</small>') + '</button>' +
       (function () {
         var st = actStats(CARDS.filter(function (c) { return !c.fabas; })), all = st.filter(function (x) { return x.tot >= 3 && x.own === x.tot; }), five = st.filter(function (x) { return x.own >= 5; });
-        return '<div class="pn ttl"><b>称号</b><p>' + (all.length ? all.slice(0, 6).map(function (x) { return '<span class="tt">◎ ' + esc(x.a) + ' マスター</span>'; }).join('') + (all.length > 6 ? '<span class="tt">ほか ' + (all.length - 6) + '</span>' : '') : '<span class="mu">まだありません。1人の歌手の札をぜんぶ集めると「◯◯ マスター」が付きます。</span>') +
+        return '<div class="pn ttl"><b>称号</b><p>' + (S.data.refTitle ? '<span class="tt">🏅 名プロデューサー</span>' : '') + (all.length ? all.slice(0, 6).map(function (x) { return '<span class="tt">◎ ' + esc(x.a) + ' マスター</span>'; }).join('') + (all.length > 6 ? '<span class="tt">ほか ' + (all.length - 6) + '</span>' : '') : '<span class="mu">まだありません。1人の歌手の札をぜんぶ集めると「◯◯ マスター」が付きます。</span>') +
           '</p><p class="mu" style="margin:6px 0 0">5枚以上そろった歌手 <b style="color:var(--gold2)">★ ' + five.length + '</b> 人　／　ぜんぶ集めた歌手 <b style="color:#7dffb0">◎ ' + all.length + '</b> 人</p>' +
           PACKS.filter(function (p) { return p.ready; }).map(function (p) { var cs = CARDS.filter(function (c) { return inPack(c, p.id); }), o = cs.filter(function (c) { return S.has(c.id); }).length; return '<div class="pkr"><span>' + esc(p.name) + '</span><em><i style="width:' + Math.round(o / Math.max(1, cs.length) * 100) + '%"></i></em><small>' + o + '／' + cs.length + '</small></div>'; }).join('') + '</div>';
       })() +
@@ -969,11 +970,56 @@
   };
   function codeNorm(t) { t = String(t || ''); try { t = t.normalize('NFKC'); } catch (e) { /* 古い端末はそのまま */ } return t.toUpperCase().replace(/[\s\-ー_・.]/g, ''); }
   function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+  // 札を配る（{ SSR: 2, SSSR: 1 } など）。まだ持っていない札から選ぶ。見せる html を返す
+  function giftCards(give) {
+    var got = [];
+    Object.keys(give).forEach(function (rr) {
+      for (var q = 0; q < give[rr]; q++) {
+        var pool = CARDS.filter(function (c) { return c.rar === rr && !c.fabas && got.indexOf(c) < 0; }), fresh = pool.filter(function (c) { return !S.has(c.id); }), from = fresh.length ? fresh : pool, pk = from[Math.floor(Math.random() * from.length)];
+        if (pk) { S.give(pk.id); got.push(pk); }
+      }
+    });
+    return got.length ? '<div class="cdg">' + got.map(function (c) { return '<div style="zoom:.78">' + C.mini({ def: c, stack: 0 }) + '</div>'; }).join('') + '</div><p style="margin:6px 0 0">' + got.map(function (c) { return c.rar + '「<b>' + esc(c.title) + '</b>」'; }).join('・') + ' もプレゼント！</p>' : '';
+  }
+  // ----- 紹介コード（12/06 夕方 内田さん「紹介コードを誰かに出したら、自分も得するような設定」）-----
+  //   始めた人: スタート特典と同じ物（パックの券3枚・SSR 2枚・SSSR 1枚）。紹介した人: 1人ごとにパックの券1枚・3人目 SSR・5人目 SSSR・10人目 称号（10人まで）
+  var REF_GIFT = { n: 3, give: { SSR: 2, SSSR: 1 } };
+  function refOk() { return !S.data.refBy && (S.data.days || 1) <= 3; }      // 紹介で始められるのは、始めて3日以内・1回だけ
+  function refStart(owner, say) {
+    return Online.referBy(owner).then(function () {
+      S.data.refBy = owner; S.data.packs.left += REF_GIFT.n;
+      var g = giftCards(REF_GIFT.give); S.save();
+      return g;
+    });
+  }
+  function refCheck() {      // 紹介した人へのごほうび（ゲームを開いた時・対戦の画面で）
+    if (!netOn()) return;
+    Online.myRefs().then(function (n) {
+      var had = S.data.refGot || 0, upto = Math.min(n, 10); if (upto <= had) return;
+      var tk = 0, give = {};
+      for (var k = had + 1; k <= upto; k++) { tk++; if (k === 3) give.SSR = (give.SSR || 0) + 1; if (k === 5) give.SSSR = (give.SSSR || 0) + 1; if (k === 10) S.data.refTitle = true; }
+      S.data.refGot = upto; S.data.packs.left += tk;
+      var g = giftCards(give); S.save();
+      ov2.className = 'ov';
+      ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd cdp"><h3>🎉 あなたの紹介で、' + (upto - had) + '人が始めました！</h3><p>ごほうびに、パックの券を <b>' + tk + '</b> 枚。' + (S.data.refTitle && upto >= 10 && had < 10 ? '称号「🏅 名プロデューサー」も付きました！' : '') + '</p>' + g + '<p class="mu" style="margin:8px 0 0">これまでに紹介した人 ' + n + '人（ごほうびは10人まで）</p></div>';
+      ov2.hidden = false;
+      try { Snd.play('rankup'); } catch (x) { /* 鳴らなくてよい */ }
+      if (view === 'pack') renderPack();
+    }).catch(function () { /* つながらない時は、次に開いた時 */ });
+  }
+  function myCodeFill() {
+    if (!netOn()) return;
+    Online.myCode().then(function (c) { Array.prototype.forEach.call(document.querySelectorAll('.myCode'), function (e) { e.textContent = c || '—'; }); INV.code = c; }).catch(function () { });
+  }
+  function myCodeBox() {
+    if (!netOn()) return '';
+    return '<div class="myc"><span>あなたの紹介コード</span><b class="myCode">…</b><button class="btn sm" data-a="myCodeCopy">コピー</button><small>友だちがこのコードを入れて始めると、友だちにはスタート特典、あなたにも1人ごとにパックの券1枚（3人目で SSR・5人目で SSSR・10人目で称号「名プロデューサー」）</small></div>';
+  }
   function codeOpen() {
     ov2.className = 'ov';
     ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd cdp"><h3>🎁 プレゼントコード</h3><p>SNS などで配っているコードを入れると、パックの券やカードがもらえます（1つのコードは1回まで）。</p>' +
-      '<div class="row" style="justify-content:center;gap:8px"><input id="cdIn" maxlength="24" placeholder="コードを入れる" autocomplete="off" autocapitalize="characters"><button class="btn pri" data-a="codeUse">受け取る</button></div><p id="cdMsg" class="mu" style="min-height:1.4em;margin:10px 0 0"></p></div>';
-    ov2.hidden = false;
+      '<div class="row" style="justify-content:center;gap:8px"><input id="cdIn" maxlength="24" placeholder="コードを入れる" autocomplete="off" autocapitalize="characters"><button class="btn pri" data-a="codeUse">受け取る</button></div><p id="cdMsg" class="mu" style="min-height:1.4em;margin:10px 0 0"></p>' + myCodeBox() + '</div>';
+    ov2.hidden = false; myCodeFill();
     setTimeout(function () { var e = $('cdIn'); if (e) e.focus(); }, 50);
   }
   function codeUse() {
@@ -981,22 +1027,23 @@
     var c = codeNorm(e.value), k = fnv('oshifes:' + c), f = CODES[k];
     var say = function (t, ok) { if (m) { m.innerHTML = t; m.style.color = ok ? '#7dffb0' : '#ffb4a8'; } };
     if (!c) return say('コードを入れてください');
+    if (!f && /^[A-HJ-NP-Z2-9]{6}$/.test(c) && netOn()) {      // 6文字 = 友だちの紹介コード
+      if (!refOk()) return say(S.data.refBy ? '紹介コードは、1人1回までです' : '紹介コードは、始めて3日以内の人だけ使えます');
+      say('しらべています…', true);
+      Online.codeOwner(c).then(function (u) {
+        if (!u) return say('その紹介コードは見つかりませんでした');
+        if (u === Online.uid) return say('自分の紹介コードは使えません');
+        return refStart(u).then(function (g) { say('🎉 紹介スタート特典！<br>パックの券を <b>' + REF_GIFT.n + '</b> 枚 もらいました！' + g, true); try { Snd.play('rankup'); } catch (x) { } if (view === 'pack') setTimeout(renderPack, 6000); });
+      }).catch(function () { say('いまはつながりません。電波がもどったら、もう一度押してください'); });
+      return;
+    }
     if (!f) return say('そのコードは見つかりませんでした。もう一度たしかめてください');
     if (f.until && S.today() > f.until) return say('このコードは期限が切れています（' + f.until.replace(/-/g, '/') + ' まで）');
     S.data.codes = S.data.codes || {};
     if (S.data.codes[k]) return say('このコードは、もう使いました');
     S.data.codes[k] = S.today(); S.data.packs.left += f.n;
     var gift = '';
-    if (f.give) {      // 12/06 夕方 内田さん「SSR 2枚＋SSSR 1枚ランダムで」。人気は 重さ×3−1 なので、上の札を配っても、上限いっぱいのデッキの強さは変わらない（集める楽しみだけ増える）
-      var got = [];
-      Object.keys(f.give).forEach(function (rr) {
-        for (var q = 0; q < f.give[rr]; q++) {
-          var pool = CARDS.filter(function (c) { return c.rar === rr && !c.fabas && got.indexOf(c) < 0; }), fresh = pool.filter(function (c) { return !S.has(c.id); }), from = fresh.length ? fresh : pool, pk = from[Math.floor(Math.random() * from.length)];
-          if (pk) { S.give(pk.id); got.push(pk); }
-        }
-      });
-      if (got.length) gift = '<div class="cdg">' + got.map(function (c) { return '<div style="zoom:.78">' + C.mini({ def: c, stack: 0 }) + '</div>'; }).join('') + '</div><p style="margin:6px 0 0">' + got.map(function (c) { return c.rar + '「<b>' + esc(c.title) + '</b>」'; }).join('・') + ' もプレゼント！</p>';
-    }
+    if (f.give) gift = giftCards(f.give);
     S.save();
     say('🎉 ' + (f.lab ? esc(f.lab) + '！<br>' : '') + 'パックの券を <b>' + f.n + '</b> 枚 もらいました！' + gift, true);
     try { Snd.play('rankup'); } catch (x) { /* 鳴らなくてよい */ }
@@ -1760,20 +1807,68 @@
   // 留守番ライブ: 自分のいちばん強いデッキを置いておく（中身が同じなら6時間に1回だけ書く）
   function shareDeck() { if (!netOn()) return; rankPush(); if (!deckOk()) return; try { Online.share(deckPayload(bestDeck())); } catch (e) { /* 置けなくても遊べる */ } }
   // みんなのランキング（12/06 夕方）: 自分の数字を置く・上位50人を見る
-  function rankPush() { try { Online.rankPut({ n: (S.data.name || 'ななしのファン').slice(0, 12), c: crownLv(), k: curRank(), f: S.data.fans || 0, w: S.data.rec.win || 0, z: S.count() }); } catch (e) { /* 置けなくても遊べる */ } }
-  var RKT = { f: ['ファン', '人'], w: ['勝ち', '勝'], z: ['集めた札', '種類'] };
+  function rankPush() { try { Online.rankPut({ n: (S.data.name || 'ななしのファン').slice(0, 12), c: crownLv(), k: curRank(), f: S.data.fans || 0, w: S.data.rec.win || 0, z: S.count(), b: bestAlbum().map(function (c) { return c.id + ':' + Math.max(0, S.stack(c.id)); }).join(',') }); } catch (e) { /* 置けなくても遊べる */ } }
+  // ベストアルバム（12/06 夕方 内田さん「その人のベストアルバムみたいなやつ。10種類ぐらい」）: 持っている札から、レア度の高い順・重ねた数の多い順に10枚
+  var RARO = ['N', 'R', 'SR', 'SSR', 'SSSR'];
+  function bestAlbum() {
+    return Object.keys(S.data.owned || {}).map(defOf).filter(function (d) { return d; })
+      .sort(function (a, b) { return (RARO.indexOf(b.rar) - RARO.indexOf(a.rar)) || (S.stack(b.id) - S.stack(a.id)) || (a.id < b.id ? -1 : 1); }).slice(0, 10);
+  }
+  function albumFrom(str) {      // 置き場の「id:重ね,…」→ 札の並び（知らない札・おかしな数は飛ばす）
+    return String(str || '').split(',').slice(0, 10).map(function (x) { var p = x.split(':'), d = defOf(p[0]), s = +p[1]; return d ? { def: d, stack: s >= 0 && s <= 3 ? s | 0 : 0 } : null; }).filter(function (c) { return c; });
+  }
+  var RKT = { f: ['ファン', '人'], w: ['勝ち', '勝'], z: ['集めた札', '種類'] }, RKL = { f: 'f', list: [] };
   function rankOpen(f) {
     f = RKT[f] ? f : 'f'; rankPush();
-    var head = '<button class="x" data-a="close2">✕</button><div class="bd rkp"><h3>🏆 みんなのランキング</h3><div class="rktab">' + Object.keys(RKT).map(function (k) { return '<button class="btn sm' + (k === f ? ' pri' : '') + '" data-a="rankOpen" data-v="' + k + '">' + RKT[k][0] + '</button>'; }).join('') + '</div>';
-    ov2.className = 'ov'; ov2.innerHTML = head + '<p class="mu">読みこんでいます…</p></div>'; ov2.hidden = false;
+    var head = '<button class="x" data-a="close2">✕</button><div class="bd rkp"><h3>🏆 みんなのランキング</h3><div class="rktab">' + Object.keys(RKT).map(function (k) { return '<button class="btn' + (k === f ? ' pri' : '') + '" data-a="rankOpen" data-v="' + k + '">' + RKT[k][0] + '</button>'; }).join('') + '</div>';
+    ov2.className = 'ov'; ov2.innerHTML = head + '<p class="mu">読みこんでいます…</p></div>'; ov2.hidden = false; ov2.scrollTop = 0;
     Online.rankTop(f).then(function (list) {
       if (ov2.hidden || !ov2.querySelector('.rkp')) return;
+      RKL = { f: f, list: list }; rankNote(f, list);
       var mine = list.filter(function (r) { return r.me; })[0], h = head;
-      h += '<p class="mu" style="margin:6px 0">' + (mine ? 'あなたは <b>' + (list.indexOf(mine) + 1) + ' 位</b>' : 'あなたは 50位より下です。遊ぶほど上がります') + '（数字は、それぞれの端末から届いたものです）</p><ol class="rkl">';
-      h += list.map(function (r, i) { return '<li class="' + (r.me ? 'me' : '') + (i < 3 ? ' t' + (i + 1) : '') + '"><span class="rn">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1)) + '</span>' + crownSvg(r.c, 30) + '<b class="nm">' + esc(r.n) + '</b><span class="rv">' + r[f] + '<small>' + RKT[f][1] + '</small></span></li>'; }).join('') + '</ol>';
+      h += '<p class="rkme">' + (mine ? 'あなたは <b>' + (list.indexOf(mine) + 1) + ' 位</b>' : 'あなたは 50位より下です。遊ぶほど上がります') + '</p><p class="mu" style="margin:0 0 8px">1〜10位の人は、押すと その人のベストアルバム（いちばん良い札10枚）と留守番デッキが見られます。</p><ol class="rkl">';
+      // 12/06 夕方 内田さん「ちっちゃい。もっと大きく」「1位から10位までは、押すとその人の情報が見られる」
+      h += list.map(function (r, i) { return '<li class="' + (r.me ? 'me' : '') + (i < 3 ? ' t' + (i + 1) : '') + (i < 10 ? ' can" data-a="rankWho" data-v="' + i : '') + '"><span class="rn">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1)) + '</span>' + crownSvg(r.c, 40) + '<b class="nm">' + esc(r.n) + '</b><span class="rv">' + r[f] + '<small>' + RKT[f][1] + '</small></span>' + (i < 10 ? '<i class="go">›</i>' : '') + '</li>'; }).join('') + '</ol>';
       if (!list.length) h += '<p class="mu">まだだれもいません。</p>';
       ov2.innerHTML = h + '</div>';
     }, function () { if (ov2.querySelector('.rkp')) ov2.innerHTML = head + '<p class="mu">いまは読めません。電波がもどったら、もう一度押してください。</p></div>'; });
+  }
+  // ランキングの人のページ: 王冠・数字・ベストアルバム10枚・留守番デッキ
+  function rankWho(i) {
+    var r = RKL.list[+i]; if (!r) return;
+    var rk = R.rank[Math.max(0, Math.min(R.rank.length - 1, r.k))], al = albumFrom(r.b);
+    var cards = function (cs, z) { return '<div class="rkcs">' + cs.map(function (c) { return '<div class="see" style="zoom:' + z + '" data-a="card" data-v="' + c.def.id + '">' + C.mini({ def: c.def, stack: c.stack }, { noTrait: true }) + '</div>'; }).join('') + '</div>'; };
+    var h = '<button class="x" data-a="close2">✕</button><div class="bd rkp rkwho"><button class="btn sm" data-a="rankOpen" data-v="' + RKL.f + '">‹ ランキングへもどる</button>' +
+      '<div class="pc">' + crownSvg(r.c, 110) + '</div><h3>' + (+i < 3 ? ['🥇', '🥈', '🥉'][+i] + ' ' : (+i + 1) + '位　') + esc(r.n) + (r.me ? '（あなた）' : '') + '</h3>' +
+      '<p class="mu" style="margin:0 0 10px">' + (r.c ? CROWN[r.c - 1][1] + '　' : '') + '会場ランク ' + (r.k + 1) + '／' + R.rank.length + '　' + esc(rk ? rk.place : '') + '</p>' +
+      '<div class="rkst">' + Object.keys(RKT).map(function (k) { return '<span' + (k === RKL.f ? ' class="on"' : '') + '><small>' + RKT[k][0] + '</small><b>' + r[k] + '</b><i>' + RKT[k][1] + '</i></span>'; }).join('') + '</div>' +
+      '<h4>💿 ベストアルバム</h4>' + (al.length ? cards(al, 0.62) : '<p class="mu">まだ届いていません（この人が次にゲームを開くと出ます）。</p>') +
+      '<h4>🏠 留守番デッキ</h4><div id="rkDeck"><p class="mu">読みこんでいます…</p></div></div>';
+    ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
+    Online.deckOf(r.u).then(function (g) {
+      var e = $('rkDeck'); if (!e) return;
+      var d = g && deckFrom(g.p);
+      e.innerHTML = d ? cards(d.cards, 0.62) + '<p class="mu" style="margin:6px 0 0">総合力 <b>' + E.deckPower(d) + '</b>　留守番の成績 ' + g.w + '勝 ' + g.l + '敗</p>' : '<p class="mu">この人は、留守番デッキを置いていません。</p>';
+    }, function () { var e = $('rkDeck'); if (e) e.innerHTML = '<p class="mu">いまは読めません。</p>'; });
+  }
+  // 自分のいちばん良い順位（3種類のうち）。上の名前の後ろに出す（12/06 夕方 内田さん「一番いい数字のやつを、名前の後ろに 何々1位 って見やすく」）
+  function rankNote(f, list) {
+    var b = S.data.rkBest || {}, now = Date.now(); b.v = b.v || {};
+    var i = -1; list.forEach(function (r, k) { if (r.me) i = k; });
+    b.v[f] = i >= 0 ? i + 1 : 0; b.t = b.t || {}; b.t[f] = now;
+    var best = null; Object.keys(RKT).forEach(function (k) { var v = b.v[k]; if (v && (!best || v < best.r)) best = { k: k, r: v }; });
+    var old = S.data.rkBest && S.data.rkBest.best, ch = JSON.stringify(old || null) !== JSON.stringify(best);
+    b.best = best; S.data.rkBest = b;
+    if (ch) { S.save(); header(); Array.prototype.forEach.call(document.querySelectorAll('.mebar'), function (e) { e.innerHTML = meHtml(42); }); }      // せまい画面の名前の枠（パックの面の上）も書き直す
+  }
+  function rankMine(force) {      // 3種類を読み直す（10分に1回まで）
+    if (!netOn()) return;
+    var b = S.data.rkBest || {}, t = b.t || {};
+    Object.keys(RKT).forEach(function (k) { if (force || !(Date.now() - (t[k] || 0) < 10 * 60e3)) Online.rankTop(k).then(function (l) { rankNote(k, l); }, function () { }); });
+  }
+  function rankBadge() {
+    var b = S.data.rkBest && S.data.rkBest.best; if (!b || !netOn()) return '';
+    return '<em class="rkbg r' + Math.min(4, b.r) + '" data-a="rankOpen" data-v="' + b.k + '">' + (b.r <= 3 ? ['🥇', '🥈', '🥉'][b.r - 1] : '🏆') + ' ' + RKT[b.k][0] + ' ' + b.r + '位</em>';
   }
   // 対戦の面の下の説明（対人・留守番の見方）と、自分の留守番デッキの成績
   function netNote() {
@@ -1797,8 +1892,9 @@
   // Fabas 公式の留守番デッキ（12/06 夕方 内田さん「Q と Kiku は、あなたが適当に組んで作って」）。人が少ない時期でも、留守番の枠が空にならないように
   //   Q（臨床心理士）= こころ・夢・涙・空の歌／Kiku（恋愛カウンセラー）= 恋の歌。強さは自分の総合力に合わせる（差5の中）。勝ち負けは置き場に書かない
   var OFFI = [
-    { n: 'Q', re: /心|こころ|ココロ|夢|涙|空|星|希望|ありがとう|明日|光|奇跡|祈|Heart|heart|Dream|dream/, why: '臨床心理士 Q が、こころ・夢・涙の歌でそろえたデッキ', d: 1 },
-    { n: 'Kiku', re: /恋|愛|好き|すき|スキ|キス|ラブ|Love|LOVE|love|ハート|片想い|片思い|会いたい|kiss|Kiss/, why: '恋愛カウンセラー Kiku が、恋の歌でそろえたデッキ', d: -1 }
+    // t = 名前に付ける二つ名（12/06 夕方 内田さん「Kiku と Q のところに、なんか入れてあげて。7つの歌声を操る Kiku とか…あなたに任せます」）
+    { n: 'Q', t: '心の奥まで聴く Q', re: /心|こころ|ココロ|夢|涙|空|星|希望|ありがとう|明日|光|奇跡|祈|Heart|heart|Dream|dream/, why: '臨床心理士 Q が、こころ・夢・涙の歌でそろえたデッキ', d: 1 },
+    { n: 'Kiku', t: '7つの歌声を操る Kiku', re: /恋|愛|好き|すき|スキ|キス|ラブ|Love|LOVE|love|ハート|片想い|片思い|会いたい|kiss|Kiss/, why: '恋愛カウンセラー Kiku が、恋の歌でそろえたデッキ', d: -1 }
   ];
   function officialGhosts() {
     var me = bestDeck(), P = E.deckPower(me), maxStack = 0, v = RK(curRank());
@@ -1809,12 +1905,13 @@
       var tg = P + f.d + Math.floor(Math.random() * 3) - 1, d = null, p = 0, bd = null, bp = 0;
       for (var a = 0; a < 12; a++) { d = AI.cpuDeck(pool, tg, Math.random, maxStack); p = E.deckPower(d); if (!bd || Math.abs(p - tg) < Math.abs(bp - tg)) { bd = d; bp = p; } if (Math.abs(p - P) <= 5 && Math.abs(p - tg) <= 1) break; }
       if (Math.abs(bp - P) > 5) { bd = AI.cpuDeck(CARDS, P, Math.random, maxStack); bp = E.deckPower(bd); }
-      return { name: 'Fabas の ' + f.n, deck: bd, power: bp, label: bp > P ? '自分より上' : (bp < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: bp > P ? 'up' : (bp < P ? 'down' : 'same'), venue: v.venue, place: v.place, official: f.why, crown: crownLv() };
+      return { name: f.t || ('Fabas の ' + f.n), deck: bd, power: bp, label: bp > P ? '自分より上' : (bp < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: bp > P ? 'up' : (bp < P ? 'down' : 'same'), venue: v.venue, place: v.place, official: f.why, crown: crownLv() };
     });
   }
   function netAfterVs(force) {
     if (!netOn()) return;
     shareDeck();
+    if (!VS.refT || Date.now() - VS.refT > 300000) { VS.refT = Date.now(); refCheck(); }
     if ((!VS.ghosts || force || Date.now() - (VS.gt || 0) > 300000) && !VS.gload) {      // 5分たったら読み直す（新しく置かれたデッキも出るように）
       VS.gload = true; VS.gt = Date.now();
       Online.ghosts(function (p) { return !!deckFrom(p); }).then(function (list) { VS.ghosts = pickGhosts(list); }, function () { VS.ghosts = []; })
@@ -1878,6 +1975,12 @@
     try { if (m) { sessionStorage.setItem('oshifes_inv', m[1]); var rest = location.search.replace(/([?&])vs=[^&]*&?/, '$1').replace(/[?&]$/, ''); history.replaceState(null, '', location.pathname + rest); /* 招待の印だけ消す（ほかの印は残す） */ } u =sessionStorage.getItem('oshifes_inv'); } catch (e) { u = m && m[1]; }
     return { u: u, done: false, seen: false };
   })();
+  setTimeout(function () {      // 招待のリンクから始めた人は、その人の紹介で始めたことにする
+    if (!INV.u || !netOn() || !refOk()) return;
+    Online.auth().then(function () { if (INV.u === Online.uid) return; return refStart(INV.u).then(function (g) { toast('🎉 紹介スタート特典', 'パックの券 ' + REF_GIFT.n + ' 枚と、SSR・SSSR のカードをもらいました', g); if (view === 'pack') renderPack(); }); }).catch(function () { });
+  }, 2500);
+  setTimeout(refCheck, 4000);
+  setTimeout(function () { rankMine(); }, 6000); setInterval(function () { rankMine(); }, 10 * 60e3);      // 名前の後ろの「◯◯ N位」を読み直す（10分に1回まで）
   function inviteUrl(uid) { var base = /^https?:/.test(location.protocol) && !/localhost|127\.0\.0\.1|^192\.168/.test(location.hostname) ? location.origin + location.pathname : 'https://fabas-official.github.io/oshifes/'; return base + '?vs=' + uid; }
   function invite() {
     if (!netOn()) return;
@@ -1890,8 +1993,8 @@
         '<button class="btn' + (navigator.share ? '' : ' pri') + '" data-a="invCopy">📋 コピー</button>' +
         '<a class="btn" target="_blank" rel="noopener" href="https://line.me/R/share?text=' + encodeURIComponent(txt + '\n' + url) + '">LINE で送る</a>' +
         '<a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/post?text=' + encodeURIComponent(txt) + '&url=' + encodeURIComponent(url) + '">X で送る</a></div>' +
-        '<button class="btn wide" data-a="close2" style="margin-top:12px">とじる</button></div>';
-      ov2.hidden = false;
+        myCodeBox() + '<button class="btn wide" data-a="close2" style="margin-top:12px">とじる</button></div>';
+      ov2.hidden = false; myCodeFill();
       INV.mine = { url: url, txt: txt };
     }, function () { toast('いまはつながりません', '電波がもどったら、もう一度押してください'); });
   }
@@ -2101,7 +2204,7 @@
   // 王冠と名前の1組（上の欄のまん中と、せまい画面のパックの面の上に出す）
   function meHtml(px) {
     var r = R.rank[curRank()];
-    return crownSvg(crownLv(), px) + '<span><b>' + esc(myName()) + '</b><small>会場ランク ' + (curRank() + 1) + '／' + R.rank.length + '　' + esc(r.place) + '　' + S.data.rec.win + '勝</small></span>';
+    return crownSvg(crownLv(), px) + '<span><b>' + esc(myName()) + '</b>' + rankBadge() + '<small>会場ランク ' + (curRank() + 1) + '／' + R.rank.length + '　' + esc(r.place) + '　' + S.data.rec.win + '勝</small></span>';
   }
   // 最初の画面（パックの面）の後ろに、いまの会場の絵をうっすら大きく出す（12/05 内田さん「自分がどのランクにいるかが分かるように」）
   function homeBg() {
@@ -2231,7 +2334,9 @@
     ofYes: function () { offerYes(); },
     ofNo: function () { offerNo(); },
     chCancel: function () { chCancel(); },
+    myCodeCopy: function () { var c = INV.code; if (!c) return; var ok = function () { toast('紹介コードをコピーしました', c); }; if (navigator.clipboard) navigator.clipboard.writeText(c).then(ok, ok); else ok(); },
     rankOpen: function (v) { rankOpen(v); },
+    rankWho: function (v) { rankWho(v); },
     shareRes: function () { shareRes(); },
     resSend: function () { resSend(); },
     codeOpen: function () { codeOpen(); },

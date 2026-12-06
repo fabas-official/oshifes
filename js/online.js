@@ -197,6 +197,31 @@
     return call('PUT', '/m/' + m.mid + '/setup', s).then(function () { O.leave(); return { mid: m.mid, side: 0, setup: s }; });
   };
 
+  // ===== 紹介コード（12/06 夕方 内田さん「紹介コードを誰かに出したら、自分も得するような設定」）=====
+  //   c/<コード> = 持ち主の番号（はじめに1回だけ書く）／ f/<紹介した人>/<始めた人> = 時刻（始めた人が1回だけ書く・自分は書けない）
+  var AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';      // まぎらわしい字（I・O・0・1）は使わない
+  function codeOf(u, salt) { var h = 0x811c9dc5, t = u + (salt || ''); for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } var s = ''; for (var k = 0; k < 6; k++) { s += AB[h % 32]; h = (Math.floor(h / 32) ^ Math.imul(k + 7, 0x9e3779b1)) >>> 0; } /* かっこが無いと ^ の結果がマイナスになり、AB[マイナス] で文字が作れなかった（12/06 夕方） */ return s; }
+  O.myCode = function () {
+    var c0 = lsGet('oshifes_mycode'); if (c0 && c0.u === O.uid) return Promise.resolve(c0.c);
+    return auth().then(function () {
+      var tryOne = function (n) {
+        var c = codeOf(O.uid, n ? String(n) : '');
+        return call('GET', '/c/' + c).then(function (v) {
+          if (v === O.uid) return c;
+          if (v) return n < 4 ? tryOne(n + 1) : null;
+          return call('PUT', '/c/' + c, O.uid).then(function () { return c; });
+        });
+      };
+      return tryOne(0).then(function (c) { if (c) lsSet('oshifes_mycode', { u: O.uid, c: c }); return c; });
+    });
+  };
+  // 紹介コード → 持ち主（いなければ null）
+  O.codeOwner = function (c) { return call('GET', '/c/' + c); };
+  // 紹介を記録する（始めた人が書く）
+  O.referBy = function (refU) { return auth().then(function () { if (refU === O.uid) throw new Error('self'); return call('PUT', '/f/' + refU + '/' + O.uid, now()); }); };
+  // 自分の紹介で始めた人の数
+  O.myRefs = function () { return auth().then(function () { return call('GET', '/f/' + O.uid, undefined, '&shallow=true'); }).then(function (v) { return v ? Object.keys(v).length : 0; }); };
+
   // ===== みんなのランキング（12/06 夕方）。k/<自分> に 名前・王冠・会場ランク・ファン・勝ち・集めた札 を置く（自分の分だけ書ける）=====
   var LS_RANK = 'oshifes_online_rank';
   O.rankPut = function (o) {
@@ -206,9 +231,16 @@
     var b = {}; Object.keys(o).forEach(function (k) { b[k] = o[k]; }); b.t = now();
     return auth().then(function () { return call('PUT', '/k/' + O.uid, b); }).then(function () { lsSet(LS_RANK, { js: js, t: now() }); return true; }, function () { return false; });
   };
+  // ある人の留守番デッキ（ランキングの人のページで見せる）。無い・こわれている時は null
+  O.deckOf = function (u) {
+    return call('GET', '/r/' + u).then(function (e) {
+      if (!e || typeof e.d !== 'string') return null;
+      try { return { p: JSON.parse(e.d), w: +e.w || 0, l: +e.l || 0 }; } catch (x) { return null; }
+    });
+  };
   O.rankTop = function (f) {
     return call('GET', '/k', undefined, '&orderBy=%22' + f + '%22&limitToLast=50').then(function (all) {
-      return Object.keys(all || {}).map(function (u) { var e = all[u] || {}; return { u: u, me: u === O.uid, n: String(e.n || 'ななしのファン').slice(0, 12), c: +e.c || 0, k: +e.k || 0, f: +e.f || 0, w: +e.w || 0, z: +e.z || 0 }; })
+      return Object.keys(all || {}).map(function (u) { var e = all[u] || {}; return { u: u, me: u === O.uid, n: String(e.n || 'ななしのファン').slice(0, 12), c: +e.c || 0, k: +e.k || 0, f: +e.f || 0, w: +e.w || 0, z: +e.z || 0, b: typeof e.b === 'string' ? e.b.slice(0, 400) : '' }; })
         .sort(function (a, b) { return b[f] - a[f]; });
     });
   };

@@ -1500,6 +1500,8 @@ body.still .tw,body.still .glint path{animation:none}
  .opp .orow .go{grid-area:go;align-self:stretch;font-size:25px;line-height:1.35;padding:10px 24px;min-width:150px;border-radius:16px}
  .opp .go br{display:inline}
  .opp .odb{grid-area:od}
+ /* 12/06 夕方 内田さん「横画面で、自分以下…画面がバグってる」: 留守番の説明の1行（.ghr）に場所の名前が無く、左の列（av）に入って列を広げ、名前と強さの札を右へ押しつぶしていた。横いっぱいの段に置く */
+ .opp .ghr{grid-column:1/-1}
 }
 .opp .nm .lab,.opp .nm .feel,.opp .nm .cpu{white-space:nowrap}.opp .nm small{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 6px;vertical-align:middle}.opp .nm small .feel{margin-right:0}
 
@@ -2058,3 +2060,57 @@ body.still .tw,body.still .glint path{animation:none}
 .bd.rkp .rkl .rv{font-weight:900;font-size:18px;color:#ffd95a}.bd.rkp .rkl .rv small{font-size:12px;margin-left:2px;color:#e9e4f6}
 
 .bd.cdp .cdg{display:flex;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+
+/* 紹介コード（12/06 夕方） */
+.myc{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,217,90,.10);border:1px solid rgba(255,217,90,.55);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;justify-content:center}
+.myc b.myCode{font-size:24px;letter-spacing:.14em;color:#ffd95a}
+.myc small{flex:1 1 100%;font-size:12.5px;color:#f3ead0;line-height:1.5;text-align:left}
+/* 12/06 夕方: 名前は1段まるごと使えるので、横画面では幅の上限（62%）を外す（「7つの歌声を操る Kiku」「紅白のトリ 大御所サブロー」が途中で切れていた） */
+@media (min-width:521px){.opp .nm>b,.opp.isrec .nm>b{max-width:100%}}
+
+/* 12/06 夕方 内田さん「みんなのランキング、ちっちゃい。もっと大きく」「1〜10位は押すとその人の情報」「名前の後ろに 何々1位」 */
+.bd.rkp{width:min(94vw,760px);max-width:760px}
+.bd.rkp h3{font-size:28px;margin:4px 0 6px}
+.bd.rkp .rktab{gap:10px;margin:8px 0 10px}
+.bd.rkp .rktab .btn{font-size:19px;padding:9px 22px;border-radius:14px;font-weight:900}
+.bd.rkp .rkme{font-size:20px;margin:4px 0 4px;text-align:center}.bd.rkp .rkme b{color:#ffd95a;font-size:26px}
+.bd.rkp .rkl{max-height:62vh}
+.bd.rkp .rkl li{gap:14px;padding:10px 14px;font-size:18px}
+.bd.rkp .rkl li.can{cursor:pointer;border-radius:12px}
+.bd.rkp .rkl li.can:hover{background:rgba(255,255,255,.07)}
+.bd.rkp .rkl li.t1{background:linear-gradient(90deg,rgba(255,210,58,.28),transparent);border-radius:12px}
+.bd.rkp .rkl li.t2{background:linear-gradient(90deg,rgba(210,220,235,.2),transparent);border-radius:12px}
+.bd.rkp .rkl li.t3{background:linear-gradient(90deg,rgba(214,140,80,.22),transparent);border-radius:12px}
+.bd.rkp .rkl .rn{width:48px;font-size:24px}
+.bd.rkp .rkl li.t1 .rn,.bd.rkp .rkl li.t2 .rn,.bd.rkp .rkl li.t3 .rn{font-size:32px}
+.bd.rkp .rkl .nm{font-size:21px}
+.bd.rkp .rkl .rv{font-size:26px}.bd.rkp .rkl .rv small{font-size:14px}
+.bd.rkp .rkl .go{font-style:normal;font-size:28px;color:#b9b0d6;font-weight:900;margin-left:2px}
+.bd.rkwho{text-align:center}
+.bd.rkwho>.btn.sm{float:left;font-size:15px}
+.bd.rkwho .pc{clear:both;padding-top:6px}
+.bd.rkwho .pc .crw{filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.bd.rkwho h3{font-size:27px}
+.bd.rkwho h4{font-size:21px;margin:16px 0 8px;color:#ffd95a}
+.bd.rkwho .rkst{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.bd.rkwho .rkst span{display:flex;flex-direction:column;align-items:center;min-width:120px;padding:8px 14px;border:1.5px solid var(--ln);border-radius:14px;background:rgba(255,255,255,.05)}
+.bd.rkwho .rkst span.on{border-color:#ffd95a;background:rgba(255,217,90,.12)}
+.bd.rkwho .rkst small{font-size:14px;color:#d9d2ee;font-weight:800}.bd.rkwho .rkst b{font-size:30px;line-height:1.1;color:#fff}.bd.rkwho .rkst i{font-style:normal;font-size:13px;color:#b9b0d6}
+.bd.rkwho .rkcs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.bd.rkwho .rkcs .see{cursor:pointer}
+@media (max-width:520px){.bd.rkp h3{font-size:23px}.bd.rkp .rktab .btn{font-size:16px;padding:8px 14px}.bd.rkp .rkl li{gap:8px;padding:9px 6px}.bd.rkp .rkl .rn{width:34px;font-size:19px}.bd.rkp .rkl .nm{font-size:17px}.bd.rkp .rkl .rv{font-size:20px}.bd.rkwho .rkst span{min-width:88px;padding:6px 8px}.bd.rkwho .rkst b{font-size:24px}}
+/* 名前の後ろの「🥇 ファン 1位」 */
+.hd .hme b,.mebar b{display:inline-block;vertical-align:middle}
+.rkbg{display:inline-block;vertical-align:middle;margin-left:8px;padding:1px 10px;border-radius:999px;font-style:normal;font-weight:900;font-size:14px;line-height:1.5;white-space:nowrap;cursor:pointer;color:#2a1c00;background:linear-gradient(180deg,#fff1a8,#ffc928);border:1.5px solid #fff6cc;box-shadow:0 0 10px rgba(255,210,58,.65);animation:rkbg-glow 1.8s ease-in-out infinite alternate}
+.rkbg.r2{background:linear-gradient(180deg,#ffffff,#c9d3e2);border-color:#fff;box-shadow:0 0 10px rgba(220,230,255,.55)}
+.rkbg.r3{background:linear-gradient(180deg,#ffd2a8,#d98a4a);border-color:#ffe2c6;box-shadow:0 0 10px rgba(230,150,80,.55)}
+.rkbg.r4{background:linear-gradient(180deg,#e6dcff,#a996ea);border-color:#f1ebff;box-shadow:0 0 8px rgba(170,150,240,.5);animation:none}
+@keyframes rkbg-glow{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+@media (min-width:900px){.hd .hme .rkbg{font-size:15.5px}}
+.prof .rkb3{margin:4px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(135deg,#5a4210,#2c2418);border:2px solid #ffd95a;color:#fff3c4;font-weight:900;font-size:18px}
+.prof .rkb3 small{font-size:14px;font-weight:800;color:#f6df9a}
+.bd.rkwho .rkcs .see{zoom:.86 !important}
+@media (max-width:520px){.bd.rkwho .rkcs .see{zoom:.62 !important}}
+.mebar .rkbg{font-size:12.5px;padding:0 8px;margin-left:6px}
+/* せまい画面: 名前と順位の札が1行目、会場ランクは2行目（札が入ると横がきつく、会場の名前が途中で折れていた） */
+.mebar small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mebar b{margin-right:0}
