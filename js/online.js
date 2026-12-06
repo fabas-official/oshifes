@@ -173,12 +173,12 @@
     });
   };
   // 一覧の人に申し込む → 相手が「受ける」を押すと試合が作られる。断られた・ほかの人が先・20秒たった → 'no'。ほかの人が先に申し込んでいた → 'taken'
-  O.challenge = function (hostU, myD) {
-    var mid = rid(), on = true, t0 = now(), n = 0;
-    var p = call('PUT', '/q/' + hostU + '/m', { mid: mid, u: O.uid, d: myD }).then(function () {
+  O.challenge = function (hostU, myD, inv) {
+    var mid = rid(), on = true, t0 = now(), n = 0, lim = inv ? 24000 : 12000;      // 招待の時は、相手が受けるまで少し長く待つ
+    var p = call('PUT', '/q/' + hostU + '/m', inv ? { mid: mid, u: O.uid, d: myD, inv: 1 } : { mid: mid, u: O.uid, d: myD }).then(function () {
       var poll = function () {
         if (!on) return null;
-        if (now() - t0 > 20000) return 'no';
+        if (now() - t0 > lim) return 'no';
         n++;
         var chk = n % 2 ? call('GET', '/m/' + mid + '/setup') : call('GET', '/q/' + hostU + '/m').then(function (x) { return x && x.mid === mid ? null : 'gone'; });
         return chk.then(function (s) {
