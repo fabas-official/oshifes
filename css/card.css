@@ -1,0 +1,256 @@
+/* カードの見た目。正の見本（card_ladder_v1・card_sssr_black_v1・card_back_v1・card_stack_v1）の CSS をそのまま土台にしている。
+   守る決まり: 字を書く所はどのレア度でも白地に濃い字／光は字と絵の下に敷く（縁を走る光だけは上）／文字は横書きだけ。
+   大きさは .card に style="zoom:.5" などを付けて変える（中の作りは 260×372 のまま）。 */
+.card{position:relative;width:260px;height:372px;border-radius:14px;overflow:hidden;text-align:left;color:#2a2320;box-shadow:0 14px 30px rgba(0,0,0,.55);
+  font-family:"Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;line-height:1.4;--ln:#cfa53f;--m:#c2416e;--l:#fde8f0;--d:#6d1d3c;--fp:9px;flex:none}
+.card *{box-sizing:border-box}
+.card .frame{position:absolute;inset:0;padding:var(--fp);border-radius:14px;background:linear-gradient(135deg,#fbf0b9,#c9972b 30%,#fff5cc 48%,#a87a17 68%,#f1d77e)}
+.card.r-n{--ln:#b9b09a}.card.r-n .frame{background:#cfc7b3}
+.card.r-r{--ln:#8f99a3}.card.r-r .frame{background:linear-gradient(135deg,#f4f6f8,#9aa3ad 30%,#ffffff 48%,#7d8791 68%,#dfe4e9)}
+.card .in{position:relative;width:100%;height:100%;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,#fffdf7,#f6efdf)}
+.card .in::before{content:"";position:absolute;inset:6px;border:1px solid var(--ln);border-radius:5px;pointer-events:none}
+.card .cn{position:absolute;width:20px;height:20px;border:3px solid var(--ln)}
+.card .cn.a{top:2px;left:2px;border-right:0;border-bottom:0}.card .cn.b{top:2px;right:2px;border-left:0;border-bottom:0}
+.card .cn.c{bottom:2px;left:2px;border-right:0;border-top:0}.card .cn.d{bottom:2px;right:2px;border-left:0;border-top:0}
+.card .pad{position:relative;z-index:1;padding:14px 15px 10px;height:100%;display:flex;flex-direction:column}
+.card .top{position:relative;z-index:2;display:flex;align-items:center;gap:8px}
+.card .sp{flex:1}
+.card .wt{width:32px;height:32px;flex:none;border-radius:50%;background:#231a1d;color:#fff;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--ln)}
+.card .no{font-size:10.5px;color:#8b8371;white-space:nowrap}
+.card .pp{font-size:34px;font-weight:800;line-height:1;color:#231a1d}
+.card .pp.up{color:#a8770f}
+.card .plus{font-size:12px;font-weight:700;color:#fff;background:#a8770f;border-radius:999px;padding:1px 6px;margin-right:-2px}
+.card .ty{width:32px;height:32px;flex:none;border-radius:50%;background:var(--m);color:#fff;display:flex;align-items:center;justify-content:center}
+.card .art{position:relative;display:flex;justify-content:center;margin:5px 0}
+.card .art svg{position:relative;width:100%;height:auto;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.32))}
+.card .art.sq{margin:-18px 0 4px}
+.card .art.sq svg{width:172px;height:172px}
+.card .words{display:flex;gap:4px 5px;flex-wrap:wrap}
+.card .words span{font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--m);color:var(--d);background:#fff;white-space:nowrap}
+.card .ab{margin-top:7px;background:#fff;border:1px solid #e3d6ad;border-radius:8px;padding:5px 10px;font-size:12.5px;line-height:1.45;color:#2a2320}
+.card .ab b{display:block;font-size:13.5px}
+.card .ab.up{border:2px solid #c9972b}
+.card .ab em{font-style:normal;font-weight:800;color:#a8770f}
+.card .ab .oh{font-size:10.5px;font-weight:700;color:#fff;background:#a8770f;border-radius:4px;padding:0 5px;margin-right:5px;vertical-align:1px}
+.card .ki{display:inline-flex;width:17px;height:17px;border-radius:50%;align-items:center;justify-content:center;color:#fff;vertical-align:-3px;margin:0 1px}
+.card .ki svg{width:11px;height:11px}
+.card .band{margin-top:auto;display:flex;align-items:center;gap:8px}
+.card .rr{font-weight:800;font-size:17px;border-radius:6px;padding:2px 10px;letter-spacing:.03em;color:#3a2a05;background:linear-gradient(135deg,#fbf0b9,#c9972b)}
+.card.r-n .rr{background:#cfc7b3;color:#3a332a}
+.card.r-r .rr{background:linear-gradient(135deg,#f4f6f8,#9aa3ad);color:#262b30}
+.card .fb{font-size:10.5px;font-weight:800;color:#fff;background:#231a1d;border-radius:4px;padding:1px 6px}
+.card .oshi{font-size:11px;font-weight:800;color:#fff;background:#c2416e;border-radius:4px;padding:1px 6px}
+.card .stk{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#8a6410;white-space:nowrap;margin-left:auto}
+.card .stk b{font-size:14px}
+.card .stk.off{color:#b3ab97}
+.card .pips{display:flex;gap:4px;align-items:center}
+.card .pips i{width:15px;height:15px;border-radius:50%;border:2px solid #b98a22;background:transparent}
+.card .stk.off .pips i{border-color:#cfc7b3}
+.card .pips i.on{background:linear-gradient(135deg,#ffe58a,#c9972b);box-shadow:0 0 5px rgba(255,200,60,.9)}
+.card .mx{font-size:13px;font-weight:800;color:#fff;background:linear-gradient(135deg,#d8a733,#a8770f);border-radius:5px;padding:1px 8px}
+
+/* ---- 光り方: 地の光（gx・gx2・粒）は中身より下、縁を走る光（fx）だけ上 ---- */
+.card .fx{position:absolute;inset:0;border-radius:14px;pointer-events:none}
+.card .gx,.card .gx2{position:absolute;inset:0;pointer-events:none;z-index:0}
+@keyframes cd-sheen{0%{background-position:130% 50%}100%{background-position:-30% 50%}}
+@keyframes cd-prism{0%{background-position:0 0,0 0,0% 0%}100%{background-position:0 0,0 0,100% 100%}}
+@keyframes cd-tw{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1)}}
+@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes cd-spin{to{--a:360deg}}
+.card.r-r .fx,.card.r-sr .fx{padding:var(--fp);background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%);background-size:260% 260%;animation:cd-sheen 4.2s linear infinite;animation-delay:-1.7s;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.card.r-sr .gx2{background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.5) 50%,transparent 60%);background-size:260% 260%;mix-blend-mode:screen;animation:cd-sheen 5.5s linear infinite;animation-delay:-.3s}
+.card.r-ssr .gx{background:linear-gradient(0deg,transparent,transparent),linear-gradient(0deg,transparent,transparent),
+ linear-gradient(115deg,rgba(255,90,160,0) 0%,rgba(255,90,160,.30) 12%,rgba(255,210,80,.30) 24%,rgba(90,240,170,.30) 36%,rgba(80,170,255,.30) 48%,rgba(190,120,255,.30) 60%,rgba(255,90,160,0) 72%);
+ background-size:auto,auto,230% 230%;mix-blend-mode:multiply;animation:cd-prism 5s ease-in-out infinite alternate;animation-delay:-2.2s}
+.card.r-ssr .gx2{background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.5) 50%,transparent 58%);background-size:260% 260%;mix-blend-mode:screen;animation:cd-sheen 3.8s linear infinite;animation-delay:-.25s}
+.card.r-sssr{--fp:12px;--lt:rgba(255,255,255,.17);--bm:screen}
+.card.r-sssr .gx{opacity:.5;mix-blend-mode:var(--bm);background:repeating-linear-gradient(45deg,var(--lt) 0 1.5px,transparent 1.5px 13px),repeating-linear-gradient(-45deg,var(--lt) 0 1.5px,transparent 1.5px 13px),
+ linear-gradient(115deg,rgba(255,90,160,0) 0%,rgba(255,90,160,.36) 12%,rgba(255,210,80,.36) 24%,rgba(90,240,170,.36) 36%,rgba(80,170,255,.36) 48%,rgba(190,120,255,.36) 60%,rgba(255,90,160,0) 72%);
+ background-size:auto,auto,230% 230%;animation:cd-prism 4.2s ease-in-out infinite alternate;animation-delay:-1.9s}
+.card.r-sssr .frame::after{content:"";position:absolute;inset:0;border-radius:14px;padding:var(--fp);background:conic-gradient(from var(--a),transparent 0 74%,rgba(255,255,255,.98) 85%,transparent 96%);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:cd-spin 3.2s linear infinite;animation-delay:-.9s}
+.card .spk{z-index:0;position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 7px 3px rgba(255,236,150,.95);animation:cd-tw 2.4s ease-in-out infinite;pointer-events:none}
+.card.r-sssr .in::before{border-width:2px;inset:5px}
+.card.r-sssr .cn{width:26px;height:26px;border-width:4px}
+.card.r-sssr .ty{background:linear-gradient(135deg,#fbf0b9,#c9972b);color:#3a2a05}
+.card.r-sssr .ab{border:2px solid #c9972b}
+.card.r-sssr .art::before{content:"";position:absolute;inset:-16px -8px;background:radial-gradient(ellipse at center,rgba(255,214,102,.8),rgba(255,214,102,0) 68%)}
+.card.r-sssr .in{background:radial-gradient(circle at 55% 30%,#2e2327,#110c0e)}
+.card.r-sssr .pp{color:#f6e6a4}
+.card.r-sssr .wt{background:#f0d47a;color:#1b1410}
+.card.r-sssr .no{color:#d8c896}
+.card.r-sssr .words span{border-color:#d9b657;color:#5a3d06;background:#fff}
+.card.r-sssr .stk,.card.r-sssr .stk.off{color:#d8c896}.card.r-sssr .stk.off .pips i{border-color:#d8c896}
+/* 重ね3回（最大）: 入れ物の後ろに光 */
+.card.max .art::before{content:"";position:absolute;inset:-22px -10px;background:radial-gradient(ellipse at center,rgba(255,214,102,.85),rgba(255,214,102,0) 68%)}
+
+/* ---- 重ねた枚数ぶんの厚み（カードの下に金のふち） ---- */
+.pile{position:relative;display:inline-block;flex:none}
+.pile .under{position:absolute;inset:0;border-radius:14px;background:linear-gradient(135deg,#f3e3a0,#b98a22);border:1px solid #6b4e0c;box-shadow:inset -3px -3px 0 rgba(255,255,255,.55)}
+.pile .under.u1{transform:translate(7px,7px)}.pile .under.u2{transform:translate(14px,14px)}.pile .under.u3{transform:translate(21px,21px)}
+
+/* ---- 裏（その曲を紹介する面） ---- */
+.card.bkf .jk{width:164px;height:164px;flex:none;margin:0 auto;border-radius:4px;border:1px solid #cfc6ad;background:#ece6d6;overflow:hidden;box-shadow:0 4px 8px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center}
+.card.bkf .jk img{width:100%;height:100%;object-fit:cover;display:block}
+.card.bkf .jk.wide{width:214px;height:120px}
+.card.bkf .jk.own{width:100%;height:auto;border:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
+.card.bkf .jk.own svg{width:100%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.32))}
+.card.bkf .amp{margin:0 -3px;height:175px;border-radius:12px;overflow:hidden;background:#f5f5f7}
+.card.bkf .amp iframe{display:block;width:100%;height:175px;border:0}
+.card.bkf .cbtn span{flex:1;text-align:center;font-size:12px;font-weight:600;border-radius:999px;padding:5px 0;border:1px solid var(--m);color:var(--d);background:#fff;white-space:nowrap}
+.card.bkf .jk svg{width:86%;height:auto}
+.card.bkf .ctt{font-size:15px;font-weight:700;text-align:center;margin:8px 0 0;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#2a2320}
+.card.bkf .ctt.s{font-size:12.5px}
+.card.bkf .cta{font-size:12px;color:#6f6753;text-align:center;margin:1px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.bkf .cbtn{display:flex;gap:6px}
+.card.bkf .cbtn a,.card.bkf .cbtn button{flex:1;text-align:center;font:inherit;font-size:12px;font-weight:600;border-radius:999px;padding:5px 0;border:1px solid var(--m);color:var(--d);background:#fff;text-decoration:none;cursor:pointer;white-space:nowrap}
+.card.bkf .cbtn .on{background:var(--m);color:#fff}
+.card.bkf .ctags{display:flex;gap:5px;margin:8px 0 3px;flex-wrap:nowrap;overflow:hidden}
+.card.bkf .ctags span{font-size:11px;padding:1px 8px;border-radius:999px;background:#fff;color:var(--d);border:1px solid var(--m);white-space:nowrap}
+.card.bkf .ctr{font-size:12px;line-height:1.5;margin:0;color:#3a332a;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card.bkf .cfoot{font-size:10.5px;color:#8b8371;margin-top:auto;display:flex;justify-content:space-between;align-items:center;white-space:nowrap}
+.card.bkf.r-sssr .cfoot{color:#d8c896}
+.card.bkf.r-sssr .ctt{color:#f6e6a4}.card.bkf.r-sssr .cta{color:#d8c896}.card.bkf.r-sssr .ctr{color:#efe6cf}
+
+/* ---- 押すと裏返る ---- */
+.flipw{perspective:1100px;position:relative;width:260px;height:372px;flex:none}
+.flipw .flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s}
+.flipw .flip.on{transform:rotateY(180deg)}
+.flipw .flip>.card,.flipw .flip>.pile{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flipw .flip>.card.bkf{transform:rotateY(180deg)}
+
+/* ---- まだ持っていない札（影だけ） ---- */
+.card.unk .in{background:#2a2c33}
+.card.unk .frame{background:#3a3d46}
+.card.unk .in::before{border-color:#4a4e59}
+.card.unk .q{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#666b78;font-weight:800;font-size:72px;gap:6px}
+.card.unk .q small{font-size:20px;font-weight:600}
+
+/* ---- 盤の上の小さい札（絵・重さ・印・人気・曲名だけ） ---- */
+.mini{position:relative;width:120px;height:132px;border-radius:9px;padding:5px;background:linear-gradient(135deg,#fbf0b9,#c9972b 30%,#fff5cc 48%,#a87a17 68%,#f1d77e);box-shadow:0 4px 9px rgba(0,0,0,.45);color:#2a2320;
+  font-family:"Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;--m:#c2416e;--l:#fde8f0;--d:#6d1d3c;flex:none;text-align:left}
+.mini *{box-sizing:border-box}
+.mini.r-n{background:#cfc7b3}
+.mini.r-r{background:linear-gradient(135deg,#f4f6f8,#9aa3ad 30%,#ffffff 48%,#7d8791 68%,#dfe4e9)}
+.mini.r-ssr{background:linear-gradient(135deg,#ffd9ec,#d4a437 25%,#d8fff0 50%,#a87a17 70%,#d9e4ff)}
+.mini.r-sssr{background:linear-gradient(135deg,#fff3c0,#d4a437 30%,#fff6cf 50%,#a87a17 70%,#ffe9a0);padding:6px}
+.mini .mi{position:relative;height:100%;border-radius:5px;background:linear-gradient(180deg,#fffdf7,#f6efdf);padding:4px 5px 3px;display:flex;flex-direction:column;overflow:hidden}
+.mini.r-sssr .mi{background:radial-gradient(circle at 55% 30%,#2e2327,#110c0e)}
+.mini .mt{display:flex;align-items:center;gap:3px}
+.mini .wt{width:19px;height:19px;border-radius:50%;background:#231a1d;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.mini.r-sssr .wt{background:#f0d47a;color:#1b1410}
+.mini .pp{margin-left:auto;font-size:25px;font-weight:800;line-height:1;color:#231a1d}
+.mini .pp.up{color:#a8770f}
+.mini.r-sssr .pp{color:#f6e6a4}
+.mini .ty{width:21px;height:21px;border-radius:50%;background:var(--m);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.mini .ty svg{width:13px;height:13px}
+.mini.r-sssr .ty{background:linear-gradient(135deg,#fbf0b9,#c9972b);color:#3a2a05}
+.mini .ma{margin:3px 0 2px;display:flex;justify-content:center}
+.mini .ma svg{width:100%;height:auto;display:block}
+.mini .mn{font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;border-radius:3px;padding:1px 3px;color:#2a2320}
+.mini .mx2{font-size:10px;line-height:1.2;color:#6b4a08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;border-radius:3px;padding:0 3px;margin-top:2px}
+.mini .ob{position:absolute;left:-3px;top:-6px;font-size:10px;font-weight:800;color:#fff;background:#c2416e;border-radius:4px;padding:0 5px;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.mini .sb{position:absolute;right:-3px;top:-6px;font-size:10px;font-weight:800;color:#3a2a05;background:linear-gradient(135deg,#ffe58a,#c9972b);border-radius:4px;padding:0 5px;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.mini.down{background:linear-gradient(135deg,#3b3f4a,#23262e)}
+.mini.down .mi{background:repeating-linear-gradient(45deg,#2c2f38 0 8px,#31343e 8px 16px);align-items:center;justify-content:center;color:#c9a94e;font-weight:800;font-size:26px}
+
+/* 写し用: 動きを止める */
+body.still *,body.still *::before,body.still *::after{animation-play-state:paused !important}
+
+/* ---- レア度の差をはっきりさせる（12/04 内田さん「N・R・SR・SSR の差があまり無く見える。SSR の虹はもっと濃く・キラキラに」）----
+   N はそのまま（紙）。R = 銀の地／SR = 金の地／SSR = 虹の地と虹の縁・濃いプリズム・きらめく粒。
+   決まりは変えない: 字を書く所（ラベル・言葉の札・特性の箱）は白地のまま。光は中身より下の層。 */
+.card.r-r .in{background:linear-gradient(160deg,#fbfcfd,#dfe5ec 55%,#f4f6f9 75%,#cfd7e0)}
+.card.r-r .gx2{background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%);background-size:260% 260%;animation:cd-sheen 6s linear infinite;animation-delay:-2.6s}
+.card.r-r .ab{border-color:#aeb8c2}
+.card.r-sr .in{background:linear-gradient(160deg,#fffdf2,#f7e3a1 55%,#fff6d2 74%,#ecc864)}
+.card.r-sr .gx{background:repeating-linear-gradient(115deg,rgba(201,151,43,.10) 0 2px,transparent 2px 11px)}
+.card.r-sr .gx2{background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,.9) 50%,transparent 64%);background-size:260% 260%;mix-blend-mode:normal;animation:cd-sheen 4.4s linear infinite;animation-delay:-.3s}
+.card.r-sr .ab{border:2px solid #d9b657}
+.card.r-sr .stk.off{color:#9c8442}.card.r-sr .stk.off .pips i{border-color:#c2a85a}
+.card.r-ssr .frame{background:linear-gradient(135deg,#ff9ccb,#ffd76a 16%,#fff7d0 30%,#7fe8c0 46%,#6fb8ff 62%,#c79bff 78%,#ff9ccb 92%,#ffd76a)}
+.card.r-ssr .in{background:linear-gradient(135deg,#ffd3e8,#fff2c2 24%,#cdfbe6 48%,#cfe2ff 72%,#ecd6ff)}
+.card.r-ssr .gx{background:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 1.5px,transparent 1.5px 12px),repeating-linear-gradient(-45deg,rgba(255,255,255,.55) 0 1.5px,transparent 1.5px 12px),
+ linear-gradient(115deg,rgba(255,60,150,0) 0%,rgba(255,60,150,.62) 12%,rgba(255,196,40,.62) 24%,rgba(40,220,150,.62) 36%,rgba(50,150,255,.62) 48%,rgba(170,90,255,.62) 60%,rgba(255,60,150,0) 72%);
+ background-size:auto,auto,230% 230%;mix-blend-mode:multiply;animation:cd-prism 4.2s ease-in-out infinite alternate;animation-delay:-2.2s}
+.card.r-ssr .gx2{background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.85) 50%,transparent 60%);background-size:260% 260%;mix-blend-mode:screen;animation:cd-sheen 3.2s linear infinite;animation-delay:-.25s}
+.card.r-ssr .fx{padding:var(--fp);background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%);background-size:260% 260%;animation:cd-sheen 2.8s linear infinite;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.card.r-ssr .spk{box-shadow:0 0 8px 4px rgba(255,255,255,.95),0 0 14px 6px rgba(255,120,200,.55)}
+.card.r-ssr .ab{border:2px solid #c9972b}
+.card.r-ssr .in::before{border-color:#b98a22;border-width:1.5px}
+.card.r-ssr .stk.off{color:#7c6a92}.card.r-ssr .stk.off .pips i{border-color:#a99ac0}
+.card.r-ssr .no{color:#6f6480}
+.mini.r-r .mi{background:linear-gradient(160deg,#fbfcfd,#dfe5ec 60%,#cfd7e0)}
+.mini.r-sr .mi{background:linear-gradient(160deg,#fffdf2,#f7e3a1 60%,#ecc864)}
+.mini.r-ssr{background:linear-gradient(135deg,#ff9ccb,#ffd76a 20%,#7fe8c0 45%,#6fb8ff 65%,#c79bff 82%,#ff9ccb)}
+.mini.r-ssr .mi{background:linear-gradient(135deg,#ffd3e8,#fff2c2 24%,#cdfbe6 48%,#cfe2ff 72%,#ecd6ff)}
+
+/* ---- 12/04 夜 内田さん「R のシルバーはもうちょっと強めに」「重なった丸は中が金・周りに赤い縁」 ----
+   R = 金属の銀（明暗の帯＋細いヘアライン）。字を書く所は白地のまま。
+   重ねの丸 = ついた丸は 金の中身＋赤い縁（どのレア度でも同じ）。 */
+.card.r-r{--ln:#6f7a85}
+.card.r-r .frame{background:linear-gradient(135deg,#f7f9fb,#8c96a1 18%,#ffffff 34%,#6b7580 52%,#e6ebf0 68%,#7f8994 84%,#f2f5f8)}
+.card.r-r .in{background:linear-gradient(160deg,#f3f6f9,#b9c3ce 26%,#eef2f6 44%,#a9b4c0 66%,#e3e9ef 82%,#b4bec9)}
+.card.r-r .gx{background:repeating-linear-gradient(100deg,rgba(255,255,255,.34) 0 1px,rgba(70,82,96,.10) 1px 2px,transparent 2px 5px)}
+.card.r-r .gx2{background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,.92) 50%,transparent 64%);background-size:260% 260%;animation:cd-sheen 5s linear infinite;animation-delay:-2.6s}
+.card.r-r .ab{border:2px solid #8f9aa6}
+.card.r-r .in::before{border-color:#7d8894}
+.card.r-r .stk.off{color:#66717d}.card.r-r .stk.off .pips i{border-color:#8792a0}
+.card.r-r .no{color:#5f6975}
+.mini.r-r{background:linear-gradient(135deg,#f7f9fb,#8c96a1 30%,#ffffff 50%,#6b7580 72%,#e6ebf0)}
+.mini.r-r .mi{background:linear-gradient(160deg,#f3f6f9,#b9c3ce 40%,#eef2f6 62%,#a9b4c0)}
+.card .pips i.on{background:radial-gradient(circle at 35% 30%,#fff6c4,#ffd84a 45%,#d89a12);border-color:#e0262f;box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 6px rgba(224,38,47,.75)}
+.card.r-sssr .pips i.on{border-color:#ff4a52}
+.card .pips i.on{width:17px;height:17px;border-width:3px}
+
+/* 並べた札の裏にもプレーヤー（12/04 内田さん「全部を裏にした時もジャケットが見たい」）。読みこむ前は曲名を出しておく */
+.card.bkf .amp{position:relative}
+.card.bkf .amp .ampw{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;text-align:center;font-size:15px;font-weight:700;color:#55524c;line-height:1.35}
+.card.bkf .amp .ampw small{font-size:12.5px;font-weight:600;color:#8a867d}
+.card.bkf .amp iframe{position:relative}
+.card.bkf .amp iframe:not([src]){visibility:hidden}
+
+/* 小さい札に歌手名の行（デッキの面。12/04 内田さん「題名だけだと分かりづらい」）*/
+.mini.tall{height:149px}
+.mini .mar{font-size:10.5px;font-weight:600;line-height:1.25;color:#4f4a44;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;margin-top:2px}
+.mini.r-sssr .mar{color:#e9dcae}
+
+/* 裏返した札: 見えていない方の面が、押した所を横取りしないようにする（裏のプレーヤーの再生・停止を押せるように。12/04 内田さん） */
+.flipw .flip.on>.card:not(.bkf),.flipw .flip.on>.pile{pointer-events:none}
+.flipw .flip:not(.on)>.card.bkf{pointer-events:none}
+.card.bkf .gx,.card.bkf .gx2,.card.bkf+.fx,.card .fx,.card .spk{pointer-events:none}
+.card.bkf .amp{position:relative;z-index:5}
+
+/* 言葉の札が2段になる札・特性の文が長い札でも、下の帯（レア度・重ね）が札からはみ出さないように、絵の方が少し縮む（12/04 夜。人数の言葉を足したため） */
+.card .pad>.top,.card .pad>.words,.card .pad>.ab,.card .pad>.band{flex-shrink:0}
+.card .art.sq{flex:0 1 172px;min-height:118px;height:172px}
+.card .art.sq svg{height:100%;width:auto;aspect-ratio:1/1}
+.card .art:not(.sq){flex:0 1 auto;min-height:0}
+.card .art:not(.sq) svg{max-height:100%;object-fit:contain}
+
+/* 大きく開いた裏の面で、Apple Music に無い曲: 絵を小さくして、曲名・ひとことが切れないようにする。試し聞きができないことを1行で言う */
+.card.bkf.noamp .jk.own{width:56%;margin:0 auto}
+.card.bkf.noamp .ctr{-webkit-line-clamp:5}
+.card.bkf .cnone{margin:3px 0 2px;padding:1px 4px;font-size:10px;line-height:1.4;text-align:center;color:#6a4a12;background:rgba(255,255,255,.72);border-radius:6px}
+
+/* hasamp 12/05 夕方: 裏面の Apple Music の枠を上と横いっぱいに寄せ、下に 年 → 曲名 → 歌手名 を大きめに出す（枠の中の字は切れて読みにくい） */
+.card.bkf.hasamp .pad{padding-top:5px}
+.card.bkf.hasamp .amp{margin:0 -10px;background:transparent;border-radius:10px}
+.card.bkf.hasamp .cyr{margin:5px 0 0;font-size:12px;text-align:center;color:#6f6753;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.bkf.hasamp .ctt{margin:1px 0 0;font-size:16.5px;line-height:1.25}
+.card.bkf.hasamp .ctt.s{font-size:13.5px}
+.card.bkf.hasamp .cta{margin:0 0 5px;font-size:13.5px;font-weight:600;color:#4a4335}
+.card.bkf.hasamp .ctags{margin:4px 0 3px}
+.card.bkf.r-sssr.hasamp .cyr{color:#d8c896}.card.bkf.r-sssr.hasamp .cta{color:#efe0a8}
+
+/* plus-big 12/05 夕方: 重ねた時の「+1」を大きく・金色で（内田さん「小さい。重ねるとこうなる、と分かるように」） */
+.card .plus{display:inline-flex;align-items:baseline;gap:3px;font-size:19px;font-weight:900;line-height:1;color:#3a2000;background:linear-gradient(135deg,#fff6c0,#ffc93a 55%,#ff9d2e);border:1.5px solid #fff;border-radius:999px;padding:3px 9px 3px 7px;margin-right:-1px;box-shadow:0 0 10px rgba(255,190,50,.85),0 2px 4px rgba(0,0,0,.35);white-space:nowrap}
+.card .plus small{font-size:10.5px;font-weight:800;letter-spacing:0}
+.card .top.hasplus .no{display:none}      /* 「+1」を大きくした分、通し番号はしまう（裏面の右下に出ている） */
+.card .top.hasplus{gap:6px}.card .plus{flex:none}
+/* ctr-long 12/05 夜: 裏の豆知識が長い札（62字から）は、字を少し小さくして4行まで見せる。前は3行で切れて「…」になる札が94枚あった */
+.card.bkf .ctr.lg{font-size:10.6px;line-height:1.28;-webkit-line-clamp:4}
+.card.bkf .ctr.xl{font-size:9.8px;line-height:1.26;-webkit-line-clamp:4}
+.card.bkf.noamp .ctr.lg,.card.bkf.noamp .ctr.xl{-webkit-line-clamp:6}

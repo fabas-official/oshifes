@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>推しフェス ― おはこカードバトル</title>
+<!-- 公開の時に、検索や SNS で出る説明（絵のアドレス og:image は、置き場所が決まってから足す） -->
+<meta name="description" content="完全無料・広告なし。昭和から今までのヒット曲 2,000枚のカードを集めて、5枚のデッキで対戦する、非公式のファンメイドゲーム。気になった曲は Apple Music で聴けます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="推しフェス ― おはこカードバトル">
+<meta property="og:description" content="音楽で、みんなをつなぐ。ゲームで、みんなをつなぐ。完全無料・広告なしの、ヒット曲カードゲーム。">
+<meta name="twitter:card" content="summary_large_image">
+<!-- SNS に貼った時に出る絵 = img/og.jpg（1200×630。タイトルの絵から切り出した）。絵のアドレスは、束を作る時に tools/make_dist.py --url=https://置き場所/ で入る -->
+<meta property="og:url" content="https://fabas-official.github.io/oshifes/">
+<meta property="og:image" content="https://fabas-official.github.io/oshifes/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<script>window.HAS_QR = 1;</script>
+<meta name="theme-color" content="#14121e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B4%3C/text%3E%3C/svg%3E">
+<!-- 丸い字（無料の Google Fonts）。ロゴとパックの字に使う。つながらない時は、パソコンの丸ゴシックで出る -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css?v=12061324">
+<link rel="stylesheet" href="css/app.css?v=12061324">
+</head>
+<body>
+<div id="defs"></div>
+<header class="hd">
+  <div class="logo"><b>推しフェス</b><small>おはこカードバトル</small></div>
+  <button class="hkw" id="hkw" data-a="kindHelp" title="印の相性（押すと大きい図）"></button>
+  <span class="sp"></span>
+  <button class="hme" id="hme" data-a="prof" title="自分のページ"></button>
+  <span class="sp"></span>
+  <button class="chip sndb" id="sndB" data-a="snd" title="音を出す・消す">🔊 音</button>
+  <span class="chip" id="hdZ"></span>
+</header>
+<main class="app" id="main"></main>
+<nav class="nav"><div class="in">
+  <button data-a="nav" data-v="pack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3l1.5 1.5L9 3l1.5 1.5L12 3l1.5 1.5L15 3l1.5 1.5L18 3v18l-1.5-1.5L15 21l-1.5-1.5L12 21l-1.5-1.5L9 21l-1.5-1.5L6 21z"/><path d="M6 7.5h12"/></svg>パック</button>
+  <button data-a="nav" data-v="zukan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>図鑑</button>
+  <button data-a="nav" data-v="deck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="3" width="11" height="15" rx="2" transform="rotate(8 13.5 10.5)"/><rect x="5" y="5" width="11" height="15" rx="2" transform="rotate(-8 10.5 12.5)"/></svg>デッキ</button>
+  <button data-a="nav" data-v="vs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l9 9M4 4v4M4 4h4M20 4l-9 9M20 4v4M20 4h-4M6 16l3 3M18 16l-3 3M5 20l2-2M19 20l-2-2"/></svg>対戦</button>
+  <button class="q" data-a="nav" data-v="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17h.01"/></svg>遊び方</button>
+</div></nav>
+<div class="bt" id="bt" hidden></div>
+<div class="ov" id="ov" hidden></div>
+<div class="ov" id="ov2" hidden></div>
+<script src="js/rules.js?v=12061324"></script>
+<script src="js/traits.js?v=12061324"></script>
+<script src="js/data.js?v=12061324"></script>
+<script src="js/engine.js?v=12061324"></script>
+<script src="js/ai.js?v=12061324"></script>
+<script src="js/card.js?v=12061324"></script>
+<script src="js/store.js?v=12061324"></script>
+<script src="js/sound.js?v=12061324"></script>
+<script src="js/venue.js?v=12061324"></script>
+<script src="js/packplans.js?v=12061324"></script>
+<script src="js/app.js?v=12061324"></script>
+</body>
+</html>
