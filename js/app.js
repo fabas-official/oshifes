@@ -889,6 +889,7 @@
       '<div class="phome"><small>🏟 いまのホーム会場</small>' + vPic(r, 320) + '<b>' + vLab(r.venue, r.place) + '</b><span>会場ランク ' + (curRank() + 1) + '／' + R.rank.length + '　ファン ' + (S.data.fans || 0) + ' 人　' + S.data.rec.win + '勝</span></div>' +
       '<p class="note" style="margin:0 0 10px">' + (nx ? 'あと <b>' + (nx[0] - n) + '</b> 種類で「' + nx[1] + '」。' : 'いちばん上の王冠です。') + '王冠は、集めた札の種類の数で上がります（見た目だけで、対戦の強さは変わりません）。</p>' +
       '<div class="row" style="justify-content:center;margin-bottom:12px"><input id="nmIn" maxlength="12" value="' + esc(S.data.name || '') + '" placeholder="名前（12文字まで）" style="font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:inherit;width:190px"><button class="btn pri" data-a="nameSave">名前を決める</button></div>' +
+      '<button class="btn wide syb" data-a="syncOpen">📱💻 ほかの端末と記録をそろえる' + (window.Sync && Sync.on ? '<small>そろえています ✓</small>' : '<small>パソコンとスマホで同じ記録で遊べます</small>') + '</button>' +
       (function () {
         var st = actStats(CARDS.filter(function (c) { return !c.fabas; })), all = st.filter(function (x) { return x.tot >= 3 && x.own === x.tot; }), five = st.filter(function (x) { return x.own >= 5; });
         return '<div class="pn ttl"><b>称号</b><p>' + (all.length ? all.slice(0, 6).map(function (x) { return '<span class="tt">◎ ' + esc(x.a) + ' マスター</span>'; }).join('') + (all.length > 6 ? '<span class="tt">ほか ' + (all.length - 6) + '</span>' : '') : '<span class="mu">まだありません。1人の歌手の札をぜんぶ集めると「◯◯ マスター」が付きます。</span>') +
@@ -898,6 +899,46 @@
       '<div class="cwl">' + CROWN.map(function (c, i) { return '<div class="cw' + (i < lv ? ' got' : '') + '">' + crownSvg(i + 1, 54) + '<b>' + c[1] + '</b><small>' + c[0] + ' 種類' + (i < lv ? ' ✓' : '') + '</small></div>'; }).join('') + '</div>' +
       '<button class="btn wide" data-a="close2" style="margin-top:12px">✕ とじる</button></div>';
     ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
+  }
+  // ===== 記録をそろえる（12/06 内田さん「家でパソコン、仕事場でスマホ」・合言葉は最初に1回だけ） =====
+  var SYNC_NEW = '';
+  function showSync(msg) {
+    var Y = window.Sync, h = '<button class="x" data-a="close2">✕</button><div class="bd syp"><h3>📱💻 ほかの端末と記録をそろえる</h3>';
+    if (!Y || !Y.ready()) h += '<p class="note">いま準備中です。もうしばらくお待ちください。</p>';
+    else if (Y.on) {
+      h += '<p class="syok">✓ この端末は、記録をそろえています</p><p>もう1台でも、下の合言葉を入れてください。あとは自動で同じ記録になります。</p>' +
+        '<div class="syw">' + esc(Y.phrase()) + '</div>' +
+        '<p class="mu">札・デッキ・ファンの数・勝ち数がそろいます。2台で同時に遊んでも、手に入れた札は消えません（多い方に合わせます）。音の大きさは端末ごとです。</p>' +
+        (Y.err ? '<p class="syer">いまは置き場に届いていません（' + esc(Y.err) + '）。電波がもどれば、自動でそろいます。</p>' : '') +
+        '<div class="row" style="justify-content:center;gap:10px"><button class="btn pri" data-a="syncNow">いますぐそろえる</button><button class="btn" data-a="syncLeave">この端末ではやめる</button></div>';
+    } else {
+      if (!SYNC_NEW) SYNC_NEW = Y.make();
+      h += '<p>合言葉を、2つの端末で1回ずつ入れるだけです。ログインもお金もいりません。</p>' +
+        '<div class="pn syc"><b>① はじめの1台（こちらで作る）</b><p>この合言葉を、メモか写真で残してください。</p><div class="syw">' + esc(SYNC_NEW) + '</div>' +
+        '<button class="btn pri wide" data-a="syncMake">この合言葉で そろえはじめる</button></div>' +
+        '<div class="pn syc"><b>② もう1台（もう作ってある時）</b><p>はじめの1台に出ている合言葉を入れてください。</p>' +
+        '<input id="syIn" maxlength="60" placeholder="例: ねこ さくら ぎたー 1234" autocomplete="off">' +
+        '<button class="btn pri wide" data-a="syncJoin">この合言葉で そろえる</button></div>' +
+        '<p class="mu">この端末の記録と、もう1台の記録は「足し合わせ」ます（札は多い方）。どちらの札も消えません。</p>';
+    }
+    if (msg) h += '<p class="note symsg">' + msg + '</p>';
+    h += '<button class="btn wide" data-a="close2" style="margin-top:12px">✕ とじる</button></div>';
+    ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
+  }
+  function syncGo(p) {
+    showSync('そろえています…');
+    Sync.join(p).then(function (r) {
+      SYNC_NEW = '';
+      showSync(r === 'error' ? '合言葉は覚えました。いまは置き場に届かないので、電波がもどったら自動でそろえます。' : '✓ そろえました。');
+      if (!B) { applyRank(); }
+    }, function (e) { showSync(esc(e.message || String(e))); });
+  }
+  // 置き場からの記録で中身が変わった時（もう1台で遊んだ分が届いた時）
+  function syncChanged(before, after, why) {
+    applyRank();
+    var nb = Object.keys(before.owned || {}).length, na = Object.keys(after.owned || {}).length;
+    if (!B && ov.hidden && ov2.hidden) nav(view);
+    if (why !== 'save' && why !== 'join' && ov2.hidden && (na > nb || (after.fans || 0) > (before.fans || 0))) toast('📱💻 もう1台の記録とそろえました', na > nb ? '札が ' + (na - nb) + ' 種類ふえました' : 'ファンの数をそろえました');
   }
   // ===== 相手づくり =====
   function mainKind(deck) {                                    // デッキにいちばん多い印（同じ数なら、人気が高い札の印）
@@ -1701,6 +1742,11 @@
     },
     dslot: function (v) { S.useSlot(+v); REC.label = ''; nav(view); },
     prof: function () { showProf(); },
+    syncOpen: function () { showSync(); },
+    syncMake: function () { syncGo(SYNC_NEW); },
+    syncJoin: function () { var e = $('syIn'); syncGo(e ? e.value : ''); },
+    syncNow: function () { showSync('そろえています…'); Sync.now('button').then(function (r) { showSync(r === 'error' ? 'いまは置き場に届きません。電波がもどったら自動でそろえます。' : '✓ そろえました。'); }); },
+    syncLeave: function () { Sync.leave(); showSync('この端末では、そろえるのをやめました（記録はこの端末に残っています）。'); },
     nameSave: function () { var e = $('nmIn'); S.data.name = e ? String(e.value).replace(/\s+/g, ' ').trim().slice(0, 12) : ''; S.save(); close2(); nav(view); },
     psel: function (v) { S.data.pack = v; S.save(); ZK.set = null; renderPack(); setTimeout(preRoll, 300); },
     lineup: showLineup,
@@ -1793,6 +1839,7 @@
     main = $('main'); ov = $('ov'); ov2 = $('ov2'); bt = $('bt');
     $('defs').innerHTML = C.defs;
     S.load();
+    if (window.Sync) { Sync.onChange = syncChanged; Sync.start(); }      // 合言葉が入っている端末だけ、開いた時にそろえる
     sndBtn();
     if (S.data.fans === undefined) S.data.fans = 0;
     applyRank();

@@ -1920,6 +1920,19 @@ body.still .tw,body.still .glint path{animation:none}
 #bigflip .words span.tapw{cursor:pointer;outline:2px solid rgba(255,214,90,.9);outline-offset:1px;box-shadow:0 0 6px rgba(255,214,90,.8)}
 .dk .qk .blb{font-size:15px;white-space:nowrap}
 /* 12/06 スマホで「絆の一覧」が光って読めない: .dk .qk .btn の金文字が金の地に乗っていた → 落ち着いた金の地に濃い字 */
+/* 12/06 記録をそろえる（合言葉） */
+.prof .syb{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 0 12px;font-size:16px;font-weight:800;border:2px solid var(--gold)}
+.prof .syb small{font-size:12.5px;font-weight:700;color:var(--mu)}
+.syp{max-width:520px;margin:0 auto;font-size:15px;line-height:1.65}
+.syp h3{margin:2px 0 10px;font-size:20px;text-align:center}
+.syp .syc{margin:0 0 12px;padding:12px 14px;text-align:left}
+.syp .syc b{font-size:16.5px;color:var(--gold2)}
+.syp .syc p{margin:4px 0 8px}
+.syp .syw{margin:8px 0 12px;padding:12px 10px;border-radius:12px;background:#fff8dc;color:#2a1d02;font-size:24px;font-weight:900;text-align:center;letter-spacing:.06em;word-break:break-all;user-select:all}
+.syp #syIn{width:100%;box-sizing:border-box;margin:0 0 10px;font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:inherit}
+.syp .syok{margin:0 0 6px;font-size:18px;font-weight:900;color:#7dffb0;text-align:center}
+.syp .syer{color:#ffb4a8;font-weight:700}
+.syp .mu{color:var(--mu);font-size:13.5px}
 /* 12/06 スマホの縦で背が低い時（.bt.short）: 下の枠の説明2行（歌手・特性）は畳む。札の中身は「カードを大きく」で見られる。「置くと」の数字は残す */
 .bt.short .dock .say{min-height:0;margin-bottom:4px}
 .bt.short .dock .say .tx > span:not(.fit){display:none}

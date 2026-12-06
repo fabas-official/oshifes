@@ -16,7 +16,11 @@
       var t = root.localStorage.getItem(KEY);
       if (t) { var d = JSON.parse(t); if (d && d.v === 1) S.data = d; }
     } catch (e) { /* 読めない時は新しい記録で始める */ }
-    var d2 = S.data, t2 = today(), rk = R.rank[R.rankOf(d2.fans || 0)];      // 毎日のパックとごほうびの回数は、会場ランクで増える（12/05）
+    return S.daily(S.data);
+  };
+  // 日が変わっていたら、パックとごほうびを今日の分へ（12/06: 記録をそろえた後にも同じ決まりを使うので分けた）
+  S.daily = function (d2) {
+    var t2 = today(), rk = R.rank[R.rankOf(d2.fans || 0)];      // 毎日のパックとごほうびの回数は、会場ランクで増える（12/05）
     // 遊んだ日数（通算）。日が変わって開いた時に1つ進む。決まった日には、次のパックにプレゼントが付く
     // （数えるのは app.js の stampCheck。スタンプと同じ数）
     if (!d2.sets) d2.sets = {};
