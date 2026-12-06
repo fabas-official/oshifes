@@ -1879,7 +1879,7 @@
     if (!netOn()) return '';
     return '<div class="pn net"><p class="nh">👥 ほかの人と対戦</p><p class="mu" style="margin:4px 0 0">上の相手には、<b>対人</b>（いまこの画面を開いている人）と<b>留守番</b>（ほかの人が置いていったデッキ・動かすのはコンピューター）が入ることがあります。総合力の差が5くらいまでの人を選んで、コンピューターと入れ替えます。対人に申し込んで10秒で返事が無い時は、その人のデッキと留守番ライブで戦います。</p>' +
       (INV.u && !INV.done ? '<p class="invw">🔗 招待のリンクから来ました。呼んでくれた人が「対戦」の画面にいると、自動で申し込みます（いなければ、ここで少し待ってください）。</p>' : '') +
-      '<p id="lbIdle" class="invw" hidden>😴 5分さわらなかったので、対人さがしをお休みしています。画面のどこかにさわると、また始まります。</p>' + '<button class="btn wide rkb2" data-a="rankOpen" data-v="f">🏆 みんなのランキング<small>ファン・勝ち・集めた札の数で、上位50人</small></button><button class="btn wide invb" data-a="invite">🔗 友だちを対戦に呼ぶ<small>リンクを送ると、友だちと時間を合わせて対人ができます</small></button><p id="ghMine" class="mu ghm"></p></div>';
+      '<p id="lbIdle" class="invw" hidden>😴 3分さわらなかったので、対人さがしをお休みしています。画面のどこかにさわると、また始まります。</p>' + '<button class="btn wide rkb2" data-a="rankOpen" data-v="f">🏆 みんなのランキング<small>ファン・勝ち・集めた札の数で、上位50人</small></button><button class="btn wide invb" data-a="invite">🔗 友だちを対戦に呼ぶ<small>リンクを送ると、友だちと時間を合わせて対人ができます</small></button><p id="ghMine" class="mu ghm"></p></div>';
   }
   // 留守番の相手を2人まで（総合力の差が5まで → いなければ10まで。その中から近い順）
   function pickGhosts(list) {
@@ -1933,9 +1933,9 @@
   var LB = { on: false, lastT: 0, lastL: 0, d: '', busy: false, offer: null, ch: null };
   // ほかの人の名前: URL・メールアドレスらしい物は出さない（宣伝・荒らしよけ。12/06 夕方 公開前の点検で足した）
   function nm12(n) { n = String(n || '').slice(0, 12); return !n || /https?:|www\.|\.(com|net|org|jp|io|me|ly|xyz)\b|[@＠]/i.test(n) ? 'ななしのファン' : n; }
-  // 5分さわらなかったら、対人さがしをお休みにする（開きっぱなしで置き場の無料枠＝月10GB を食わないように。さわると再開）
+  // 3分さわらなかったら、対人さがしをお休みにする（12/06 夜 内田さん「5分いる人はいない。3分で」）（開きっぱなしで置き場の無料枠＝月10GB を食わないように。さわると再開）
   var LASTIN = Date.now();
-  function idleNow() { return Date.now() - LASTIN > 5 * 60e3; }
+  function idleNow() { return Date.now() - LASTIN > 3 * 60e3; }
   function idleShow() { var e = $('lbIdle'); if (e) e.hidden = !(view === 'vs' && idleNow()); }
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { var was = idleNow(); LASTIN = Date.now(); if (was) idleShow(); }, { passive: true }); });
   function lobbyWant() { return netOn() && view === 'vs' && !B && !LB.ch && !document.hidden && deckOk() && !idleNow(); }
