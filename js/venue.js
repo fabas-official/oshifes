@@ -19,15 +19,16 @@
   function f(n) { return Math.round(n * 10) / 10; }
 
   // お客さんの列（手前ほど大きい）。夜はペンライトが光る
-  function crowd(t, top, seed) {
+  function crowd(t, top, seed, more, keep) {      // more: 手を上げる人の割合を足す（上の会場ほど盛り上がる）／keep: 立っている人の割合（小さい会場は、まばら）
     var r = rng(seed), h = '<rect y="' + (top + 4) + '" width="240" height="' + (560 - top) + '" fill="' + ['#34608f', '#451e44', '#0d1030'][t] + '"/><rect y="' + (top + 70) + '" width="240" height="' + (490 - top) + '" fill="' + ['#1f3e66', '#2a1433', '#05071a'][t] + '"/>', base = ['#1f3e66', '#2a1433', '#05071a'][t], far = ['#4f7fb0', '#6a3350', '#161a45'][t];
     for (var row = 0; row < 8; row++) {
       var rad = 5.5 + row * 1.7, y = top + row * (15 + row * 2.3), step = rad * 2.25, mix = row / 7;
       var col = row < 2 ? far : (row < 4 ? ['#34608f', '#451e44', '#0d1030'][t] : base);
       for (var x = -rad + (row % 2) * rad; x < 240 + rad; x += step) {
         var cx = x + (r() - .5) * 2, cy = y + (r() - .5) * 3;
+        if (keep && r() > keep) continue;
         h += '<circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + f(rad) + '" fill="' + col + '"/><rect x="' + f(cx - rad * 1.25) + '" y="' + f(cy + rad * .7) + '" width="' + f(rad * 2.5) + '" height="' + f(rad * 3) + '" rx="' + f(rad) + '" fill="' + col + '"/>';
-        if (r() < [0.3, 0.42, 0.6][t]) {              // 手を上げている人
+        if (r() < [0.3, 0.42, 0.6][t] + (more || 0)) {              // 手を上げている人
           var dx = (r() - .5) * rad * 1.6, len = rad * (1.7 + r()), pc = PEN[Math.floor(r() * PEN.length)];
           if (t === 0) h += '<line x1="' + f(cx + dx) + '" y1="' + f(cy) + '" x2="' + f(cx + dx * 1.5) + '" y2="' + f(cy - len) + '" stroke="' + col + '" stroke-width="' + f(rad * .55) + '" stroke-linecap="round"/>';
           else h += (t === 2 ? '<circle cx="' + f(cx + dx * 1.5) + '" cy="' + f(cy - len) + '" r="' + f(rad * .75) + '" fill="' + pc + '" opacity=".3"/>' : '') +
@@ -367,14 +368,20 @@
   function firework(x, y, r, c) { var d = '', k, a; for (k = 0; k < 8; k++) { a = k * Math.PI / 4 + .2; d += 'M' + f(x + r * .35 * Math.cos(a)) + ' ' + f(y + r * .35 * Math.sin(a)) + 'L' + f(x + r * Math.cos(a)) + ' ' + f(y + r * Math.sin(a)); } return pa(d, 0, c, 1.3) + ci(x, y, 1.4, c); }
   var FWP = [[18, 18, 10], [142, 14, 11], [34, 42, 8], [128, 44, 8], [80, 8, 9]];
   var LZT = [[6, 0], [154, 0], [28, -2], [132, -2], [54, -4], [106, -4]];
-  V.pic = function (name, i) {
-    var n = Math.max(0, Math.min(29, i || 0)), key = String(name || 'shelter').split(':')[0], id = 'vp' + n + key, h = '', k, x, r = rng(31 + n * 7);
-    var dusk = key === 'yaon' || key === 'tsumagoi';
-    var top = 'hsl(' + (226 + (n * 11) % 50) + ',48%,' + (dusk ? 34 : 16) + '%)', bot = dusk ? 'hsl(' + (18 + (n * 7) % 26) + ',78%,62%)' : 'hsl(' + (268 + (n * 17) % 70) + ',46%,34%)';
+  // 空の色。tm を渡すと対戦の枠用（0=昼 1=夕方 2=夜）。渡さないと今までの夜の絵（会場の道のり・ホーム）のまま
+  function picSky(n, key, tm) {
+    if (tm === 0) return ['hsl(' + (205 + (n * 7) % 14) + ',78%,52%)', 'hsl(' + (198 + (n * 5) % 12) + ',85%,84%)'];
+    if (tm === 1) return ['hsl(' + (262 + (n * 9) % 24) + ',46%,30%)', 'hsl(' + (14 + (n * 7) % 22) + ',88%,64%)'];
+    var dusk = tm !== 2 && (key === 'yaon' || key === 'tsumagoi');
+    return ['hsl(' + (226 + (n * 11) % 50) + ',48%,' + (dusk ? 34 : 16) + '%)', dusk ? 'hsl(' + (18 + (n * 7) % 26) + ',78%,62%)' : 'hsl(' + (268 + (n * 17) % 70) + ',46%,34%)'];
+  }
+  V.pic = function (name, i, tm) {
+    var n = Math.max(0, Math.min(29, i || 0)), key = String(name || 'shelter').split(':')[0], id = 'vp' + n + key + (tm === undefined ? '' : 't' + tm), h = '', k, x, r = rng(31 + n * 7);      // 同じ画面に昼・夕・夜の3枚が並ぶので、色の名前（id）に時間を入れて混ざらないようにする
+    var sk = picSky(n, key, tm), top = sk[0], bot = sk[1], day = tm === 0;
     var fn = B[key] || B.shelter, res = fn(n), back = res[0], front = res[1] || '', gcol = res[2] || '#12141d';
     h += '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + top + '"/><stop offset="1" stop-color="' + bot + '"/></linearGradient>' +
       '<radialGradient id="g' + id + '"><stop offset="0" stop-color="#ffd890" stop-opacity="1"/><stop offset="1" stop-color="#ffd890" stop-opacity="0"/></radialGradient></defs><rect width="160" height="90" fill="url(#' + id + ')"/>';
-    for (k = 0; k < 9; k++) h += ci((k * 37 + n * 13) % 156 + 2, (k * 23 + n * 7) % 30 + 3, .8, '#fff', .7);
+    if (!day) for (k = 0; k < 9; k++) h += ci((k * 37 + n * 13) % 156 + 2, (k * 23 + n * 7) % 30 + 3, .8, '#fff', .7);      // 星は夕方と夜だけ
     // うしろの光: 上の段ほど大きく明るい
     if (n > 3) h += el(80, 58, 36 + n * 2.6, 20 + n * 1.2, 'url(#g' + id + ')', f(.1 + n * .011));
     // スポットライトの筋（段が上がるほど増える）
@@ -391,7 +398,30 @@
     for (k = 0; k < 4; k++) if (g[k]) h += dotpath(g[k], cols[k], n > 14 ? 3 : 2.4);
     // 最上段の飾り: 金のふち
     if (n >= 26) h += '<rect x=".6" y=".6" width="158.8" height="88.8" fill="none" stroke="' + L + '" stroke-width="1.2" opacity=".8"/>';
+    if (day) h += rc(0, 0, 160, 90, '#cfe8ff', .16);      // 昼は建物を少し明るく（夜の絵のままだと昼に見えない）
     return '<svg class="vpic" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice">' + h + '</svg>';
+  };
+
+  // ===== 対戦の枠の絵（12/06 夜 内田さん「会場が上がるごとに絵も変わると楽しい。赤い枠の相手は、すごい所で戦っている感じに」）=====
+  // 会場ごとに描いた小さな絵（V.pic）を、昼・夕方・夜の色で枠のまん中に置き、上の空と下のお客さんをつなげる。
+  // 上の会場ほど、空の光・花火・お客さんのペンライトが増える（同じ絵が2つの会場に出ない）。
+  // name = 会場の絵の名前（V.picOf の値）、i = 会場ランク（0〜29）、t = 0昼 1夕方 2夜
+  V.stage = function (name, i, t) {
+    var n = Math.max(0, Math.min(29, i || 0)), key = String(name || 'shelter'), sk = picSky(n, key, t), r = rng(300 + n * 13 + t), h = '', k, y0 = 205, ph = 135;      // パソコンの横長の枠では上の方が「お題」の箱にかくれるので、建物を少し下に置く
+    h += '<svg class="vsvg" viewBox="0 0 240 560" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">' + defs(t, 'st' + n + t);
+    h += rc(0, 0, 240, y0 + 2, sk[0]);      // 上の空は、絵の空のいちばん上の色でつなぐ
+    if (t) for (k = 0; k < 18 + n; k++) h += ci(f(r() * 240), f(r() * (y0 - 6)), f(.5 + r() * .9), '#fff', f(.35 + r() * .5));
+    else h += '<g fill="#fff" opacity=".85"><ellipse cx="54" cy="70" rx="30" ry="8"/><ellipse cx="72" cy="63" rx="19" ry="8"/><ellipse cx="176" cy="112" rx="24" ry="6"/></g>';
+    // 上の会場ほど、空へ伸びる光の筋と花火が増える（小さい会場は光1本・花火なし）
+    var nb = Math.min(10, 1 + Math.floor(n / 3));
+    for (k = 0; k < nb; k++) { var bx = 120 + (k - (nb - 1) / 2) * 22; h += pg(f(bx * .5 + 60) + ',' + (y0 + 40) + ' ' + f(bx - 10 + (bx - 120) * .9) + ',0 ' + f(bx + 10 + (bx - 120) * .9) + ',0', t ? NEON[k % 5] : '#ffffff', f([.10, .14, .17][t] + n * .003)); }
+    if (n >= 9 && t) for (k = 0; k < Math.min(7, 1 + Math.floor((n - 9) / 3)); k++) h += '<g transform="translate(' + f(18 + r() * 204) + ' ' + f(30 + r() * (y0 - 60)) + ') scale(' + f(1.4 + r() * 1.4) + ')">' + firework(0, 0, 10, NEON[k % 5]) + '</g>';
+    h += V.pic(key, n, t).replace('<svg class="vpic" viewBox', '<svg x="0" y="' + y0 + '" width="240" height="' + ph + '" viewBox');
+    // 下のお客さん。上の会場ほどペンライトが多い（crowd の手を上げる割合を会場ランクで足す）
+    h += crowd(t, y0 + ph - 10, 40 + n, Math.min(.35, n * .012), n <= 0 ? .22 : (n <= 2 ? .45 : (n <= 5 ? .75 : 0)));
+    h += '<rect width="240" height="560" fill="url(#vd' + t + ')"/><defs><linearGradient id="vd' + t + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".16" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs>';
+    if (n >= 26) h += '<rect x="1" y="1" width="238" height="558" fill="none" stroke="' + L + '" stroke-width="2" opacity=".55"/>';      // いちばん上の段は金のふち
+    return h + '</svg>';
   };
   root.Venue = V;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -358,11 +358,10 @@
     if (fab.length) { fa = E.act(fab[0]); m[fa] = fab; (groups['90a'] = groups['90a'] || []).push(fa); }
     order.forEach(function (p) {
       var list = (groups[p.id] || []).sort(function (a, b) { return a.localeCompare(b, 'ja'); }); if (!list.length) return;
-      // 12/06 夜 内田さん「90年代に Fabas がない」→ 123組の中で ABC 順の7番目に埋もれていた。Fabas は列の先頭に、金色のボタンで出す
-      if (fa && list.indexOf(fa) > 0) { list.splice(list.indexOf(fa), 1); list.unshift(fa); }
+      // 12/06 夜 内田さん「Fabas は ほかの人と同じ書き方で。90年代の列に入っていること自体に意味がある」→ 先頭・金色・✨ はやめ、ほかの歌手と同じ並び（ABC・あいうえお順）と見た目にする
       h += '<h4>' + esc(p.name) + '</h4><div class="ol">' + list.map(function (a) {
-        var cls = (S.data.oshiAct === a ? 'on' : '') + (a === fa ? ' fab' : '');
-        return '<button data-a="oshiSet" data-v="' + esc(a) + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + (a === fa ? '✨ ' : '') + esc(a) + '<small>' + m[a].filter(function (c) { return S.has(c.id); }).length + '／' + m[a].length + '</small></button>';
+        var cls = S.data.oshiAct === a ? 'on' : '';
+        return '<button data-a="oshiSet" data-v="' + esc(a) + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(a) + '<small>' + m[a].filter(function (c) { return S.has(c.id); }).length + '／' + m[a].length + '</small></button>';
       }).join('') + '</div>';
     });
     h += '<div class="row" style="margin-top:14px"><button class="btn" data-a="oshiSet" data-v="">決めない</button><button class="btn" data-a="close2">✕ とじる</button></div></div>';
@@ -1496,7 +1495,10 @@
     var zz = row ? Math.max(0.5, Math.min(1.15, (colW - 6) / 368, (ih - (wide ? 122 : (ih <= 880 ? 150 : 172)) - dkh - (ih <= 880 ? 200 : 236)) / 264)) : Math.max(0.6, Math.min(1.5, colW / 120, (ih - 600) / 396)), zh = ((w - 16 - 4 * 5) / 5) / 120;
     var ovl = row ? 0 : Math.round((132 - 33) * zz), zmin = Math.round((row ? 132 : 198) * zz);
     var turn = Math.min(st.turn, R.turns), v = B.venue, h = '', k = C.kindIcon, ar = '<i class="ar">▶</i>';
-    if (!B.vsvg) B.vsvg = [0, 1, 2].map(function (t) { return Venue.svg(v, t); });
+    if (!B.vsvg) {      // 会場ごとの絵（12/06 夜）。会場の名前が分からない相手（人との対戦など）は、今までの4種類の絵
+      var pk = Venue.picOf[B.place], pi = -1; R.rank.forEach(function (q, j) { if (q.place === B.place) pi = j; });
+      B.vsvg = [0, 1, 2].map(function (t) { return pk && pi >= 0 ? Venue.stage(pk, pi, t) : Venue.svg(v, t); });
+    }
     if (wide) h += '<aside class="bside l">' + helpRight() + '</aside><aside class="bside r">' + helpLeft() + '</aside>';
     h += '<div class="bin"><div class="bar"><button class="quit" data-a="quit">✕</button><span class="vchip">' + Venue.icons[v] + (row ? ' ' + esc(B.place || Venue.names[v]) : '') + '</span><div class="trk">';
     for (var t = 1; t <= R.turns; t++) {

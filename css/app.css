@@ -2121,3 +2121,8 @@ body.still .tw,body.still .glint path{animation:none}
 .opick .ol button.fab{background:linear-gradient(180deg,#fff1a8,#ffc928);color:#2a1c00;border-color:#fff6cc;font-weight:900;box-shadow:0 0 10px rgba(255,210,58,.6)}
 .opick .ol button.fab small{color:#5a4210}
 .opick .ol button.fab.on{outline:3px solid #fff;outline-offset:2px}
+/* 12/06 夜 内田さん「せっかく作った華やかな題字を左上に」→ 文字の見出しを、看板と同じ題字の画像に替えた（img/logo_title.png・横:縦=520:210） */
+.hd .logo img{display:block;height:70px;width:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+@media (min-width:900px){.hd .logo img{height:86px;margin:-4px 0}}
+@media (max-width:520px){.hd .logo img{height:54px}}
+@media (max-width:380px){.hd .logo img{height:46px}}
