@@ -2126,3 +2126,33 @@ body.still .tw,body.still .glint path{animation:none}
 @media (min-width:900px){.hd .logo img{height:86px;margin:-4px 0}}
 @media (max-width:520px){.hd .logo img{height:54px}}
 @media (max-width:380px){.hd .logo img{height:46px}}
+/* 12/06 夜: ベストアルバム（自分のページの欄・12曲を選ぶ画面） */
+.prof .palb{margin:0 0 12px;text-align:center}
+.prof .palb>b{display:block;font-size:18px;color:#ffd95a}.prof .palb>small{display:block;margin:2px 0 8px;color:#d9d2ee}
+.prof .palb .rkcs{display:grid;grid-template-columns:repeat(6,auto);gap:6px;justify-content:center;margin-bottom:10px}
+.prof .palb .rkcs .see{zoom:.6;cursor:pointer}
+.bd.apk{text-align:center;width:min(94vw,820px)}
+.bd.apk>.btn.sm{float:left;font-size:14px}
+.bd.apk h3{clear:both;font-size:23px;margin:8px 0 4px;padding-top:4px}
+.bd.apk h4{font-size:18px;margin:14px 0 6px;color:#ffd95a}
+.apcnt{margin:4px 0 6px;font-size:16px}.apcnt b{font-size:22px;color:#ffd95a}.apcnt small{display:block;color:#b9b0d6;font-size:13px}
+.apsel{display:grid;grid-template-columns:repeat(6,auto);gap:6px;justify-content:center}
+.apgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;justify-items:center;margin-top:8px}
+.apc{position:relative;cursor:pointer;border-radius:10px;padding:2px;border:2px solid transparent}
+.apc .see{zoom:.6;pointer-events:none}
+.apc.on{border-color:#ffd95a;background:rgba(255,217,90,.14)}
+.apc .apn{position:absolute;left:-4px;top:-6px;z-index:2;min-width:24px;height:24px;border-radius:12px;background:#ffd95a;color:#2a1846;font:800 14px/24px sans-serif;font-style:normal;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.apc.emp{width:96px;height:132px;border:2px dashed var(--ln);display:flex;align-items:center;justify-content:center;cursor:default}
+.apc.emp .apn{background:#4a4560;color:#fff}.apc.emp span{color:#8f87aa;font-size:13px}
+.apbt{justify-content:center;gap:10px;margin:10px 0 4px}
+.aprf{justify-content:center;gap:6px;flex-wrap:wrap}
+#apQ{display:block;margin:8px auto 0;width:min(100%,360px);font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:inherit}
+@media (max-width:520px){.apsel,.prof .palb .rkcs{grid-template-columns:repeat(4,auto)}.apgrid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}.apc .see,.prof .palb .rkcs .see{zoom:.5}.apc.emp{width:78px;height:108px}}
+/* 下の一覧の札は曲名が読める大きさに（上の12曲の枠はそのまま） */
+.apgrid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}.apgrid .apc .see{zoom:.82}
+@media (max-width:520px){.apgrid{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}.apgrid .apc .see{zoom:.66}}
+/* 12/06 夜: ひとこと紹介（自分のページの入力欄・ランキングの人のページ） */
+.prof .pbio{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:-4px 0 12px}
+.prof .pbio textarea{width:min(100%,330px);font:16px/1.4 inherit;font-family:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:inherit;resize:none}
+.prof .pbio small{flex-basis:100%;color:#b9b0d6;font-size:12.5px}
+.bd.rkwho .rkbio{display:inline-block;max-width:560px;margin:0 auto 6px;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,217,90,.45);font-size:18px;line-height:1.5;color:#fff;word-break:break-all}

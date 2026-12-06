@@ -895,7 +895,15 @@
       '<div class="phome"><small>🏟 いまのホーム会場</small>' + vPic(r, 320) + '<b>' + vLab(r.venue, r.place) + '</b><span>会場ランク ' + (curRank() + 1) + '／' + R.rank.length + '　ファン ' + (S.data.fans || 0) + ' 人　' + S.data.rec.win + '勝</span></div>' +
       '<p class="note" style="margin:0 0 10px">' + (nx ? 'あと <b>' + (nx[0] - n) + '</b> 種類で「' + nx[1] + '」。' : 'いちばん上の王冠です。') + '王冠は、集めた札の種類の数で上がります（見た目だけで、対戦の強さは変わりません）。</p>' +
       '<div class="row" style="justify-content:center;margin-bottom:12px"><input id="nmIn" maxlength="12" value="' + esc(S.data.name || '') + '" placeholder="名前（12文字まで）" style="font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:inherit;width:190px"><button class="btn pri" data-a="nameSave">名前を決める</button></div>' +
+      '<div class="pbio"><textarea id="bioIn" maxlength="40" rows="2" placeholder="ひとこと紹介（40文字まで）　例: 80年代アイドルが大好き！ 推しは…">' + esc(S.data.bio || '') + '</textarea><button class="btn pri" data-a="bioSave">紹介文を決める</button>' +
+      '<small>ランキングで、あなたのページを開いた人に見えます。リンク・メールアドレス・電話番号は入れられません。</small></div>' +
       '<p class="mu ghm" id="ghProf"></p>' +
+      (function () {      // 12/06 夜: 自分のベストアルバム（ランキングでほかの人が見る12曲）をここで見て、選び直せる
+        var al = bestAlbum(), mn = albumMine().length;
+        return '<div class="pn palb"><b>💿 わたしのベストアルバム（12曲）</b><small>' + (mn ? '自分で選んだ曲 ' + mn + '／12' + (mn < 12 ? '（残りは自動）' : '') : 'いまは自動（レア度の高い札から12曲）') + '</small>' +
+          (al.length ? '<div class="rkcs">' + al.map(function (d) { return '<div class="see" data-a="card" data-v="' + d.id + '">' + C.mini({ def: d, stack: S.stack(d.id) }, { noTrait: true }) + '</div>'; }).join('') + '</div>' : '<p class="mu">札を持つと、ここに並びます。</p>') +
+          (al.length ? '<button class="btn wide pri" data-a="albumOpen">🎵 12曲を自分で選ぶ</button>' : '') + '</div>';
+      })() +
       (netOn() ? '<button class="btn wide rkb3" data-a="rankOpen" data-v="' + ((S.data.rkBest && S.data.rkBest.best && S.data.rkBest.best.k) || 'f') + '">🏆 みんなのランキングを見る' + (rankBadge() ? '<small>' + rankBadge().replace(/<[^>]+>/g, '') + '</small>' : '') + '</button>' : '') +      // 12/06 夕方 内田さん「上の名前の中からも見られるように」
       '<button class="btn wide syb" data-a="syncOpen">📱💻 ほかの端末と記録をそろえる' + (window.Sync && Sync.on ? '<small>そろえています ✓</small>' : '<small>パソコンとスマホで同じ記録で遊べます</small>') + '</button>' +
       (function () {
@@ -1813,13 +1821,63 @@
   // 留守番ライブ: 自分のいちばん強いデッキを置いておく（中身が同じなら6時間に1回だけ書く）
   function shareDeck() { if (!netOn()) return; rankPush(); if (!deckOk()) return; try { Online.share(deckPayload(bestDeck())); } catch (e) { /* 置けなくても遊べる */ } }
   // みんなのランキング（12/06 夕方）: 自分の数字を置く・上位50人を見る
-  function rankPush() { try { Online.rankPut({ n: (S.data.name || 'ななしのファン').slice(0, 12), c: crownLv(), k: curRank(), f: S.data.fans || 0, w: S.data.rec.win || 0, z: S.count(), b: bestAlbum().map(function (c) { return c.id + ':' + Math.max(0, S.stack(c.id)); }).join(',') }); } catch (e) { /* 置けなくても遊べる */ } }
+  function rankPush(force) { try { Online.rankPut({ n: (S.data.name || 'ななしのファン').slice(0, 12), c: crownLv(), k: curRank(), f: S.data.fans || 0, w: S.data.rec.win || 0, z: S.count(), b: bestAlbum().map(function (c) { return c.id + ':' + Math.max(0, S.stack(c.id)); }).join(','), p: bio40(S.data.bio) }, force); } catch (e) { /* 置けなくても遊べる */ } }
+  // ひとこと紹介（12/06 夜 内田さん「名前みたいに、何文字か限定して紹介文を入れられると面白い」）: 40文字まで。
+  //   ほかの人に見える文なので、リンク・メールアドレス・電話番号らしい物は入れられない（見る側でも、当てはまる物は出さない）
+  var BIO_NG = /https?:|www\.|\.(com|net|org|jp|io|me|ly|xyz|link|site)\b|[@＠]|\d{3,}\s*[-ー－]?\s*\d{3,}|[０-９]{3,}/i;
+  function bio40(s) { s = String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40); return BIO_NG.test(s) ? '' : s; }
   // ベストアルバム（12/06 夕方 内田さん「その人のベストアルバムみたいなやつ。10種類ぐらい」→ 同じ日に「CD はだいたい12曲。ベスト12に」）: 持っている札から、レア度の高い順・重ねた数の多い順に12枚
   var RARO = ['N', 'R', 'SR', 'SSR', 'SSSR'];
-  function bestAlbum() {
+  function albumAuto() {
     return Object.keys(S.data.owned || {}).map(defOf).filter(function (d) { return d; })
-      .sort(function (a, b) { return (RARO.indexOf(b.rar) - RARO.indexOf(a.rar)) || (S.stack(b.id) - S.stack(a.id)) || (a.id < b.id ? -1 : 1); }).slice(0, 12);
+      .sort(function (a, b) { return (RARO.indexOf(b.rar) - RARO.indexOf(a.rar)) || (S.stack(b.id) - S.stack(a.id)) || (a.id < b.id ? -1 : 1); });
   }
+  // 12/06 夜 内田さん「自分のベストアルバムって、どこで12曲決めるの」→ 自分で選べるようにした（S.data.album＝選んだ札の id の並び）。
+  //   選んだ札を先に（選んだ順）、空いた所は今までどおり自動（レア度・重ねた数の順）で埋める＝いつも12曲そろう
+  function albumMine() { return (S.data.album || []).filter(function (id) { return S.has(id) && defOf(id); }).slice(0, 12); }
+  function bestAlbum() {
+    var mine = albumMine(), out = mine.map(defOf);
+    albumAuto().forEach(function (d) { if (out.length < 12 && mine.indexOf(d.id) < 0) out.push(d); });
+    return out;
+  }
+  // ===== ベストアルバムの12曲を選ぶ画面（自分のページから開く）=====
+  var AP = { sel: [], q: '', r: '', n: 120 };
+  function albumOpen() { AP = { sel: albumMine(), q: '', r: '', n: 120 }; albumDraw(true); }
+  function albumList() {      // 持っている札を、絞り込み（レア度・曲名や歌手名）に合わせて並べる
+    var q = AP.q.trim().toLowerCase();
+    return albumAuto().filter(function (d) { return (!AP.r || d.rar === AP.r) && (!q || (d.title + ' ' + E.act(d)).toLowerCase().indexOf(q) >= 0); });
+  }
+  function apMini(d, num) { return '<div class="apc' + (num ? ' on' : '') + '" data-a="apTog" data-v="' + d.id + '">' + (num ? '<i class="apn">' + num + '</i>' : '') + '<div class="see">' + C.mini({ def: d, stack: S.stack(d.id) }, { noTrait: true }) + '</div></div>'; }
+  function albumGrid() {
+    var l = albumList(), h = l.slice(0, AP.n).map(function (d) { var k = AP.sel.indexOf(d.id); return apMini(d, k >= 0 ? k + 1 : 0); }).join('');
+    return (l.length ? '<div class="apgrid">' + h + '</div>' : '<p class="mu">当てはまる札がありません。</p>') + (l.length > AP.n ? '<button class="btn wide" data-a="apMore">もっと見る（あと ' + (l.length - AP.n) + ' 枚）</button>' : '');
+  }
+  function albumTop() {
+    var s = AP.sel.map(defOf), cells = '';
+    for (var i = 0; i < 12; i++) cells += s[i] ? apMini(s[i], i + 1) : '<div class="apc emp"><i class="apn">' + (i + 1) + '</i><span>おまかせ</span></div>';
+    return '<p class="apcnt">選んだ曲 <b>' + s.length + '</b>／12' + (s.length < 12 ? '<small>（空いた所は、レア度の高い札が自動で入ります）</small>' : '') + '</p><div class="apsel">' + cells + '</div>';
+  }
+  function albumDraw(first) {
+    if (!first && ov2.querySelector('.apk')) { $('apTop').innerHTML = albumTop(); $('apBody').innerHTML = albumGrid(); return; }      // 入力欄の文字を消さないように、上と下だけ書き直す
+    var rb = function (v, t) { return '<button class="btn sm' + (AP.r === v ? ' pri' : '') + '" data-a="apRar" data-v="' + v + '">' + t + '</button>'; };
+    ov2.className = 'ov'; ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd apk"><button class="btn sm" data-a="prof">‹ 自分のページへもどる</button><h3>💿 ベストアルバムの12曲を選ぶ</h3>' +
+      '<p class="mu" style="margin:0 0 8px">押すと入り、もう一度押すと外れます。選んだ順に1曲目・2曲目…になります。ランキングで、ほかの人があなたのページを開くと見られます。</p>' +
+      '<div id="apTop">' + albumTop() + '</div>' +
+      '<div class="row apbt"><button class="btn" data-a="apClear">おまかせに戻す</button><button class="btn pri" data-a="apSave">この12曲に決める</button></div>' +
+      '<h4>持っている札から選ぶ</h4><div class="row aprf">' + rb('', 'すべて') + RARO.slice().reverse().map(function (r) { return rb(r, r); }).join('') + '</div>' +
+      '<input id="apQ" placeholder="曲名・歌手名でさがす" value="' + esc(AP.q) + '">' +
+      '<div id="apBody">' + albumGrid() + '</div></div>';
+    ov2.hidden = false; if (first) ov2.scrollTop = 0;
+  }
+  function apTog(id) {
+    var k = AP.sel.indexOf(id);
+    if (k >= 0) AP.sel.splice(k, 1);
+    else if (AP.sel.length >= 12) { toast('12曲までです', '入れ替える時は、上の曲を押して外してから選んでください'); return; }
+    else AP.sel.push(id);
+    albumDraw();
+  }
+  function apSave() { S.data.album = AP.sel.slice(0, 12); S.save(); if (netOn()) rankPush(true); toast('ベストアルバムを決めました', AP.sel.length < 12 ? '空いた ' + (12 - AP.sel.length) + ' 曲は自動で入ります' : '12曲そろいました'); showProf(); }
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'apQ') { AP.q = e.target.value; AP.n = 120; $('apBody').innerHTML = albumGrid(); } });
   function albumFrom(str) {      // 置き場の「id:重ね,…」→ 札の並び（知らない札・おかしな数は飛ばす）
     return String(str || '').split(',').slice(0, 12).map(function (x) { var p = x.split(':'), d = defOf(p[0]), s = +p[1]; return d ? { def: d, stack: s >= 0 && s <= 3 ? s | 0 : 0 } : null; }).filter(function (c) { return c; });
   }
@@ -1847,6 +1905,7 @@
     var h = '<button class="x" data-a="close2">✕</button><div class="bd rkp rkwho"><button class="btn sm" data-a="rankOpen" data-v="' + RKL.f + '">‹ ランキングへもどる</button>' +
       '<div class="pc">' + crownSvg(r.c, 110) + '</div><h3>' + (+i < 3 ? ['🥇', '🥈', '🥉'][+i] + ' ' : (+i + 1) + '位　') + esc(nm12(r.n)) + (r.me ? '（あなた）' : '') + '</h3>' +
       '<p class="mu" style="margin:0 0 10px">' + (r.c ? CROWN[r.c - 1][1] + '　' : '') + '会場ランク ' + (r.k + 1) + '／' + R.rank.length + '　' + esc(rk ? rk.place : '') + '</p>' +
+      (bio40(r.p) ? '<p class="rkbio">💬 ' + esc(bio40(r.p)) + '</p>' : '') +
       '<div class="rkst">' + Object.keys(RKT).map(function (k) { return '<span' + (k === RKL.f ? ' class="on"' : '') + '><small>' + RKT[k][0] + '</small><b>' + r[k] + '</b><i>' + RKT[k][1] + '</i></span>'; }).join('') + '</div>' +
       '<h4>💿 ベストアルバム（12曲）</h4>' + (al.length ? cards(al, 0.62) : '<p class="mu">まだ届いていません（この人が次にゲームを開くと出ます）。</p>') +
       '<h4>🏠 留守番デッキ</h4><div id="rkDeck"><p class="mu">読みこんでいます…</p></div></div>';
@@ -2351,6 +2410,16 @@
     myCodeCopy: function () { var c = INV.code; if (!c) return; var ok = function () { toast('紹介コードをコピーしました', c); }; if (navigator.clipboard) navigator.clipboard.writeText(c).then(ok, ok); else ok(); },
     rankOpen: function (v) { rankOpen(v); },
     rankWho: function (v) { rankWho(v); },
+    albumOpen: albumOpen, apTog: apTog, apSave: apSave,
+    bioSave: function () {
+      var e = $('bioIn'), raw = e ? String(e.value).replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+      if (raw && !bio40(raw)) { toast('入れられない文字があります', 'リンク・メールアドレス・電話番号は入れられません'); return; }
+      S.data.bio = raw; S.save(); if (netOn()) rankPush(true);
+      toast(raw ? '紹介文を決めました' : '紹介文を消しました', raw ? 'ランキングで、あなたのページを開いた人に見えます' : ''); showProf();
+    },
+    apRar: function (v) { AP.r = v || ''; AP.n = 120; albumDraw(true); },
+    apMore: function () { AP.n += 120; $('apBody').innerHTML = albumGrid(); },
+    apClear: function () { AP.sel = []; albumDraw(); },
     shareRes: function () { shareRes(); },
     resSend: function () { resSend(); },
     codeOpen: function () { codeOpen(); },

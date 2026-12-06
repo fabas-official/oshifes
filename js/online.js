@@ -224,10 +224,10 @@
 
   // ===== みんなのランキング（12/06 夕方）。k/<自分> に 名前・王冠・会場ランク・ファン・勝ち・集めた札 を置く（自分の分だけ書ける）=====
   var LS_RANK = 'oshifes_online_rank';
-  O.rankPut = function (o) {
+  O.rankPut = function (o, force) {      // force: 自分で「決める」を押した時（紹介文・ベストアルバム）。すぐ見えるように、1分待ちを10秒にする
     var js = JSON.stringify(o), last = lsGet(LS_RANK);
     if (last && last.js === js && now() - last.t < 6 * 3600e3) return Promise.resolve(false);      // 変わっていなければ、6時間に1回まで
-    if (last && now() - last.t < 60000) return Promise.resolve(false);                             // 書くのは1分に1回まで
+    if (last && now() - last.t < (force ? 10000 : 60000)) return Promise.resolve(false);           // 書くのは1分に1回まで
     var b = {}; Object.keys(o).forEach(function (k) { b[k] = o[k]; }); b.t = now();
     return auth().then(function () { return call('PUT', '/k/' + O.uid, b); }).then(function () { lsSet(LS_RANK, { js: js, t: now() }); return true; }, function () { return false; });
   };
@@ -240,7 +240,7 @@
   };
   O.rankTop = function (f) {
     return call('GET', '/k', undefined, '&orderBy=%22' + f + '%22&limitToLast=50').then(function (all) {
-      return Object.keys(all || {}).map(function (u) { var e = all[u] || {}; return { u: u, me: u === O.uid, n: String(e.n || 'ななしのファン').slice(0, 12), c: +e.c || 0, k: +e.k || 0, f: +e.f || 0, w: +e.w || 0, z: +e.z || 0, b: typeof e.b === 'string' ? e.b.slice(0, 400) : '' }; })
+      return Object.keys(all || {}).map(function (u) { var e = all[u] || {}; return { u: u, me: u === O.uid, n: String(e.n || 'ななしのファン').slice(0, 12), c: +e.c || 0, k: +e.k || 0, f: +e.f || 0, w: +e.w || 0, z: +e.z || 0, b: typeof e.b === 'string' ? e.b.slice(0, 400) : '', p: typeof e.p === 'string' ? e.p.slice(0, 40) : '' }; })
         .filter(function (r) { return r.z >= 0 && r.z <= 3000 && r.c >= 0 && r.c <= 7 && r.k >= 0 && r.k <= 60 && r.f >= 0 && r.w >= 0; })      /* ありえない数字（手で書き換えた物）は出さない */
         .sort(function (a, b) { return b[f] - a[f]; });
     });
