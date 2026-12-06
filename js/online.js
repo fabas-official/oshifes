@@ -161,6 +161,42 @@
     return { cancel: stop };
   };
 
+  // ===== 人と対戦: 待合の一覧（12/06 夕方 内田さん「探すより、人がいたら画面に出ていて、自分が押す形。コンピューターの並びに対人が出る」）=====
+  // 対戦の画面を開いている人は、待合（q/<自分>）に今のデッキを出しておく（15秒ごとに時刻を書き直す）。40秒書き直されない人は、もういないとみなす
+  O.presence = function (d) { return call('PUT', '/q/' + O.uid, { t: now(), d: d }); };      // まるごと書き直すので、前の申し込み（m）も消える＝「断る」にも使う
+  O.leave = function (keep) { if (!O.uid) return Promise.resolve(); return call('DELETE', '/q/' + O.uid, undefined, '', keep).catch(function () { }); };
+  O.myOffer = function () { return call('GET', '/q/' + O.uid + '/m'); };
+  O.people = function () {
+    return call('GET', '/q', undefined, '&orderBy=%22t%22&limitToLast=40').then(function (all) {
+      return Object.keys(all || {}).filter(function (u) { var e = all[u]; return u !== O.uid && e && !e.m && typeof e.d === 'string' && e.t > now() - 40000; })
+        .map(function (u) { return { u: u, t: all[u].t, d: all[u].d }; });
+    });
+  };
+  // 一覧の人に申し込む → 相手が「受ける」を押すと試合が作られる。断られた・ほかの人が先・20秒たった → 'no'。ほかの人が先に申し込んでいた → 'taken'
+  O.challenge = function (hostU, myD) {
+    var mid = rid(), on = true, t0 = now(), n = 0;
+    var p = call('PUT', '/q/' + hostU + '/m', { mid: mid, u: O.uid, d: myD }).then(function () {
+      var poll = function () {
+        if (!on) return null;
+        if (now() - t0 > 20000) return 'no';
+        n++;
+        var chk = n % 2 ? call('GET', '/m/' + mid + '/setup') : call('GET', '/q/' + hostU + '/m').then(function (x) { return x && x.mid === mid ? null : 'gone'; });
+        return chk.then(function (s) {
+          if (s === 'gone') return call('GET', '/m/' + mid + '/setup').then(function (s2) { return s2 && s2.u1 === O.uid ? { mid: mid, side: 1, setup: s2 } : 'no'; });      // 待合から消えた＝受けて試合を作った か 断った
+          if (s && s.u1 === O.uid) return { mid: mid, side: 1, setup: s };
+          return wait(1000).then(poll);
+        }, function () { return wait(1000).then(poll); });
+      };
+      return poll();
+    }, function () { return 'taken'; });
+    return { p: p, cancel: function () { on = false; } };
+  };
+  // 申し込みを受ける（自分が待合に出していたデッキ myD で）。x = { fx, v, pl, star }
+  O.accept = function (m, myD, x) {
+    var s = { u0: O.uid, u1: m.u, d0: myD, d1: m.d, fx: x.fx, v: x.v, pl: x.pl || '', star: x.star || '', t: now() };
+    return call('PUT', '/m/' + m.mid + '/setup', s).then(function () { O.leave(); return { mid: m.mid, side: 0, setup: s }; });
+  };
+
   // 試合をつなぐ。h = { onData(全体), onLost() }。中身は「写し」（mirror）に合わせて持つ
   O.joinMatch = function (m, h) {
     var path = '/m/' + m.mid, mirror = {}, es = null, poll = null, hb = null, closed = false, lastEv = now();

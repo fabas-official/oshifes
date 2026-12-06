@@ -1008,9 +1008,9 @@
   // 相手の番号 → 相手（"g0" などは留守番ライブの相手）
   // ほかの人と遊ぶ部品を使うか（自動の確かめの時は、?online=1 を付けた時だけ。確かめのデッキを置き場に置かないため）
   function netOn() { return !!window.Online && (!navigator.webdriver || /[?&]online=1/.test(location.search)); }
-  function oppRef(v) { v = String(v); return v.charAt(0) === 'g' ? (VS.ghosts || [])[+v.slice(1)] : VS.opps[+v]; }
+  function oppRef(v) { v = String(v); var c = v.charAt(0); return c === 'g' ? (VS.ghosts || [])[+v.slice(1)] : (c === 'p' ? (VS.people || [])[+v.slice(1)] : VS.opps[+v]); }      // "0"〜"3" = コンピューター／"g0" = 留守番／"p0" = いま来ている人
   // 相手の名前の横の札（コンピューター／留守番＝ほかの人のデッキをコンピューターが動かす／対人＝いま人が動かしている）
-  function oppTag(o) { return o && o.online ? '<span class="cpu net">対人</span>' : (o && o.ghost ? '<span class="cpu gh">留守番</span>' : '<span class="cpu">コンピューター</span>'); }
+  function oppTag(o) { return o && (o.online || o.person) ?'<span class="cpu net">対人</span>' : (o && o.ghost ? '<span class="cpu gh">留守番</span>' : '<span class="cpu">コンピューター</span>'); }
   // 相手のデッキをくわしく見る面（見えている3枚を大きく・特性の言葉・印の数・絆）。ここからも対戦を申し込める
   function showOppInfo(i) {
     var o = oppRef(i); if (!o) return;
@@ -1164,21 +1164,36 @@
     if (!VS.opps || VS.key !== vsKey()) makeOpps();
     var h = '<h1 class="t">対戦　<small class="mu">相手を選ぶ</small></h1>' + rankPanel() + (starArtist() ? '<p class="starl one"><span class="sth">🌟 きょうの主役</span><b>' + esc(starArtist()) + '</b><span class="stx">の札は</span><em class="stu fpop">人気 +' + R.star + '</em><span class="stx sty">（自分にも相手にも）</span></p>' : '') + '<div class="pn me">' + slotBar() + '<div class="mh"><span class="mhn" data-a="prof" style="cursor:pointer">' + crownSvg(crownLv(), 40) + '<span>' + esc(myName()) + ' のデッキ</span></span><span class="pw">総合力<b>' + P + '</b></span></div><div class="mr">' + me.cards.map(function (c, i) { return '<div style="zoom:' + (((W() - 24 - 30 - 16) / 5) / 120).toFixed(3) + '">' + C.mini({ def: c.def, stack: c.stack, oshi: me.oshi === i, pop: E.popOf(c.def, c.stack) + (me.oshi === i ? E.deckSlack(me) * R.oshiPerSlack : 0) }) + '</div>'; }).join('') + '</div></div>';
     h += (S.data.reward.left > 0 ? '<p class="rwl"><span>🎁 勝つと、その場でカードが1枚</span><b>今日はあと <i>' + S.data.reward.left + '</i> 回</b></p>'      /* 12/05 夜 内田さん「白い字で大きく・2段にしない・今日はあと◯回を目立たせる」→ 1行におさめるため「名前の下の数字が相手の強さです」は外した */ : '<div class="note" style="margin-top:10px">今日のごほうび（1日3回）は、もうもらい終わりました。対戦はできますが、カードは出ません。明日になると、また3回もらえます。' + (isTest() ? '<br><button class="btn sm" data-a="tReward" style="margin-top:8px">試作用：ごほうびの回数を戻す</button>' : '') + '</div>');      // 12/06 内田さん「ご褒美の回数を戻すボタンが残ってる・忘れ」→ 試作用の時だけ出す
-    var games = S.data.rec.win + S.data.rec.lose + S.data.rec.draw, ord = VS.opps.map(function (o, i) { return i; }), rec = games < 3 ? 'down' : 'same', recDone = false;
-    if (!VS.opps.some(function (o) { return o.tier === rec; })) rec = 'down';      // 「いい勝負」がいない段では、勝てる相手をおすすめにする
-    var FEEL = { down: '勝ちやすい（10回に8回）', same: 'いい勝負（10回に6〜7回）', up: 'むずかしい（10回に3〜4回）', boss: 'かなりむずかしい（10回に1〜2回）' };      // かっこの中 = ぜんぶ「おまかせ」で戦った時の目安（sim/bal_n4.js）
-    // 並びは、いつも強い相手が上（12/06 朝 内田さん「昨日まで強い方が上だった」「途中で並びが変わると、次の日に分からなくなる」→ はじめの3試合だけ弱い相手を上にする決まりをやめた。はじめての人は「👍 おすすめ」の印で選ぶ）
-    // 色の見方の行（青＝ふつうにやれば勝てる…）は外した（12/05 夜 内田さん「下の箱の中に、強敵（かなり強い）などと書いてあるから、いらない。全部」）
-    ord.forEach(function (i) {
-      var o = VS.opps[i];
-      var isRec = o.tier === rec && !recDone; if (isRec) recDone = true;
-      h += oppRow(o, String(i), isRec, P);
-    });
-    h += netPanel(P);      // ほかの人と対戦（人と対戦・留守番ライブ）。12/06 内田さん
+    h += '<div id="oppList">' + oppList(P) + '</div>';
+    h += netNote();      // 対人・留守番ライブの見方（12/06 内田さん）
     h += '<p class="mu" style="margin:10px 0 0">上の「1 おはこ・2 作戦2・3 作戦3」でデッキを持ちかえても、相手は変わりません。相手に合わせて、デッキを選んでください。</p><div class="row" style="margin-top:12px"><button class="btn sm" data-a="reroll">相手を入れ替える</button><button class="btn sm" data-a="nav" data-v="deck">デッキを直す</button></div>';
     h += '<p class="mu" style="margin-top:14px">戦績　' + S.data.rec.win + '勝 ' + S.data.rec.lose + '敗 ' + S.data.rec.draw + '分</p>';
     main.innerHTML = h;
     netAfterVs();
+  }
+  // 相手の並び。12/06 夕方 内田さん「コンピューターの4人のところに、留守番ライブの人が何人か入る。コンピューターに変わって」「対人がいる時は、そこに更新される」
+  //   → いま来ている人（対人）と留守番のデッキを、合わせて2人まで、総合力が自分にいちばん近いコンピューターと入れ替える（いちばん強い相手＝ボスは残す）
+  function oppList(P) {
+    var rows = VS.opps.map(function (o, i) { return { o: o, ref: String(i) }; }), hum = [];
+    (VS.people || []).forEach(function (o, k) { if (hum.length < 2) hum.push({ o: o, ref: 'p' + k }); });
+    (VS.ghosts || []).forEach(function (o, k) { if (hum.length < 2 && !hum.some(function (x) { return x.o.person === o.ghost; })) hum.push({ o: o, ref: 'g' + k }); });
+    if (hum.length) {
+      var drop = rows.filter(function (r) { return !r.o.boss; }).sort(function (a, b) { return Math.abs(a.o.power - P) - Math.abs(b.o.power - P); }).slice(0, hum.length).map(function (r) { return r.ref; });
+      rows = rows.filter(function (r) { return drop.indexOf(r.ref) < 0; }).concat(hum);
+      rows.sort(function (a, b) { return (b.o.boss ? 1 : 0) - (a.o.boss ? 1 : 0) || b.o.power - a.o.power; });      // いつも強い相手が上
+    }
+    var cpu = rows.filter(function (r) { return /^\d/.test(r.ref); }).map(function (r) { return r.o; });
+    var games = S.data.rec.win + S.data.rec.lose + S.data.rec.draw, rec = games < 3 ? 'down' : 'same', recDone = false, h = '';
+    if (!cpu.some(function (o) { return o.tier === rec; })) rec = 'down';      // 「いい勝負」がいない段では、勝てる相手をおすすめにする
+    rows.forEach(function (r) {
+      var isRec = /^\d/.test(r.ref) && r.o.tier === rec && !recDone; if (isRec) recDone = true;
+      h += oppRow(r.o, r.ref, isRec, P);
+    });
+    return h;
+  }
+  function paintOpp() {      // 相手の並びだけ書き直す（来ている人が変わった時・留守番を読み終えた時）
+    var e = $('oppList'); if (!e || view !== 'vs' || B) return;
+    var h = oppList(E.deckPower(S.deck())); if (e.innerHTML !== h) e.innerHTML = h;
   }
   // 相手の行（コンピューター・留守番ライブの相手で同じ形）。ref = 相手の番号（留守番は "g0" など）
   function oppRow(o, ref, isRec, P) {
@@ -1615,7 +1630,7 @@
     if (rwS) Snd.play(rwS[0], rwS[1], pkOn ? 2560 : 1050);      // カードがポンと出るのに合わせて鳴らす
     if (B.opp.ghost && netOn()) Online.ghostResult(B.opp.ghost, w);      // 留守番ライブ: 置いた人の成績に +1
     if (B.net) netStop(true);
-    if (!B.opp.ghost && !B.net) VS.opps = null;      // 留守番・対人の後は、コンピューターの相手を入れ替えない
+    if (!B.opp.ghost && !B.net && !B.opp.practice) VS.opps = null;      // 留守番・対人の後は、コンピューターの相手を入れ替えない
     if (B.opp.ghost) VS.ghosts = null;
     shareDeck();
     header();
@@ -1638,45 +1653,119 @@
   }
   // 留守番ライブ: 自分のいちばん強いデッキを置いておく（中身が同じなら6時間に1回だけ書く）
   function shareDeck() { if (!netOn() || !deckOk()) return; try { Online.share(deckPayload(bestDeck())); } catch (e) { /* 置けなくても遊べる */ } }
-  function netPanel(P) {
+  // 対戦の面の下の説明（対人・留守番の見方）と、自分の留守番デッキの成績
+  function netNote() {
     if (!netOn()) return '';
-    return '<div class="pn net"><h3 class="nh">👥 ほかの人と対戦</h3>' +
-      '<button class="btn pri wide pvpb" data-a="pvp">⚡ いま人と対戦する<small>リアルタイム・いまのデッキで。相手が途中で退出したら、あなたの勝ち</small></button>' +
-      '<div class="ghl"><b>🏠 留守番ライブ</b><small>ほかの人が置いていったデッキと戦います（動かすのはコンピューター）。あなたのいちばん強いデッキも、自動で置かれます。</small></div>' +
-      '<div id="ghostBox">' + ghostRows(P) + '</div><p id="ghMine" class="mu ghm"></p></div>';
+    return '<div class="pn net"><p class="nh">👥 ほかの人と対戦</p><p class="mu" style="margin:4px 0 0">上の相手には、<b>対人</b>（いまこの画面を開いている人）と<b>留守番</b>（ほかの人が置いていったデッキ・動かすのはコンピューター）が入ることがあります。総合力の差が5くらいまでの人を選んで、コンピューターと入れ替えます。対人に申し込んで10秒で返事が無い時は、その人のデッキと留守番ライブで戦います。</p><p id="ghMine" class="mu ghm"></p></div>';
   }
-  function ghostRows(P) {
-    if (!VS.ghosts) return '<p class="mu">読みこんでいます…</p>';
-    if (VS.ghostErr) return '<p class="mu">いまは置き場につながりません。電波がもどったら、また見られます。</p>';
-    if (!VS.ghosts.length) return '<p class="mu">まだ、ほかの人のデッキがありません。</p>';
-    return VS.ghosts.map(function (o, k) { return oppRow(o, 'g' + k, false, P); }).join('') + '<div class="row"><button class="btn sm" data-a="ghostMore">ほかの人に入れ替える</button></div>';
-  }
-  // 留守番の相手を3人えらぶ（総合力がいちばん近い1人＋ほかから2人）
+  // 留守番の相手を2人まで（総合力の差が5まで → いなければ10まで。その中から近い順）
   function pickGhosts(list) {
     var P = E.deckPower(S.deck());
     var os = list.map(function (g) {
       var d = deckFrom(g.p), p = E.deckPower(d), v = RK(+g.p.k || 0);
       return { name: String(g.p.n || 'ななしのファン').slice(0, 12), deck: d, power: p, label: p > P ? '自分より上' : (p < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: v.venue, place: v.place, ghost: g.uid, crown: +g.p.c || 0, gw: g.w, gl: g.l };
     });
-    os.sort(function (a, b) { return Math.abs(a.power - P) - Math.abs(b.power - P); });
-    var out = os.slice(0, 1), rest = os.slice(1);
-    while (out.length < 3 && rest.length) out.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
-    return out;
+    var near = os.filter(function (o) { return Math.abs(o.power - P) <= 5; });
+    for (var i = near.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = near[i]; near[i] = near[j]; near[j] = t; }      // 差5までの中は、毎回ちがう人に
+    if (near.length < 2) near = near.concat(os.filter(function (o) { var d = Math.abs(o.power - P); return d > 5 && d <= 10; }).sort(function (a, b) { return Math.abs(a.power - P) - Math.abs(b.power - P); }));
+    return near.slice(0, 2);
   }
   function netAfterVs(force) {
     if (!netOn()) return;
     shareDeck();
-    if (force) { var b0 = $('ghostBox'); if (b0) b0.innerHTML = '<p class="mu">読みこんでいます…</p>'; }
     if ((!VS.ghosts || force || Date.now() - (VS.gt || 0) > 300000) && !VS.gload) {      // 5分たったら読み直す（新しく置かれたデッキも出るように）
-      VS.gload = true; VS.ghostErr = false; VS.gt = Date.now();
-      Online.ghosts(function (p) { return !!deckFrom(p); }).then(function (list) { VS.ghosts = pickGhosts(list); }, function () { VS.ghosts = []; VS.ghostErr = true; })
-        .then(function () { VS.gload = false; var b = $('ghostBox'); if (b && view === 'vs' && !B) b.innerHTML = ghostRows(E.deckPower(S.deck())); });
+      VS.gload = true; VS.gt = Date.now();
+      Online.ghosts(function (p) { return !!deckFrom(p); }).then(function (list) { VS.ghosts = pickGhosts(list); }, function () { VS.ghosts = []; })
+        .then(function () { VS.gload = false; paintOpp(); });
     }
     Online.myRec().then(function (r) {
-      var e = $('ghMine'); if (e) e.innerHTML = r.shared ? 'あなたの留守番デッキの成績　<b>' + r.w + '勝 ' + r.l + '敗</b>（ほかの人と戦った結果）' : '';
+      var e = $('ghMine'); if (e) e.innerHTML = r.shared ? '🏠 あなたの留守番デッキ（いちばん強いデッキが自動で置かれます）の成績　<b>' + r.w + '勝 ' + r.l + '敗</b>' : '';
       if (r.newW + r.newL > 0 && !B) toast('🏠 留守番のあいだに', 'あなたのデッキが ' + r.newW + '勝 ' + r.newL + '敗 しました');
       Online.markSeen(r);
     }).catch(function () { /* つながらない時は出さない */ });
+  }
+  // ----- 人と対戦: 待合（12/06 夕方 内田さん「探すより、人がいたら画面に出ていて自分が押す」「1分は長い。30秒、下手すりゃ10秒」）-----
+  //   対戦の画面を開いている間だけ、待合に今のデッキを出す（10秒ごと）。ほかの人を6秒ごとに読み、総合力の差が5までの人を相手の並びへ入れる。
+  //   申し込まれた側には「受ける／断る」が8秒出る。返事が無い・断られた → 申し込んだ側は、その人のデッキと留守番ライブで戦う（待たせない）
+  var LB = { on: false, lastT: 0, lastL: 0, d: '', busy: false, offer: null, ch: null };
+  function lobbyWant() { return netOn() && view === 'vs' && !B && !LB.ch && !document.hidden && deckOk(); }
+  function lobbyLoop() {
+    if (LB.busy || LB.offer) return;
+    if (!lobbyWant()) { if (LB.on) { LB.on = false; Online.leave(); } if (VS.people && VS.people.length && !B) { VS.people = []; } return; }
+    LB.busy = true;
+    var me = S.deck(), d = JSON.stringify(deckPayload(me)), P = E.deckPower(me);
+    var p0 = (!LB.on || Date.now() - LB.lastT > 10000 || d !== LB.d) ? Online.presence(d).then(function () { LB.on = true; LB.lastT = Date.now(); LB.d = d; }) : Promise.resolve();
+    p0.then(function () { return LB.on ? Online.myOffer() : null; }).then(function (m) {
+      if (m && m.mid && m.u && typeof m.d === 'string' && lobbyWant()) return lobbyOffer(m);
+      if (Date.now() - LB.lastL < 6000) return;
+      LB.lastL = Date.now();
+      return Online.people().then(function (list) {
+        var os = [];
+        list.forEach(function (x) {
+          var pp; try { pp = JSON.parse(x.d); } catch (e) { return; }
+          var dd = deckFrom(pp); if (!dd) return;
+          var p = E.deckPower(dd); if (Math.abs(p - P) > 5) return;      // 12/06 内田さん「総合力が差があるから、せめて5ぐらいの上下で」
+          var v = RK(+pp.k || 0);
+          os.push({ name: String(pp.n || 'ななしのファン').slice(0, 12), deck: dd, power: p, label: p > P ? '自分より上' : (p < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: v.venue, place: v.place, person: x.u, crown: +pp.c || 0 });
+        });
+        os.sort(function (a, b) { return Math.abs(a.power - P) - Math.abs(b.power - P); });
+        var key = os.map(function (o) { return o.person; }).join(',');
+        if (key !== VS.pkey) { VS.pkey = key; VS.people = os.slice(0, 2); paintOpp(); }
+      });
+    }).catch(function () { /* つながらない時は、コンピューターだけで遊べる */ }).then(function () { LB.busy = false; });
+  }
+  setInterval(lobbyLoop, 2000);
+  window.addEventListener('pagehide', function () { if (LB.on) Online.leave(true); });
+  // 申し込まれた側: 8秒のあいだ「受ける／断る」
+  function lobbyOffer(m) {
+    var pp; try { pp = JSON.parse(m.d); } catch (e) { pp = null; }
+    var od = pp && deckFrom(pp);
+    if (!od) { LB.on = false; return; }      // おかしな申し込み → 次の回で待合を書き直す（＝断る）
+    var t0 = Date.now(), my = LB.d;
+    LB.offer = { m: m, tick: setInterval(function () { var e = $('ofT'); var r = 8 - Math.floor((Date.now() - t0) / 1000); if (e) e.textContent = Math.max(0, r); if (r <= 0) offerNo(); }, 250) };
+    ov2.className = 'ov';
+    ov2.innerHTML = '<div class="bd pvp"><h3>⚡ 対戦の申し込み</h3><p><b>' + esc(String(pp.n || 'ななしのファン').slice(0, 12)) + '</b> さん（総合力 ' + E.deckPower(od) + '）から、対戦の申し込みが来ました。</p><p class="mu">あと <b id="ofT">8</b> 秒で、自動で断ります</p><div class="row" style="justify-content:center;gap:10px"><button class="btn pri" data-a="ofYes">受ける</button><button class="btn" data-a="ofNo">断る</button></div></div>';
+    ov2.hidden = false;
+    try { Snd.play('tear'); } catch (e) { /* 鳴らなくてよい */ }
+    LB.offer.my = my;
+  }
+  function offerEnd() { if (!LB.offer) return null; var o = LB.offer; clearInterval(o.tick); LB.offer = null; close2(); return o; }
+  function offerNo() { var o = offerEnd(); if (!o) return; LB.on = false; LB.lastT = 0; }      // 次の回に待合を書き直す＝申し込みが消える
+  function offerYes() {
+    var o = offerEnd(); if (!o) return;
+    var x = pvpSetup(o.m.d); if (!x) { LB.on = false; return; }
+    LB.busy = true;
+    Online.accept(o.m, o.my, x).then(function (r) { LB.on = false; LB.busy = false; netBegin(r); }, function () { LB.busy = false; LB.on = false; toast('つながりませんでした', '相手が取り消したようです'); });
+  }
+  // 申し込んだ側: 10秒まで返事を待つ。だめなら、その人のデッキと留守番ライブ
+  function pvpChallenge(o) {
+    if (!o || !deckOk()) return;
+    var tok = LB.ch = {}, t0 = Date.now();
+    if (LB.on) { LB.on = false; Online.leave(); }
+    ov2.className = 'ov';
+    ov2.innerHTML = '<div class="bd pvp"><h3>⚡ 対戦を申し込みました</h3><div class="pvs"><i></i><i></i><i></i></div><p class="pvm"><b>' + esc(o.name) + '</b> さんの返事を待っています…</p><p class="mu">あと <span id="pvT">10</span> 秒。返事が無い時は、この人のデッキと留守番ライブで戦います。</p><button class="btn wide" data-a="chCancel">やめる</button></div>';
+    ov2.hidden = false;
+    var tick = setInterval(function () { var e = $('pvT'); if (e) e.textContent = Math.max(0, 10 - Math.floor((Date.now() - t0) / 1000)); }, 250);
+    var h = Online.challenge(o.person, JSON.stringify(deckPayload(S.deck())));
+    tok.h = h; tok.tick = tick;
+    h.p.then(function (r) {
+      clearInterval(tick);
+      if (LB.ch !== tok) return;
+      LB.ch = null; close2();
+      if (r && r.mid) { netBegin(r); return; }
+      toast(r === 'taken' ? 'ほかの人が先に申し込んでいました' : '返事がありませんでした', 'かわりに ' + o.name + ' さんのデッキと、留守番ライブで戦います');
+      var g = {}; for (var k in o) g[k] = o[k];
+      delete g.person; g.ghost = o.person; g.gw = 0; g.gl = 0;
+      startBattle(g);
+    }, function () { clearInterval(tick); if (LB.ch === tok) { LB.ch = null; close2(); } });
+  }
+  function chCancel() { var t = LB.ch; if (!t) return; LB.ch = null; clearInterval(t.tick); if (t.h) t.h.cancel(); close2(); }
+  // 待っていた側（受けた側）が、ステージのお題・会場・きょうの主役を決める（両方の盤を同じにするため）
+  function pvpSetup(od) {
+    var p; try { p = JSON.parse(od); } catch (e) { return null; }
+    if (!deckFrom(p)) return null;
+    var r = RK(curRank());
+    return { fx: AI.pickFx().map(function (f) { return window.STAGE_FX.indexOf(f); }), v: r.venue, pl: r.place, star: starArtist() || '' };
   }
   // ----- 人と対戦: 相手さがし -----
   var PV = null;
@@ -1730,7 +1819,7 @@
     window.addEventListener('pagehide', n.unload);
     netTurnStart();
   }
-  function netTurnStart() { var n = B.net; n.deadline = Date.now() + 60000; n.waitSince = 0; }
+  function netTurnStart() { var n = B.net; n.mvN = (n.mvN || 0) + 1; n.deadline = Date.now() + (n.mvN === 1 ? 30000 : 20000);      /* 12/06 夕方 内田さん「一番初め30秒で相手を確認して、その後は20秒とか15秒ぐらいで指す」 */ n.waitSince = 0; }
   function netClock() {
     var n = B && B.net; if (!n) return '';
     if (B.wait) return '⏳ 相手を待っています';
@@ -1740,7 +1829,7 @@
     var n = B.net, e = $('nTm'); if (B.st.over) return;
     if (e) { e.textContent = netClock(); e.classList.toggle('hot', !B.wait && n.deadline - Date.now() < 11000); }
     if (Date.now() - n.seenHb > 25000) return netWin('left');
-    if (B.wait && n.waitSince && Date.now() - n.waitSince > 85000) return netWin('slow');
+    if (B.wait && n.waitSince && Date.now() - n.waitSince > 45000) return netWin('slow');
     if (!B.busy && Date.now() > n.deadline) { omakase(); go(); }      // 時間切れ: おまかせで出す
   }
   function netData(d) {
@@ -1950,9 +2039,12 @@
     oshi: function (v) { S.data.deck.oshi = S.data.deck.oshi === v ? null : v; S.save(); close2(); renderDeck(); },
     remove: function (v) { close2(); toggleOwn(v); },
     pick: pickSheet, pickAdd: function (v) { pickAdd(v); }, clearDeck: clearDeck,
-    fight: function (v) { if (!ov2.hidden) close2(); startBattle(String(v)); },      // "0"〜"3" = コンピューター／"g0" など = 留守番ライブ
+    fight: function (v) { v = String(v); if (!ov2.hidden) close2(); if (v.charAt(0) === 'p') pvpChallenge(oppRef(v)); else startBattle(v); },
+    ofYes: function () { offerYes(); },
+    ofNo: function () { offerNo(); },
+    chCancel: function () { chCancel(); },      // "0"〜"3" = コンピューター／"g0" など = 留守番ライブ
     oppInfo: function (v) { showOppInfo(+v); },
-    reroll: function () { VS.opps = null; renderVs(); },
+    reroll: function () { VS.opps = null; VS.ghosts = null; renderVs(); },
     hand: function (v) { pickHand(+v); },
     stage: function (v) { pickStage(+v); },
     omakase: omakase, go: go,
