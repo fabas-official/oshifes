@@ -100,7 +100,7 @@
   // 推しの歌手の札を1枚（最大まで重ねた札・このパックでもう出た札は出さない。どのパックの札でも出る）。出せる札が無ければ null
   // レア度の出やすさは、ふつうの札とだいたい同じ（その歌手の中で、レア度ごとの割合 R.rate で選ぶ）
   function rollAct(act, taken) {
-    var cand = CARDS.filter(function (c) { return !c.fabas && E.act(c) === act && S.stack(c.id) < 3 && taken.indexOf(c.id) < 0; });
+    var cand = CARDS.filter(function (c) { return E.act(c) === act && S.stack(c.id) < 3 && taken.indexOf(c.id) < 0; });
     if (!cand.length) return null;
     var nR = {}; cand.forEach(function (c) { nR[c.rar] = (nR[c.rar] || 0) + 1; });
     var tot = 0, ws = cand.map(function (c) { var w = R.rate[c.rar] / nR[c.rar] + 0.5; tot += w; return w; }), x = Math.random() * tot;
@@ -338,7 +338,7 @@
 
   // ================= 推しの歌手 =================
   function oshiRow() {
-    var a = S.data.oshiAct, mine = a ? CARDS.filter(function (c) { return !c.fabas && E.act(c) === a; }) : [];
+    var a = S.data.oshiAct, mine = a ? CARDS.filter(function (c) { return E.act(c) === a; }) : [];
     return '<div class="pn oshirow"><div><b>💗 推しの歌手</b>' + (a ? '<span class="on">' + esc(a) + '</span><small>持っている札 ' + mine.filter(function (c) { return S.has(c.id); }).length + '／' + mine.length + '。どのパックを開けても、4枚目が ' + R.oshiPull + '% でこの歌手の札になります。</small>'
       : '<small>決めると、どのパックを開けても、4枚目が ' + R.oshiPull + '% でその歌手の札になります。5枚そろえて「推しの5枚」をねらえます。</small>') + '</div><button class="btn sm" data-a="oshiPick">' + (a ? '変える' : '決める') + '</button></div>';
   }
@@ -352,6 +352,9 @@
     });
     var order = PACKS.filter(function (p) { return p.ready; }).sort(function (x, y) { return (y.id === cur) - (x.id === cur); });
     var h = '<button class="x" data-a="close2">✕</button><div class="bd opick"><h3 style="font-size:20px;margin-top:0">推しの歌手を決める</h3><p class="mu" style="margin:0 0 10px">決めた歌手の札が、パックの4枚目に ' + R.oshiPull + '% で出ます（どのパックを開けても）。いつでも変えられます。名前の横は「持っている札／ぜんぶの札」。</p>';
+    // 12/06 夕方 内田さん「推しを Fabas にしたい」→ いちばん上に Fabas（どのパックにも入っている札なので、パックの列とは別に出す）
+    var fab = CARDS.filter(function (c) { return c.fabas; });
+    if (fab.length) h += '<h4>✨ Fabas（このゲームの公式アーティスト）</h4><div class="ol"><button data-a="oshiSet" data-v="' + esc(E.act(fab[0])) + '"' + (S.data.oshiAct === E.act(fab[0]) ? ' class="on"' : '') + '>' + esc(E.act(fab[0])) + '<small>' + fab.filter(function (c) { return S.has(c.id); }).length + '／' + fab.length + '</small></button></div>';
     order.forEach(function (p) {
       var list = (groups[p.id] || []).sort(function (a, b) { return a.localeCompare(b, 'ja'); }); if (!list.length) return;
       h += '<h4>' + esc(p.name) + '</h4><div class="ol">' + list.map(function (a) {
@@ -962,7 +965,7 @@
   //   コードそのものはここに書かない（ずらした数＝ハッシュだけを書く）。1つのコードは1人1回。期限を過ぎたら使えない
   //   新しいコードを足す時: 下の CODES に ハッシュ（fnv('oshifes:' + 大文字のコード)）・パックの数・期限 を1行足す
   var CODES = {
-    '9ca9be91': { n: 3, ssr: 1, until: '2027-03-31', lab: '推しフェス スタート特典' }      // OSHIFES。12/06 夕方 内田さん「パックの券を3つ。ゲームスタート特典みたいな感じで、ページ＋その番号で」
+    '9ca9be91': { n: 3, give: { SSR: 2, SSSR: 1 }, until: '2027-03-31', lab: '推しフェス スタート特典' }      // OSHIFES。12/06 夕方 内田さん「パックの券を3つ。ゲームスタート特典みたいな感じで、ページ＋その番号で」
   };
   function codeNorm(t) { t = String(t || ''); try { t = t.normalize('NFKC'); } catch (e) { /* 古い端末はそのまま */ } return t.toUpperCase().replace(/[\s\-ー_・.]/g, ''); }
   function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
@@ -984,14 +987,20 @@
     if (S.data.codes[k]) return say('このコードは、もう使いました');
     S.data.codes[k] = S.today(); S.data.packs.left += f.n;
     var gift = '';
-    if (f.ssr) {      // 12/06 夕方 内田さん「ランダムで SSR 1枚プレゼント」→ まだ持っていない SSR から1枚（全部持っていれば SSR のどれか）
-      var pool = CARDS.filter(function (c) { return c.rar === 'SSR' && !c.fabas; }), fresh = pool.filter(function (c) { return !S.has(c.id); }), pk = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length ? fresh : pool).length)];
-      if (pk) { S.give(pk.id); gift = '<div style="display:flex;justify-content:center;margin-top:8px"><div style="zoom:.9">' + C.mini({ def: pk, stack: 0 }) + '</div></div><p style="margin:6px 0 0">SSR「<b>' + esc(pk.title) + '</b>」も1枚プレゼント！</p>'; }
+    if (f.give) {      // 12/06 夕方 内田さん「SSR 2枚＋SSSR 1枚ランダムで」。人気は 重さ×3−1 なので、上の札を配っても、上限いっぱいのデッキの強さは変わらない（集める楽しみだけ増える）
+      var got = [];
+      Object.keys(f.give).forEach(function (rr) {
+        for (var q = 0; q < f.give[rr]; q++) {
+          var pool = CARDS.filter(function (c) { return c.rar === rr && !c.fabas && got.indexOf(c) < 0; }), fresh = pool.filter(function (c) { return !S.has(c.id); }), from = fresh.length ? fresh : pool, pk = from[Math.floor(Math.random() * from.length)];
+          if (pk) { S.give(pk.id); got.push(pk); }
+        }
+      });
+      if (got.length) gift = '<div class="cdg">' + got.map(function (c) { return '<div style="zoom:.78">' + C.mini({ def: c, stack: 0 }) + '</div>'; }).join('') + '</div><p style="margin:6px 0 0">' + got.map(function (c) { return c.rar + '「<b>' + esc(c.title) + '</b>」'; }).join('・') + ' もプレゼント！</p>';
     }
     S.save();
     say('🎉 ' + (f.lab ? esc(f.lab) + '！<br>' : '') + 'パックの券を <b>' + f.n + '</b> 枚 もらいました！' + gift, true);
     try { Snd.play('rankup'); } catch (x) { /* 鳴らなくてよい */ }
-    setTimeout(function () { close2(); if (view === 'pack') renderPack(); toast('🎁 パックの券 +' + f.n, '今日はあと ' + S.data.packs.left + ' パック開けられます'); }, f.ssr ? 4500 : 1400);      // SSR を見る時間
+    setTimeout(function () { close2(); if (view === 'pack') renderPack(); toast('🎁 パックの券 +' + f.n, '今日はあと ' + S.data.packs.left + ' パック開けられます'); }, f.give ? 6000 : 1400);      // SSR を見る時間
   }
   // ===== 記録をそろえる（12/06 内田さん「家でパソコン、仕事場でスマホ」・合言葉は最初に1回だけ） =====
   var SYNC_NEW = '';

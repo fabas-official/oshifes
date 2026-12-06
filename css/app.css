@@ -2056,3 +2056,5 @@ body.still .tw,body.still .glint path{animation:none}
 .bd.rkp .rkl .rn{width:34px;text-align:center;font-weight:900;font-size:17px}
 .bd.rkp .rkl .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
 .bd.rkp .rkl .rv{font-weight:900;font-size:18px;color:#ffd95a}.bd.rkp .rkl .rv small{font-size:12px;margin-left:2px;color:#e9e4f6}
+
+.bd.cdp .cdg{display:flex;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap}
