@@ -962,13 +962,13 @@
   //   コードそのものはここに書かない（ずらした数＝ハッシュだけを書く）。1つのコードは1人1回。期限を過ぎたら使えない
   //   新しいコードを足す時: 下の CODES に ハッシュ（fnv('oshifes:' + 大文字のコード)）・パックの数・期限 を1行足す
   var CODES = {
-    '9ca9be91': { n: 3, until: '2027-03-31', lab: '推しフェス スタート特典' }      // OSHIFES。12/06 夕方 内田さん「パックの券を3つ。ゲームスタート特典みたいな感じで、ページ＋その番号で」
+    '9ca9be91': { n: 3, ssr: 1, until: '2027-03-31', lab: '推しフェス スタート特典' }      // OSHIFES。12/06 夕方 内田さん「パックの券を3つ。ゲームスタート特典みたいな感じで、ページ＋その番号で」
   };
   function codeNorm(t) { t = String(t || ''); try { t = t.normalize('NFKC'); } catch (e) { /* 古い端末はそのまま */ } return t.toUpperCase().replace(/[\s\-ー_・.]/g, ''); }
   function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   function codeOpen() {
     ov2.className = 'ov';
-    ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd cdp"><h3>🎁 プレゼントコード</h3><p>SNS などで配っているコードを入れると、パックがもらえます（1つのコードは1回まで）。</p>' +
+    ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd cdp"><h3>🎁 プレゼントコード</h3><p>SNS などで配っているコードを入れると、パックの券やカードがもらえます（1つのコードは1回まで）。</p>' +
       '<div class="row" style="justify-content:center;gap:8px"><input id="cdIn" maxlength="24" placeholder="コードを入れる" autocomplete="off" autocapitalize="characters"><button class="btn pri" data-a="codeUse">受け取る</button></div><p id="cdMsg" class="mu" style="min-height:1.4em;margin:10px 0 0"></p></div>';
     ov2.hidden = false;
     setTimeout(function () { var e = $('cdIn'); if (e) e.focus(); }, 50);
@@ -982,10 +982,16 @@
     if (f.until && S.today() > f.until) return say('このコードは期限が切れています（' + f.until.replace(/-/g, '/') + ' まで）');
     S.data.codes = S.data.codes || {};
     if (S.data.codes[k]) return say('このコードは、もう使いました');
-    S.data.codes[k] = S.today(); S.data.packs.left += f.n; S.save();
-    say('🎉 ' + (f.lab ? esc(f.lab) + '！<br>' : '') + 'パックの券を <b>' + f.n + '</b> 枚 もらいました！', true);
+    S.data.codes[k] = S.today(); S.data.packs.left += f.n;
+    var gift = '';
+    if (f.ssr) {      // 12/06 夕方 内田さん「ランダムで SSR 1枚プレゼント」→ まだ持っていない SSR から1枚（全部持っていれば SSR のどれか）
+      var pool = CARDS.filter(function (c) { return c.rar === 'SSR' && !c.fabas; }), fresh = pool.filter(function (c) { return !S.has(c.id); }), pk = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length ? fresh : pool).length)];
+      if (pk) { S.give(pk.id); gift = '<div style="display:flex;justify-content:center;margin-top:8px"><div style="zoom:.9">' + C.mini({ def: pk, stack: 0 }) + '</div></div><p style="margin:6px 0 0">SSR「<b>' + esc(pk.title) + '</b>」も1枚プレゼント！</p>'; }
+    }
+    S.save();
+    say('🎉 ' + (f.lab ? esc(f.lab) + '！<br>' : '') + 'パックの券を <b>' + f.n + '</b> 枚 もらいました！' + gift, true);
     try { Snd.play('rankup'); } catch (x) { /* 鳴らなくてよい */ }
-    setTimeout(function () { close2(); if (view === 'pack') renderPack(); toast('🎁 パックの券 +' + f.n, '今日はあと ' + S.data.packs.left + ' パック開けられます'); }, 1400);
+    setTimeout(function () { close2(); if (view === 'pack') renderPack(); toast('🎁 パックの券 +' + f.n, '今日はあと ' + S.data.packs.left + ' パック開けられます'); }, f.ssr ? 4500 : 1400);      // SSR を見る時間
   }
   // ===== 記録をそろえる（12/06 内田さん「家でパソコン、仕事場でスマホ」・合言葉は最初に1回だけ） =====
   var SYNC_NEW = '';
