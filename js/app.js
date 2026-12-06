@@ -354,11 +354,15 @@
     var h = '<button class="x" data-a="close2">✕</button><div class="bd opick"><h3 style="font-size:20px;margin-top:0">推しの歌手を決める</h3><p class="mu" style="margin:0 0 10px">決めた歌手の札が、パックの4枚目に ' + R.oshiPull + '% で出ます（どのパックを開けても）。いつでも変えられます。名前の横は「持っている札／ぜんぶの札」。</p>';
     // 12/06 夕方 内田さん「推しを Fabas にしたい」「90年代に入れといて」→ Fabas を 90年代の列に並べる
     var fab = CARDS.filter(function (c) { return c.fabas; });
-    if (fab.length) { var fa = E.act(fab[0]); m[fa] = fab; (groups['90a'] = groups['90a'] || []).push(fa); }
+    var fa = null;
+    if (fab.length) { fa = E.act(fab[0]); m[fa] = fab; (groups['90a'] = groups['90a'] || []).push(fa); }
     order.forEach(function (p) {
       var list = (groups[p.id] || []).sort(function (a, b) { return a.localeCompare(b, 'ja'); }); if (!list.length) return;
+      // 12/06 夜 内田さん「90年代に Fabas がない」→ 123組の中で ABC 順の7番目に埋もれていた。Fabas は列の先頭に、金色のボタンで出す
+      if (fa && list.indexOf(fa) > 0) { list.splice(list.indexOf(fa), 1); list.unshift(fa); }
       h += '<h4>' + esc(p.name) + '</h4><div class="ol">' + list.map(function (a) {
-        return '<button data-a="oshiSet" data-v="' + esc(a) + '"' + (S.data.oshiAct === a ? ' class="on"' : '') + '>' + esc(a) + '<small>' + m[a].filter(function (c) { return S.has(c.id); }).length + '／' + m[a].length + '</small></button>';
+        var cls = (S.data.oshiAct === a ? 'on' : '') + (a === fa ? ' fab' : '');
+        return '<button data-a="oshiSet" data-v="' + esc(a) + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + (a === fa ? '✨ ' : '') + esc(a) + '<small>' + m[a].filter(function (c) { return S.has(c.id); }).length + '／' + m[a].length + '</small></button>';
       }).join('') + '</div>';
     });
     h += '<div class="row" style="margin-top:14px"><button class="btn" data-a="oshiSet" data-v="">決めない</button><button class="btn" data-a="close2">✕ とじる</button></div></div>';

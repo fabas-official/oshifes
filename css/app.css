@@ -2117,3 +2117,7 @@ body.still .tw,body.still .glint path{animation:none}
 /* ベストアルバム12曲: パソコン 6枚×2段・スマホ 4枚×3段 */
 .bd.rkwho h4+.rkcs{display:grid;grid-template-columns:repeat(6,auto);justify-content:center}
 @media (max-width:520px){.bd.rkwho h4+.rkcs{grid-template-columns:repeat(4,auto)}}
+/* 推しの歌手: Fabas は列の先頭に金色で（12/06 夜） */
+.opick .ol button.fab{background:linear-gradient(180deg,#fff1a8,#ffc928);color:#2a1c00;border-color:#fff6cc;font-weight:900;box-shadow:0 0 10px rgba(255,210,58,.6)}
+.opick .ol button.fab small{color:#5a4210}
+.opick .ol button.fab.on{outline:3px solid #fff;outline-offset:2px}
