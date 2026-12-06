@@ -1808,14 +1808,14 @@
   function shareDeck() { if (!netOn()) return; rankPush(); if (!deckOk()) return; try { Online.share(deckPayload(bestDeck())); } catch (e) { /* 置けなくても遊べる */ } }
   // みんなのランキング（12/06 夕方）: 自分の数字を置く・上位50人を見る
   function rankPush() { try { Online.rankPut({ n: (S.data.name || 'ななしのファン').slice(0, 12), c: crownLv(), k: curRank(), f: S.data.fans || 0, w: S.data.rec.win || 0, z: S.count(), b: bestAlbum().map(function (c) { return c.id + ':' + Math.max(0, S.stack(c.id)); }).join(',') }); } catch (e) { /* 置けなくても遊べる */ } }
-  // ベストアルバム（12/06 夕方 内田さん「その人のベストアルバムみたいなやつ。10種類ぐらい」）: 持っている札から、レア度の高い順・重ねた数の多い順に10枚
+  // ベストアルバム（12/06 夕方 内田さん「その人のベストアルバムみたいなやつ。10種類ぐらい」→ 同じ日に「CD はだいたい12曲。ベスト12に」）: 持っている札から、レア度の高い順・重ねた数の多い順に12枚
   var RARO = ['N', 'R', 'SR', 'SSR', 'SSSR'];
   function bestAlbum() {
     return Object.keys(S.data.owned || {}).map(defOf).filter(function (d) { return d; })
-      .sort(function (a, b) { return (RARO.indexOf(b.rar) - RARO.indexOf(a.rar)) || (S.stack(b.id) - S.stack(a.id)) || (a.id < b.id ? -1 : 1); }).slice(0, 10);
+      .sort(function (a, b) { return (RARO.indexOf(b.rar) - RARO.indexOf(a.rar)) || (S.stack(b.id) - S.stack(a.id)) || (a.id < b.id ? -1 : 1); }).slice(0, 12);
   }
   function albumFrom(str) {      // 置き場の「id:重ね,…」→ 札の並び（知らない札・おかしな数は飛ばす）
-    return String(str || '').split(',').slice(0, 10).map(function (x) { var p = x.split(':'), d = defOf(p[0]), s = +p[1]; return d ? { def: d, stack: s >= 0 && s <= 3 ? s | 0 : 0 } : null; }).filter(function (c) { return c; });
+    return String(str || '').split(',').slice(0, 12).map(function (x) { var p = x.split(':'), d = defOf(p[0]), s = +p[1]; return d ? { def: d, stack: s >= 0 && s <= 3 ? s | 0 : 0 } : null; }).filter(function (c) { return c; });
   }
   var RKT = { f: ['ファン', '人'], w: ['勝ち', '勝'], z: ['集めた札', '種類'] }, RKL = { f: 'f', list: [] };
   function rankOpen(f) {
@@ -1826,7 +1826,7 @@
       if (ov2.hidden || !ov2.querySelector('.rkp')) return;
       RKL = { f: f, list: list }; rankNote(f, list);
       var mine = list.filter(function (r) { return r.me; })[0], h = head;
-      h += '<p class="rkme">' + (mine ? 'あなたは <b>' + (list.indexOf(mine) + 1) + ' 位</b>' : 'あなたは 50位より下です。遊ぶほど上がります') + '</p><p class="mu" style="margin:0 0 8px">1〜10位の人は、押すと その人のベストアルバム（いちばん良い札10枚）と留守番デッキが見られます。</p><ol class="rkl">';
+      h += '<p class="rkme">' + (mine ? 'あなたは <b>' + (list.indexOf(mine) + 1) + ' 位</b>' : 'あなたは 50位より下です。遊ぶほど上がります') + '</p><p class="mu" style="margin:0 0 8px">1〜10位の人は、押すと その人のベストアルバム（いちばん良い札12曲）と留守番デッキが見られます。</p><ol class="rkl">';
       // 12/06 夕方 内田さん「ちっちゃい。もっと大きく」「1位から10位までは、押すとその人の情報が見られる」
       h += list.map(function (r, i) { return '<li class="' + (r.me ? 'me' : '') + (i < 3 ? ' t' + (i + 1) : '') + (i < 10 ? ' can" data-a="rankWho" data-v="' + i : '') + '"><span class="rn">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1)) + '</span>' + crownSvg(r.c, 40) + '<b class="nm">' + esc(r.n) + '</b><span class="rv">' + r[f] + '<small>' + RKT[f][1] + '</small></span>' + (i < 10 ? '<i class="go">›</i>' : '') + '</li>'; }).join('') + '</ol>';
       if (!list.length) h += '<p class="mu">まだだれもいません。</p>';
@@ -1842,7 +1842,7 @@
       '<div class="pc">' + crownSvg(r.c, 110) + '</div><h3>' + (+i < 3 ? ['🥇', '🥈', '🥉'][+i] + ' ' : (+i + 1) + '位　') + esc(r.n) + (r.me ? '（あなた）' : '') + '</h3>' +
       '<p class="mu" style="margin:0 0 10px">' + (r.c ? CROWN[r.c - 1][1] + '　' : '') + '会場ランク ' + (r.k + 1) + '／' + R.rank.length + '　' + esc(rk ? rk.place : '') + '</p>' +
       '<div class="rkst">' + Object.keys(RKT).map(function (k) { return '<span' + (k === RKL.f ? ' class="on"' : '') + '><small>' + RKT[k][0] + '</small><b>' + r[k] + '</b><i>' + RKT[k][1] + '</i></span>'; }).join('') + '</div>' +
-      '<h4>💿 ベストアルバム</h4>' + (al.length ? cards(al, 0.62) : '<p class="mu">まだ届いていません（この人が次にゲームを開くと出ます）。</p>') +
+      '<h4>💿 ベストアルバム（12曲）</h4>' + (al.length ? cards(al, 0.62) : '<p class="mu">まだ届いていません（この人が次にゲームを開くと出ます）。</p>') +
       '<h4>🏠 留守番デッキ</h4><div id="rkDeck"><p class="mu">読みこんでいます…</p></div></div>';
     ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
     Online.deckOf(r.u).then(function (g) {

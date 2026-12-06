@@ -2114,3 +2114,6 @@ body.still .tw,body.still .glint path{animation:none}
 .mebar .rkbg{font-size:12.5px;padding:0 8px;margin-left:6px}
 /* せまい画面: 名前と順位の札が1行目、会場ランクは2行目（札が入ると横がきつく、会場の名前が途中で折れていた） */
 .mebar small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mebar b{margin-right:0}
+/* ベストアルバム12曲: パソコン 6枚×2段・スマホ 4枚×3段 */
+.bd.rkwho h4+.rkcs{display:grid;grid-template-columns:repeat(6,auto);justify-content:center}
+@media (max-width:520px){.bd.rkwho h4+.rkcs{grid-template-columns:repeat(4,auto)}}
