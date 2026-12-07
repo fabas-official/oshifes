@@ -1845,7 +1845,7 @@
   function bestAlbum() { return albumSet() ? albumMine().map(defOf) : albumAuto().slice(0, 12); }
   // ===== ベストアルバムの12曲を選ぶ画面（自分のページから開く）=====
   var AP = { sel: [], q: '', r: '', n: 120, auto: false, side: 'front' };
-  function albumOpen() { AP = { sel: bestAlbum().map(function (d) { return d.id; }), q: '', r: '', n: 120, auto: !albumSet(), side: 'front' }; albumDraw(true); }      // 最初の自動の12曲も、上に並べた所から始める（外すのも入れ替えるのも楽）
+  function albumOpen() { AP = { sel: bestAlbum().map(function (d) { return d.id; }), q: '', r: '', n: 120, auto: !albumSet(), side: 'back' }; albumDraw(true); }      // 最初の自動の12曲も、上に並べた所から始める（外すのも入れ替えるのも楽）
   function albumList() {      // 持っている札を、絞り込み（レア度・曲名や歌手名）に合わせて並べる
     var q = AP.q.trim().toLowerCase();
     return albumAuto().filter(function (d) { return (!AP.r || d.rar === AP.r) && (!q || (d.title + ' ' + E.act(d)).toLowerCase().indexOf(q) >= 0); });
@@ -1884,11 +1884,11 @@
     AP.auto = false; albumDraw();
   }
   // 自分のページ・ランキングの人のページの札も、ボタン1つで裏（曲名と歌手名）にできる。どの画面でも同じ向きを覚えておく
-  var ALS = 'front';
+  var ALS = 'back';      // 12/07 内田さん「裏（曲名・歌手名・年）の方が見やすい。はじめからこっちで」
   function alTile(def, stack, act, z) {
     return '<div class="see"' + (z ? ' style="zoom:' + z + '"' : '') + ' data-a="' + act + '" data-v="' + def.id + '"><div class="alf">' + C.mini({ def: def, stack: stack }, { noTrait: true }) + '</div>' + nameFace(def) + '</div>';
   }
-  function alSideBtn() { return '<button class="btn sm alsd" data-a="alSide">' + (ALS === 'back' ? '🃏 表にもどす' : '💿 裏返す（曲名と歌手名を見る）') + '</button>'; }
+  function alSideBtn() { return '<button class="btn sm alsd" data-a="alSide">' + (ALS === 'back' ? '🃏 表（ゲームの面）を見る' : '💿 曲名と歌手名で見る') + '</button>'; }
   function alSide() {
     ALS = ALS === 'back' ? 'front' : 'back';
     ov2.querySelectorAll('.alw').forEach(function (e) { e.classList.toggle('bk', ALS === 'back'); });
