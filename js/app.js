@@ -1372,7 +1372,7 @@
         '<div class="orow">' + (S.data.reward.left > 0
           ? '<span class="rw"><span><i>🎁 勝つと</i> <b class="rr">' + (o.boss || o.power > P ? 'SR 以上' : 'R 以上') + '</b> が1枚' + (o.boss ? '<em>SSR・SSSR が出やすい</em>' : '') + '</span><b class="fw">ファン +' + R.fanGain(curRank(), o.tier, 'win', false) + ' 人</b></span>'
           // 今日のごほうびをもらい終わった後は「練習」と書く（カードは出ない・ファンはふえる）。12/05 夕方 内田さん「3回の後はごほうびが無いので、ボタンを練習にした方がいい」
-          : '<span class="rw prac"><span><i>🎯 練習</i> カードは出ません<em>（今日の分はもらい終わり）</em></span><b class="fw">ファン +' + R.fanGain(curRank(), o.tier, 'win', false) + ' 人</b></span>') +
+          : '<span class="rw prac"><span><i>🎯 練習</i> カードは出ません<em>（今日の分はもらい終わり）</em></span><b class="fw">ファン +' + R.fanGain(curRank(), o.tier, 'win', false, true) + ' 人</b></span>') +
         // 12/05 夜 内田さん「相手の総合力の数字の上に、相手の王冠を。見た感じで、どのくらい集めている相手か分かる」
         //   相手はコンピューターで札の数を持たないので、自分の王冠の段を基準に、強さの札で決める（強敵 +2・少し上 +1・同じ強さ 0・少し下 −1。0〜7 の中におさめる）
         '<div class="pwv ' + (o.power > P ? 'up' : (o.power < P ? 'dn' : '')) + '">' + crownSvg(oppCrown(o), 54) + '<b>' + o.power + '</b><small>総合力</small></div><button class="btn pri go' + (S.data.reward.left > 0 ? '' : ' prac') + '" data-a="fight" data-v="' + i + '">' + (S.data.reward.left > 0 ? '対戦を<br>申し込む' : '練習で<br>対戦する') + '</button></div>' + oppPeek(o, i) + (o.ghost ? '<p class="ghr">この人の留守番デッキの成績　' + o.gw + '勝 ' + o.gl + '敗</p>' : '') + (o.official ? '<p class="ghr">Fabas 公式の留守番デッキ（' + o.official + '）</p>' : '') + '</div>';
@@ -1730,7 +1730,7 @@
     // 勝ったわけ（いちばん効いたもの1つ）と、次のめあて（あと少しでそろう歌手）
     var wk = Object.keys(sum).sort(function (x, y) { return sum[y] - sum[x]; })[0], gl = goalLine();
     h = h.replace('%%WHY%%', (w === 0 && wk ? '<p class="near win">勝ったわけ：「<b>' + esc(wk) + '</b>」が効きました（合わせて +' + sum[wk] + '）。</p>' : '') + (gl ? '<p class="near goal">' + gl + '</p>' : ''));
-    var tier = B.opp.tier || 'same', gain = R.fanGain(curRank(), tier, w === 0 ? 'win' : (w === 1 ? 'lose' : 'draw'), st.wins[0] === 3);
+    var tier = B.opp.tier || 'same', gain = R.fanGain(curRank(), tier, w === 0 ? 'win' : (w === 1 ? 'lose' : 'draw'), st.wins[0] === 3, d.reward.left <= 0);      // 勝ちのごほうびをもらい終わった後は練習（ファン半分）
     var up = addFans(gain);                          // 会場ランクアップの知らせ（あれば）。カードの大きさを決めるので、ごほうびより先に数える
     var rz2 = window.innerWidth >= 900 ? Math.max(0.52, Math.min(0.95, (window.innerHeight - 340) / 372)) : Math.max(0.52, Math.min(0.95, (window.innerHeight - 430 - (up ? 150 : 0)) / 372));      // 横長の画面は、カードを左・会場とファンを右に並べるので、カードを大きくできる      // ごほうびのカードの大きさ: 1画面に、カード・ファンの帯・下のボタンがおさまる中で、いちばん大きく
     // ごほうび（1日3回まで）

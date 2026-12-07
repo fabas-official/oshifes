@@ -92,7 +92,7 @@
     // 12/05 4段 → 30段（内田さん「実在の会場で・細かく・はじめは上がりやすく・今は無い昔の会場も・上がると有利になる特典も」）
     // 1行 = [会場の種類（効き目）, 会場の名前, ここに上がるファンの数, ひとこと, この段で良くなること]
     //   良くなること: cap=デッキの重さの上限／packs=毎日のパックの数／reward=勝ちのごほうびの1日の回数／oshi=推しの歌手の出やすさ(%)／gift=記念のカードの出方／gone=いまは無い会場
-    //   はじめは1〜2試合で上がる（勝ち1回でファン+50ほど）。上の方は何日もかかる。重さの上限が上がる所（300・1000・2500人）は前と同じ。
+    //   12/07 上がり方を見直し: 会場ごとに「同じくらいの相手に何回勝てば上がるか」は下の rankWins（1〜40回）で決める。ファンの数の段は前と同じ（下がる人はいない）
     rank: (function () {
       var G1 = { N: 0, R: 0, SR: 85, SSR: 13, SSSR: 2 }, G2 = { N: 0, R: 0, SR: 0, SSR: 88, SSSR: 12 }, G3 = { N: 0, R: 0, SR: 0, SSR: 0, SSSR: 100 };
       var rows = [
@@ -153,13 +153,20 @@
   root.RULES.nextGift = function (n) { for (var k = n + 1; k < n + 40; k++) { var g = root.RULES.dayGift(k); if (g) return { day: k, kind: g }; } return null; };
   // 会場が大きいほど、1試合でふえるファンも多い（12/05 夜 内田さん「サクサク上がらないと続かない」）。
   // 倍率 = 次の会場までの人数 ÷（同じくらいの相手に勝った時の50人 × その段で勝ってほしい回数）。勝ってほしい回数 = はじめ2回 → 3 → 4 → 5 → いちばん上の方で6回。1より小さくはしない
+  // 会場ごとの「同じくらいの相手に何回勝てば次へ上がるか」（12/07 内田さん「はじめの方、どんどん上がりすぎ。30段が早く埋まる。ただ長すぎると面白くない」）
+  //   前は 2〜6回で、毎日5試合の人が約1か月、毎日20試合の人は9日で日産スタジアムに着いていた（札が全部そろうのは1〜2年）。
+  //   いまは 毎日5試合の人で 武道館が約1か月・東京ドームが約3か月半・日産スタジアムが約4か月半（毎日20試合の人は日産まで約7週間）。
+  //   いちばん初めの1つだけは1勝で上がる（はじめの日に「上がった！」を見せる）
+  root.RULES.rankWins = [1, 2, 2, 3, 3, 3, 5, 5, 5, 7, 7, 7, 10, 10, 10, 14, 14, 14, 18, 18, 18, 24, 24, 24, 30, 30, 30, 40, 40];
   root.RULES.fanMul = function (i) {
-    var rk = root.RULES.rank; if (i > rk.length - 2) i = rk.length - 2;
-    var gap = rk[i + 1].fans - rk[i].fans, T = i < 6 ? 2 : (i < 12 ? 3 : (i < 18 ? 4 : (i < 24 ? 5 : 6)));
-    return Math.max(1, Math.round(gap / (50 * T) * 10) / 10);
+    var rk = root.RULES.rank, W = root.RULES.rankWins; if (i > rk.length - 2) i = rk.length - 2;
+    var gap = rk[i + 1].fans - rk[i].fans, T = W[Math.min(i, W.length - 1)];
+    return Math.max(0.1, Math.round(gap / (50 * T) * 10) / 10);      // 1倍より小さくもなる（前は1倍が下限で、はじめの方は1勝で上がっていた）
   };
-  root.RULES.fanGain = function (i, tier, res, sweep) {      // res: 'win' | 'lose' | 'draw'。負け・引き分けは、倍率の半分だけ効かせる（負けて上がりすぎないように）
+  root.RULES.fanGain = function (i, tier, res, sweep, prac) {      // prac: その日の勝ちのごほうび（3回）をもらい終わった後の「練習」＝ファンは半分（たくさん遊ぶ人だけが飛び抜けて上がらないように）
+         // res: 'win' | 'lose' | 'draw'。負け・引き分けは、倍率の半分だけ効かせる（負けて上がりすぎないように）
     var R0 = root.RULES, m = R0.fanMul(i), v = res === 'win' ? R0.fansWin[tier || 'same'] * m * (sweep ? R0.fansSweep : 1) : (res === 'lose' ? R0.fansLose : R0.fansDraw) * (1 + (m - 1) / 2);
+    if (prac) v = v / 2;
     return Math.max(5, Math.round(v / 5) * 5);
   };
   root.RULES.rankOf = function (f) { var i = 0; root.RULES.rank.forEach(function (x, k) { if (f >= x.fans) i = k; }); return i; };
