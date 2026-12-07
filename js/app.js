@@ -2026,7 +2026,10 @@
   function officialGhosts() {
     var me = bestDeck(), P = E.deckPower(me), maxStack = 0, v = RK(curRank());
     me.cards.forEach(function (c) { if (c.stack > maxStack) maxStack = c.stack; });
-    return OFFI.map(function (f) {
+    // 12/07 内田さん「Q と Kiku がいつも同じ人。ランダムにしないと」→ 並びを作り直すたびに、だれも出ない 4割・Q 3割・Kiku 3割（2人そろっては出さない）。
+    //   出ない時の空き枠は、名前も強さも毎回かわるコンピューターのまま
+    var rr = Math.random(), use = rr < 0.4 ? [] : [OFFI[rr < 0.7 ? 0 : 1]];
+    return use.map(function (f) {
       var pool = CARDS.filter(function (c) { return f.re.test(String(c.title || '')); });
       if (pool.length < 20) pool = CARDS;      // 歌が少ない時は、ぜんぶの札から
       var tg = P + f.d + Math.floor(Math.random() * 3) - 1, d = null, p = 0, bd = null, bp = 0;
