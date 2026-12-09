@@ -9,6 +9,7 @@
   var MAXW = 720;                       // 広い画面（パソコン・縦置きの画面）では、この幅まで広げて真ん中に寄せる
   function W() { return Math.min(window.innerWidth, MAXW); }
   function esc(s) { return C.esc(s); }
+  var T = window.T || function (s) { return s; };      // 英語モード（js/i18n.js）。画面の外に出る文字（シェアの文・画像・確認）だけここで通す
   function defOf(id) { return S.def(id); }
   function ownOf(id) { var o = S.data.owned[id]; return o ? { stack: S.stack(id), first: o.first } : {}; }
 
@@ -323,8 +324,8 @@
     // 12/05 夜 内田さん「いちばん下に注意書きを。非公認のファンの物・みんなに音楽を聴いてほしい・Apple Music で聴いて買ってほしい・完全無料、を強く大きく」
     // 12/06 昼 内田さん「毎日やる人には邪魔になる。枠の右上に ON／OFF を。はじめは ON。自分で OFF にできるように」→ OFF の時は、枠を細い1行だけにする
     var abOn = S.data.aboutOff !== true;
-    if (!abOn) h += '<div class="about2 off"><span class="abm"><b>完全無料</b>・非公式のファンメイド</span><button class="exsw" data-a="aboutTog" aria-pressed="false">説明 <b>OFF</b></button></div>';
-    else h += '<div class="about2"><button class="exsw on abt" data-a="aboutTog" aria-pressed="true">説明 <b>ON</b></button><p class="ab1"><b>完全無料</b><span>お金は一切かかりません（課金なし・広告なし）</span></p>' +
+    if (!abOn) h += '<div class="about2 off"><span class="abm"><b>完全無料</b>・非公式のファンメイド</span><button class="exsw" data-a="aboutTog" aria-pressed="false">説明 <b>OFF</b></button>' + (window.I18N ? I18N.btn() : '') + '</div>';
+    else h += '<div class="about2"><button class="exsw on abt" data-a="aboutTog" aria-pressed="true">説明 <b>ON</b></button>' + (window.I18N ? I18N.btn() : '') + '<p class="ab1"><b>完全無料</b><span>お金は一切かかりません（課金なし・広告なし）</span></p>' +
       // 同じ夜の2回目: 「音楽紹介の場所・Apple Music で買ってもらう・子どもからお年寄りまで無料でガチャとゲーム・音楽とゲームでみんなをつなぐ。長すぎず短すぎず、心に残るように」
       '<p class="ab0">音楽で、みんなをつなぐ。<br>ゲームで、みんなをつなぐ。</p>' +
       '<p class="ab2">子どもからお年寄りまで、だれでも無料でカードを引いて、いっしょに遊べる。<br>そんな場所を作りたくて、このゲームを作りました。<br>おじいちゃんの青春の一曲と、孫の「今の推し」が、同じステージに並びます。<br>「この曲、知ってる？」のひとことから、会話が始まりますように。</p>' +
@@ -930,13 +931,13 @@
     var x = cv.getContext('2d'), F = '"Mochiy Pop One","M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif';
     var g = x.createLinearGradient(0, 0, W0, H0); g.addColorStop(0, '#2a1846'); g.addColorStop(1, '#101a33'); x.fillStyle = g; x.fillRect(0, 0, W0, H0);
     for (var i = 0; i < 70; i++) { x.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.25).toFixed(2) + ')'; x.beginPath(); x.arc(Math.random() * W0, Math.random() * H0, Math.random() * 2.2, 0, 7); x.fill(); }
-    x.textAlign = 'left'; x.fillStyle = '#ffd95a'; x.font = '44px ' + F; x.fillText('推しフェス', 48, 78);
-    x.fillStyle = '#fff'; x.font = '24px ' + F; x.fillText('おはこカードバトル', 290, 76);
-    var big = r.w === 0 ? '勝利！' : (r.w === 1 ? '負け…' : '引き分け');
+    x.textAlign = 'left'; x.fillStyle = '#ffd95a'; x.font = '44px ' + F; x.fillText(T('推しフェス'), 48, 78);
+    x.fillStyle = '#fff'; x.font = '24px ' + F; x.fillText(T('おはこカードバトル'), 290, 76);
+    var big = T(r.w === 0 ? '勝利！' : (r.w === 1 ? '負け…' : '引き分け'));
     x.textAlign = 'center'; x.font = '120px ' + F; x.fillStyle = r.w === 0 ? '#ffd95a' : (r.w === 1 ? '#9fb4ff' : '#e9e4f6');
     x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 16; x.fillText(big, W0 / 2, 220); x.shadowBlur = 0;
-    x.font = '34px ' + F; x.fillStyle = '#fff'; x.fillText('あなた ' + r.a + ' － ' + r.b + ' 相手', W0 / 2, 278);
-    x.font = '26px ' + F; x.fillStyle = '#e9e4f6'; x.fillText(String(r.name).slice(0, 12) + '  vs  ' + String(r.opp).slice(0, 14) + '（' + r.kind + '）', W0 / 2, 322);
+    x.font = '34px ' + F; x.fillStyle = '#fff'; x.fillText(T('あなた ' + r.a + ' － ' + r.b + ' 相手'), W0 / 2, 278);
+    x.font = '26px ' + F; x.fillStyle = '#e9e4f6'; x.fillText(T(String(r.name).slice(0, 12) + '  vs  ' + String(r.opp).slice(0, 14) + '（' + r.kind + '）'), W0 / 2, 322);
     var cw = 196, ch = 230, gap = 18, x0 = (W0 - (cw * 5 + gap * 4)) / 2, y0 = 352;
     r.cards.forEach(function (d, k) {
       var cx = x0 + k * (cw + gap), c = RCOL[d.rar] || RCOL.N, gg = x.createLinearGradient(cx, y0, cx + cw, y0 + ch); gg.addColorStop(0, c[0]); gg.addColorStop(1, c[1]);
@@ -951,11 +952,11 @@
       x.fillStyle = '#ffd95a'; x.font = '16px ' + F; var a = String(d.artist || ''); while (a && x.measureText(a).width > cw - 34) a = a.slice(0, -1);
       x.fillText(a, cx + 17, y0 + ch - 18);
     });
-    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '24px ' + F; x.fillText('総合力 ' + r.power + '　｜　' + r.venue + '　｜　#推しフェス', W0 / 2, 622);
-    x.fillStyle = '#9fd0ff'; x.font = '22px ' + F; x.fillText('無料で遊べる → fabas-official.github.io/oshifes', W0 / 2, 656);
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '24px ' + F; x.fillText(T('総合力 ' + r.power + '　｜　' + r.venue + '　｜　#推しフェス'), W0 / 2, 622);
+    x.fillStyle = '#9fd0ff'; x.font = '22px ' + F; x.fillText(T('無料で遊べる → fabas-official.github.io/oshifes'), W0 / 2, 656);
     return cv;
   }
-  function resText() { var r = RES; return '推しフェス おはこカードバトルで ' + String(r.opp).slice(0, 14) + '（' + r.kind + '）に' + (r.w === 0 ? '勝ちました！' : (r.w === 1 ? '負けました…次は勝つ！' : '引き分けでした')) + '（' + r.a + '－' + r.b + '）\n好きな曲がカードになる、無料のカードゲームです。 #推しフェス'; }
+  function resText() { var r = RES; return T('推しフェス おはこカードバトルで ' + String(r.opp).slice(0, 14) + '（' + r.kind + '）に' + (r.w === 0 ? '勝ちました！' : (r.w === 1 ? '負けました…次は勝つ！' : '引き分けでした')) + '（' + r.a + '－' + r.b + '）\n好きな曲がカードになる、無料のカードゲームです。 #推しフェス'); }
   function shareRes() {
     if (!RES) return;
     var cv = resCanvas(), url = 'https://fabas-official.github.io/oshifes/';
@@ -1180,7 +1181,7 @@
     seen.forEach(function (c) { kc[c.def.kind] = (kc[c.def.kind] || 0) + 1; });
     var h = '<button class="x" data-a="close2">✕</button><div class="bd oinf"><h3>相手のデッキ　' + esc(o.name) + '</h3>' +
       '<p class="op">総合力 <b>' + o.power + '</b>　（あなた <b>' + P + '</b>）　' + esc(o.label) + '</p>' +
-      (o.why ? '<p class="why2">⚠ ' + C.marks('ぜんぶ [' + o.why.ck + '] の札。あなたのデッキに多い [' + o.why.mk + '] に強い') + '<br><b>' + C.marks('[' + beaterOf(o.why.ck) + '] を多くしたデッキなら、逆にこちらが有利') + '</b></p>' : '') +
+      (o.why ? '<p class="why2">⚠ ' + C.marks(T('ぜんぶ [' + o.why.ck + '] の札。あなたのデッキに多い [' + o.why.mk + '] に強い')) + '<br><b>' + C.marks(T('[' + beaterOf(o.why.ck) + '] を多くしたデッキなら、逆にこちらが有利')) + '</b></p>' : '') +
       '<div class="oc">' + seen.map(function (c) { return '<div data-a="card" data-v="' + c.def.id + '">' + C.front(c.def, { stack: c.stack }, { pile: false }).replace('class="card ', 'style="zoom:' + z.toFixed(3) + '" class="card ') + '</div>'; }).join('') + '</div>' +
       '<p class="mu" style="margin:6px 0 8px">5枚のうち、この3枚が見えています（あとの2枚は、戦うまで分かりません）。札を押すと大きく見られます。</p>' +
       seen.map(function (c) { var t = C.traitText(c.def, c.stack); return '<p class="ol"><b>' + esc(c.def.title) + '</b>（' + esc(c.def.artist) + '）<br>' + c.def.rar + '　重さ ' + E.weightOf(c.def) + '　人気 <b>' + E.popOf(c.def, c.stack) + '</b>　' + C.kindIcon(c.def.kind, 18) + (t && t.name ? '<br>特性「' + esc(t.name) + '」' + (t.text ? '：' + t.text : '') : '') + '</p>'; }).join('') +
@@ -1205,7 +1206,7 @@
   function oppPeek(o, i) {
     var cs = oppSorted(o), bs = E.deckBonds(o.deck).map(function (b) { return b.name; });
     var h = '<button class="od odb" data-a="oppInfo" data-v="' + i + '">';
-    if (o.why) h += '<p class="why2">⚠ ' + C.marks('ぜんぶ [' + o.why.ck + '] の札。あなたのデッキに多い [' + o.why.mk + '] に強い') + '（同じステージでぶつかると、相手に +' + R.clash + '）<br><b>' + C.marks('[' + beaterOf(o.why.ck) + '] を多くしたデッキなら、逆にこちらが有利') + '</b></p>';
+    if (o.why) h += '<p class="why2">⚠ ' + C.marks(T('ぜんぶ [' + o.why.ck + '] の札。あなたのデッキに多い [' + o.why.mk + '] に強い')) + T('（同じステージでぶつかると、相手に +' + R.clash + '）') + '<br><b>' + C.marks(T('[' + beaterOf(o.why.ck) + '] を多くしたデッキなら、逆にこちらが有利')) + '</b></p>';
     h += '<div class="ohr">' + cs.map(function (c, k) { return k % 2 === 0 ? '<div style="zoom:.36">' + C.mini({ def: c.def, stack: c.stack }, { noTrait: true }) + '</div>' : '<div class="hidc"><div style="zoom:.36;visibility:hidden">' + C.mini({ def: cs[0].def, stack: 0 }, { noTrait: true }) + '</div><i>？</i></div>'; }).join('') +
       // 12/06 昼 内田さん「会場の名前と効き目が途中で2段に分かれている。会場は上の段、効き目はその下の段に。白い字で（下が黒いので映える）。会場の絵の印はいらない」「相手のデッキ…と絆…の行は黄色に（今の色は見づらい）」
       '<small><span class="ohd">相手のデッキ（5枚のうち3枚が見えます）</span><span class="obd">絆：' + (bs.length ? esc(bs.join('・')) : 'なし') + '</span><span class="vn"><b>会場：' + esc(o.place || Venue.names[o.venue || 'fes']) + '</b><span class="vx">' + C.marks(R.venue[o.venue || 'fes'].text) + '</span></span></small><span class="more">🔍 押すと、くわしく見られます</span></div>';
@@ -1227,7 +1228,7 @@
     if (r.reward > p.reward) o.push('勝ちのごほうび 1日 ' + p.reward + ' → ' + r.reward + '回');
     if (r.oshi > p.oshi) o.push('推しの歌手の出やすさ ' + p.oshi + ' → ' + r.oshi + '%');
     if (r.gift) o.push('記念のカード（' + ORDER.filter(function (k) { return r.gift[k] > 0; })[0] + ' 以上）');
-    return o;
+    return o.map(T);      // 英語モードでは1つずつ英語に（「・」でつなぐ前に）
   }
   function rankPanel() {
     var f = S.data.fans || 0, i = curRank(), r = R.rank[i], nx = R.rank[i + 1], v = r.venue, k, big = null;
@@ -2123,7 +2124,7 @@
   function invite() {
     if (!netOn()) return;
     Online.auth().then(function () {
-      var url = inviteUrl(Online.uid), txt = '推しフェス おはこカードバトルで対戦しよう！ このリンクを開いて、デッキを作ったら「対戦」の画面に来てね。';
+      var url = inviteUrl(Online.uid), txt = T('推しフェス おはこカードバトルで対戦しよう！ このリンクを開いて、デッキを作ったら「対戦」の画面に来てね。');
       ov2.className = 'ov';
       ov2.innerHTML = '<div class="bd pvp inv"><h3>🔗 友だちを対戦に呼ぶ</h3><p>このリンクを友だちに送ってください。友だちが開いて「対戦」の画面に来ると、あなたに申し込みが届きます。<b>あなたは、この「対戦」の画面で待っていてください。</b></p>' +
         '<input class="invu" readonly value="' + esc(url) + '" onclick="this.select()"><div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px">' +
@@ -2142,7 +2143,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, function () { var e = document.querySelector('.invu'); if (e) { e.select(); try { document.execCommand('copy'); ok(); } catch (x) { /* 長押しでコピー */ } } });
     else { var e = document.querySelector('.invu'); if (e) { e.select(); try { document.execCommand('copy'); ok(); } catch (x) { /* 長押しでコピー */ } } }
   }
-  function invShare() { var m = INV.mine; if (!m || !navigator.share) return; navigator.share({ title: '推しフェス おはこカードバトル', text: m.txt, url: m.url }).catch(function () { /* やめた時は何もしない */ }); }
+  function invShare() { var m = INV.mine; if (!m || !navigator.share) return; navigator.share({ title: T('推しフェス おはこカードバトル'), text: m.txt, url: m.url }).catch(function () { /* やめた時は何もしない */ }); }
   // 申し込まれた側: 8秒のあいだ「受ける／断る」
   function lobbyOffer(m) {
     var pp; try { pp = JSON.parse(m.d); } catch (e) { pp = null; }
@@ -2334,7 +2335,7 @@
       '<div class="pn"><h3>知らなくても遊べるもの</h3><p><b>特性</b>・<b>絆</b>（同じ歌手や同じ年の札を同じステージに出す）・<b>ステージの効き目</b>は、ゲームが自動で足し算します。数字が動いた理由は、ステージの「うちわけ」を押すと見られます。迷ったら「おまかせ」を押してください。</p></div>' +
       '<div class="pn"><h3>「おまかせ」の使い方</h3><p><b>デッキの画面</b>：「おまかせで組む」を押すと、いちばん強い組み合わせが入ります。<b>もう1回押すと次のおすすめ</b>（同じ歌手や同じ年の絆でそろえた形・ちがう札で組んだ形）に変わり、押すたびに順番に出ます。気に入った所で止めて「このデッキで対戦へ」。<b>残したい札</b>は、デッキの札を押して「推し」（主役の1枚・軽いデッキだと人気が上がる）か「固定」にすると、おまかせで入れ替わりません（合わせて4枚まで）。<br><b>対戦の画面</b>：「おまかせ」を押すと、出す札と置き場所を選んでくれます。よければ「決定」。自分で選び直すこともできます。</p></div>' +
       '<div class="pn"><h3>重さ</h3><p>札の左上の丸の数字が重さです（N は1・R は2・SR は3・SSR は4・SSSR は5）。デッキ5枚の合計を' + R.cap + 'までにします。強い札ほど重いので、強い札ばかりは入れられません。</p></div>' +
-      '<div class="pn"><h3>推しと重ね</h3><p>デッキが上限より軽い時は、「推し」に決めた1枚がその分だけ強くなります。同じ札がまた出ると自動で重なり、3回まで少しずつ強くなります。</p></div><div class="pn about"><h3>このゲームについて</h3><p>非公式のファンメイドです。無料・広告なし。記録は、この端末の中だけに残ります。<br>曲名・歌手名は、曲を紹介するために載せています。曲の試聴は Apple Music のプレーヤーで、曲とジャケットの権利は、それぞれの権利者にあります。<br>このゲームの音楽・効果音・絵・データを取り出して、ゲームの外で使うことはできません。</p>' +
+      '<div class="pn"><h3>推しと重ね</h3><p>デッキが上限より軽い時は、「推し」に決めた1枚がその分だけ強くなります。同じ札がまた出ると自動で重なり、3回まで少しずつ強くなります。</p></div><div class="pn about"><h3>このゲームについて</h3>' + (window.I18N ? I18N.btn() : '') + '<p>非公式のファンメイドです。無料・広告なし。記録は、この端末の中だけに残ります。<br>曲名・歌手名は、曲を紹介するために載せています。曲の試聴は Apple Music のプレーヤーで、曲とジャケットの権利は、それぞれの権利者にあります。<br>このゲームの音楽・効果音・絵・データを取り出して、ゲームの外で使うことはできません。</p>' +
       '<p class="mu" style="margin:8px 0 0;font-size:12.5px">効果音の一部：効果音ラボ／そのほかの音と対戦の音楽、絵は、このゲームのために作ったものです。</p></div></div></div>';
   }
 
@@ -2519,7 +2520,7 @@
     stage: function (v) { pickStage(+v); },
     omakase: omakase, go: go,
     bd: function (v) { breakdown(+v); },
-    quit: function () { if (B.st.over || confirm(B.net ? 'この試合をやめますか？（やめると、相手の勝ちになります）' : 'この試合をやめますか？')) { if (B.net && !B.st.over) { B.net.api.end({ w: 1 - B.net.side, why: 'quit' }); netStop(); } endBattle('vs'); } },
+    quit: function () { if (B.st.over || confirm(T(B.net ? 'この試合をやめますか？（やめると、相手の勝ちになります）' : 'この試合をやめますか？'))) { if (B.net && !B.st.over) { B.net.api.end({ w: 1 - B.net.side, why: 'quit' }); netStop(); } endBattle('vs'); } },
     pvp: function () { pvpStart(); },
     pvpCancel: function () { pvpStop(); close2(); },
     pvpGhost: function () { pvpStop(); close2(); var e = document.querySelector('.ghl'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
@@ -2530,6 +2531,7 @@
     tPacks: function () { S.data.packs.left += 5; S.save(); renderPack(); },
     tFans: function () { var up = addFans(250); S.save(); nav(view); toast(up ? '会場ランクが上がりました' : 'ファン+250', 'いま ' + S.data.fans + ' 人・' + R.rank[curRank()].place); },
     tStart: function (v) { if ((v === '1') !== Snd.on) Snd.toggle(); sndBtn(); var t = $('ttl0'); if (t) { t.classList.add('out'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 420); } homeBgm(); },
+    lang: function () { if (window.I18N) I18N.toggle(); },      // 言葉の切りかえ（English / 日本語）。選んだ方を覚えて読み直す
     aboutTog: function () { S.data.aboutOff = !(S.data.aboutOff === true); S.save(); renderPack(); var e = document.querySelector('.about2'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center' }); },      // いちばん下の「完全無料」の説明の ON／OFF（はじめは ON）
     ownTog: function () { S.data.ownOpen = !(S.data.ownOpen === true); S.save(); renderDeck(); var e = $('ownh'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'start' }); },
     resMore: function (v, el) { var m = ov.querySelector('.rmore'); if (!m) return; m.hidden = !m.hidden; if (el) el.textContent = m.hidden ? '▼ くわしく見る（ステージごとの点数・相手のデッキ）' : '▲ とじる'; if (!m.hidden && m.scrollIntoView) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
@@ -2543,7 +2545,7 @@
     vol: function (v) { if (!Snd.on) Snd.toggle(); Snd.setVol(+v); sndBtn(); volPanel(true); Snd.play('stageWin', null, 120); },
     volX: function () { volPanel(false); },
     tAll: function () { CARDS.forEach(function (c) { if (!S.has(c.id)) S.give(c.id); }); S.save(); nav(view); toast('全部の札を1枚ずつ入れました'); },
-    tReset: function () { if (confirm('記録を消して、最初からやり直しますか？')) { S.reset(); VS.opps = null; nav('pack'); } }
+    tReset: function () { if (confirm(T('記録を消して、最初からやり直しますか？'))) { S.reset(); VS.opps = null; nav('pack'); } }
   };
   // 押した時に鳴らす音（'' = ここでは鳴らさない＝動きの中で別の音を鳴らす）
   var SND = { nav: 'tab', hand: 'pick', stage: 'pick', go: '', open: 'tap', tear: 'tear', next: '', skip: '', flip: 'flip', sumside: 'flip', luside: 'flip', zside: 'flip', infoFlip: 'flip', deckBacks: 'flip',
@@ -2586,7 +2588,7 @@
     // 12/06 昼: 絵は outputs/hit_song_cards/title_art/build.py で作る（PixAI の自作の歌手＋本物のキエルちゃん＋本物の札）。
     // 12/05 夕方: 最初の画面は、歌手たちが大集合する絵（Gemini で作った自作の絵・ロゴも絵の中）。横長の画面は title_yoko・縦長は title_tate（内田さん「キエルちゃん1人では弱い。いろんな人をバーンと。今すぐ押したくなる画面に」）
     t.innerHTML = '<i class="tbg"></i><picture class="tfg"><source media="(orientation:portrait)" srcset="img/title_tate.jpg"><img alt="推しフェス おはこカードバトル" src="img/title_yoko.jpg"></picture>' +
-      '<div class="tbt"><button class="btn pri tgo" data-a="tStart" data-v="1">▶ はじめる<small>音楽が流れます</small></button><button class="btn sm tmu" data-a="tStart" data-v="0">音を出さずに はじめる</button></div>';
+      '<div class="tbt"><button class="btn pri tgo" data-a="tStart" data-v="1">▶ はじめる<small>音楽が流れます</small></button><button class="btn sm tmu" data-a="tStart" data-v="0">音を出さずに はじめる</button>' + (window.I18N ? I18N.btn() : '') + '</div>';
     document.body.appendChild(t);
   }
   function init() {

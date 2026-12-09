@@ -1,0 +1,857 @@
+/* 英語モード（2026-12-09）。海外の人（itch.io）がゲームをぜんぶ英語で遊べるようにする。
+   しくみ:
+   - 言葉を決める: ?lang=en / ?lang=ja が最優先 → 次に、遊んだ人が選んだもの（localStorage）→ 最後にブラウザの言葉（ja で始まらなければ英語）。
+   - 日本語の時は何もしない（画面は今までと1文字も変わらない）。
+   - 英語の時は、画面に出た文字（テキストと title などの属性）を見張って、辞書で英語に置きかえる（MutationObserver）。
+     app.js の中の日本語を1つずつ書きかえる代わりに、こうしている。理由: 文字は HTML の切れはしをつないで作られていて、
+     2,600行を書きかえると日本語の画面をこわしやすいため。辞書は「日本語そのもの」をキーにする。
+   - 置きかえの順番: ①辞書にそのままある → ②数字や名前が入る形（テンプレート）→ ③知っている言葉を部分ごとに置きかえる。
+   - 曲名・歌手名・曲の説明（data.js）は、置きかえない（日本語のまま出す）。
+   - 画面の外に出る文字（シェアの文・結果の画像・確認のダイアログ）は、app.js から T() を呼ぶ。 */
+(function (root) {
+  'use strict';
+  var KEY = 'oshifes_lang';
+  var JP = /[\u3040-\u30ff\u3400-\u9fff\uff01-\uff5e\u3000-\u303f]/;     // 置きかえが要るか（全角の記号もふくむ）
+  var JPK = /[\u3040-\u30ff\u3400-\u9fff]/;                                // かな・漢字が残っているか
+  var JPW = /[\u3040-\u30fa\u30fc-\u30ff\u3400-\u9fff]/;                    // 同じ。ただし「・」は記号として数えない
+
+  // ---------- 言葉を決める ----------
+  function pick() {
+    var m = /[?&]lang=(en|ja)\b/.exec(root.location ? root.location.search : '');
+    if (m) return m[1];
+    try { var s = root.localStorage.getItem(KEY); if (s === 'en' || s === 'ja') return s; } catch (e) { /* 読めない時はブラウザの言葉で */ }
+    var nl = (root.navigator && (root.navigator.language || '')) || '';
+    return /^ja/i.test(nl) || !nl ? 'ja' : 'en';
+  }
+  var lang = pick();
+
+  // ---------- 辞書（日本語 → 英語）。前後の空白はキーに入れない ----------
+  var EN = {
+    // ---- 題・見出し・下のボタン ----
+    '推しフェス ― おはこカードバトル': 'Oshi Fes — J-Pop Hit Song Card Battle',
+    '推しフェス おはこカードバトル': 'Oshi Fes — Hit Song Card Battle',
+    '推しフェス': 'OSHI FES', 'おはこカードバトル': 'CARD BATTLE',
+    'パック': 'Packs', '図鑑': 'Collection', 'デッキ': 'Deck', '対戦': 'Battle', '遊び方': 'Help',
+    '印の相性（押すと大きい図）': 'Type matchups (tap for the big chart)', '自分のページ': 'My page', '音を出す・消す': 'Sound on/off',
+    '🔊 音': '🔊 Sound', '🔇 音': '🔇 Sound', '音の大きさ': 'Volume', '－ 小さく': '− Quieter', '＋ 大きく': '+ Louder',
+    '🔇 音を消す': '🔇 Mute', '🔊 音を出す': '🔊 Sound on',
+    '数字を押すと、その大きさで鳴ります。選んだ大きさは、次に開いた時もそのままです。': 'Tap a number to set the volume. It is remembered for next time.',
+    '6 がふつう': '6 is normal',
+    'です（曲の試し聞き＝Apple Music の音と、同じくらいの大きさ）。試し聞きの音そのものは、ここでは変わりません。': ' (about as loud as the Apple Music previews). This does not change the preview volume itself.',
+    '▶ はじめる': '▶ Start', '音楽が流れます': 'with music', '音を出さずに はじめる': 'Start without sound',
+    '矢印の先の': '→ =', '印に強い': 'beats',      // 上の小さい図の下（2行・せまい）
+    '📖 図鑑': '📖 Cards', '🏟 あなたの今の会場': '🏟 Your current venue',
+    // ---- パックの絵 ----
+    '第1弾': 'VOL.1', '第': 'VOL', '1弾': '1', 'カード 5枚入り': '5 CARDS', '枚入り': 'CARDS',
+    '年代': 'ERA', '洋楽': 'Western', '〜90年代': '–90s', '2000年〜': '2000–', 'ぜんぶ': 'All', 'の名曲': 'CLASSICS', '年代〜': 'ERA+', 'ヒット': 'HITS',
+    '昭和': 'Showa', 'ミックス': 'Mix', 'ミックス（ぜんぶの年代）': 'Mix (all eras)',
+    '昭和の名曲': 'Showa Classics', '〜70年代': '–70s', '洋楽ヒット 〜90年代': 'Western Hits –90s', '洋楽〜90s': 'Western –90s',
+    '洋楽ヒット 2000年〜': 'Western Hits 2000–', '洋楽2000〜': 'Western 2000–',
+    'キエルちゃんが主役': 'Kieru-chan as star', '数字が主役': 'Number as star', '年代の柄とまるい窓': 'Era pattern + round window', 'ロゴが主役・ななめ分け': 'Logo as star, diagonal',
+    // ---- パックを開ける ----
+    'SR 以上': 'SR or better', 'SSR 以上': 'SSR or better', 'R 以上': 'R or better',
+    '10パックごとのプレゼント': 'Every-10-packs gift', '初めて開けるパックのプレゼント': 'First-time pack gift', 'はじめてのパックのプレゼント': 'First pack gift',
+    '今日のパックは終わりです': 'No packs left today', '明日また2パック引けます': 'You get 2 more packs tomorrow',
+    '限定盤になった': 'became a Limited Edition', 'NEW! はじめての札': 'NEW! First copy', 'もう最大まで重ねています': 'Already stacked to max',
+    '特性が強くなった': 'Skill powered up', '💗 推しの歌手': '💗 Oshi artist', '画面を押すと次へ': 'Tap to continue', 'まとめて見る': 'Show all',
+    '最大': 'MAX', '最大まで重なった！': 'Stacked to max!', '重なった！ 重ね': 'Stacked! Stack',
+    'ぜんぶ表にする': 'Show all fronts', 'ぜんぶ裏にする': 'Show all backs', 'おまかせでデッキを組んで対戦へ': 'Auto-build a deck and battle',
+    'ほかのパックを選ぶ': 'Choose another pack', '最初の画面へ戻る': 'Back to start', '図鑑を見る': 'View collection',
+    '🃏 デッキを組む': '🃏 Build deck', '⚔ 対戦へ': '⚔ Battle',
+    '🎁 はじめてのパックには SSR 以上が1枚入っています': '🎁 Your first pack has an SSR or better',
+    '📅 遊んだ日': '📅 Day', '日目': '', '🎴 パックの種類をえらぶ': '🎴 Choose a pack',
+    '（押すと下の袋が変わります。くわしくは「遊び方」）': ' (tap to switch the pack below; see “Help”)',
+    '当たりUP': 'Rare UP', '準備中': 'Coming soon',
+    '下の数字＝持っている札の数／そのパックの札の数（集めるほど左の数がふえます）': 'Numbers below = cards you own / cards in that pack',
+    'このゲームのアドレスのQRコード': 'QR code for this game', '📱 スマホでも遊べます': '📱 Play on your phone too',
+    'スマホのカメラで': 'Scan with your', '読み取ってください': 'phone camera', '記録はパソコンとは別々です': 'Progress is saved separately',
+    'ミックスは、SR・SSR・SSSR が ほかのパックより出やすい！': 'Mix packs drop SR / SSR / SSSR more often!',
+    'ぜんぶの年代から出ます（SSR 以上が出る割合は、ほかのパックの約1.25倍）': 'Cards from every era (SSR+ rate about 1.25× other packs)',
+    '今日はあと': 'Left today:', '（1パック5枚）': ' (5 cards each)', 'パックを開ける': 'Open pack',
+    '🎁 プレゼントコードを入れる': '🎁 Enter a gift code',
+    '🎴 カードの出現率（N・R・SR・SSR・SSSR が、それぞれ何%で出るか）': '🎴 Drop rates (N / R / SR / SSR / SSSR)',
+    '押すと開きます': 'tap to open', 'レア度': 'Rarity', '重さ': 'Weight', '人気': 'Pop', '1〜4枚目': 'Cards 1–4', '5枚目': 'Card 5',
+    '% でその歌手の札。10パックごとに SSR 以上が1枚。同じ札は3回まで重なって少し強くなります。': '% chance to be that artist. Every 10 packs: 1 SSR+. Duplicate cards stack up to 3 times and get a bit stronger.',
+    '完全無料': '100% free', '・非公式のファンメイド': ' · unofficial fan-made', '説明': 'Info',
+    'お金は一切かかりません（課金なし・広告なし）': 'Costs nothing at all (no purchases, no ads)',
+    '音楽で、みんなをつなぐ。': 'Connecting people through music.', 'ゲームで、みんなをつなぐ。': 'Connecting people through games.',
+    '子どもからお年寄りまで、だれでも無料でカードを引いて、いっしょに遊べる。': 'A place where anyone, from kids to grandparents, can pull cards for free and play together.',
+    'そんな場所を作りたくて、このゲームを作りました。': 'That is why I made this game.',
+    'おじいちゃんの青春の一曲と、孫の「今の推し」が、同じステージに並びます。': 'Grandpa’s teenage favorite and the grandkid’s current fave share the same stage.',
+    '「この曲、知ってる？」のひとことから、会話が始まりますように。': 'May “Do you know this song?” start a conversation.',
+    '🎵 ここは、音楽を紹介する場所でもあります。': '🎵 This is also a place to discover music.',
+    '気になった曲は、ぜひ': 'If a song catches your ear, please', 'Apple Music で聴いて、買って': 'listen to it and buy it on Apple Music',
+    '、歌手を応援してください。': ' to support the artist.',
+    '🎵 Apple Music（公式）を開く ›': '🎵 Open Apple Music (official) ›',
+    '1曲ずつなら、札を裏返した所の Apple Music のプレーヤーから、その曲のページへ飛べます': 'For a single song, use the Apple Music player on the back of its card',
+    'これは': 'This is an', '非公式のファンメイド作品': 'unofficial fan-made work',
+    'です。歌手・レコード会社・Apple とは関係ありません。': '. It is not affiliated with any artist, record label or Apple.',
+    '曲名・歌手名は、曲を紹介するために載せています。記録はこの端末の中だけに残ります。': 'Song titles and artist names are shown to introduce the songs. Your progress stays on this device.',
+    '試作用：': 'Test:', 'パックを5つ足す': '+5 packs', '全部の札を1枚ずつもらう': 'Get every card', 'ごほうびの回数を戻す': 'Reset rewards',
+    'ファン+250': 'Fans +250', '🔊 音を選ぶページ': '🔊 Sound picker', '最初からやり直す': 'Reset all',
+    // ---- 推しの歌手 ----
+    '持っている札': 'Owned', '変える': 'Change', '決める': 'Choose', '推しの歌手を決める': 'Choose your oshi artist',
+    '% で出ます（どのパックを開けても）。いつでも変えられます。名前の横は「持っている札／ぜんぶの札」。': '% chance (in any pack). Change anytime. Next to each name: owned / total.',
+    '決めない': 'None', '✕ とじる': '✕ Close', 'とじる': 'Close',
+    // ---- 1つのパックの中身・図鑑 ----
+    '持っている': 'Owned', 'で出るカード': ' — cards', 'ぜんぶ裏にする（ジャケットと試聴）': 'Show all backs (cover + preview)',
+    'ぜんぶで': 'Total', '枚。': ' cards. ',
+    'いまは裏です。上の枠は Apple Music のプレーヤーで、ジャケットが出て ▶ で試聴できます。枠の外を押すと説明が開きます。': 'Showing backs. The frame on top is the Apple Music player: cover art and ▶ preview. Tap outside it for details.',
+    'カードを押すと、特性や絆の相手が見られます。': 'Tap a card to see its skill and bond partners.',
+    'Fabas の札は、どのパックからも低い割合で出ます。': 'Fabas cards drop from any pack at a low rate.',
+    '目玉のカード（SSSR・SSR）': 'Featured cards (SSSR / SSR)', 'そのほかのカード': 'Other cards',
+    '表を見る': 'Show front', '裏返す（ジャケットと試聴）': 'Flip (cover + preview)',
+    '印': 'Type', '十八番（このカードだけの技）': 'Signature (this card’s own move)', '特性': 'Skill',
+    '言葉（ステージのお題と合うと人気が上がる）': 'Tags (Pop goes up when they match a stage theme)',
+    '絆の相手（同じステージに出すと人気が上がる）': 'Bond partners (Pop goes up on the same stage)',
+    '同じ歌手：': 'Same artist: ', '同じ歌手の札はまだありません': 'No other cards by this artist yet',
+    '出やすさ': 'Drop rate', '（Fabas の札はその中でも出にくい）': ' (Fabas cards are rarer still)',
+    'まだ持っていません': 'Not owned yet', '歌手でさがす': 'Find by artist', '集まっている順です。': 'Sorted by how many you have. ',
+    'は5枚以上（推しの5枚がねらえる）、': ' = 5+ cards (Oshi Five possible), ', 'はその歌手の札をぜんぶ集めた印です。': ' = all of that artist’s cards collected.',
+    'ぜんぶのパック': 'All packs', '集めた数': 'Collected', 'しぼりこむ': 'Filter', 'しぼりこみをやめる': 'Clear filter',
+    'いまは、このパックの札をぜんぶ見せています': 'Showing every card in this pack',
+    'いまは裏（曲を紹介する面）です。上の枠は Apple Music のプレーヤーで、ジャケットが出て、▶ で試聴できます。枠の外を押すと大きく開きます。': 'Showing backs (song info). The frame on top is the Apple Music player: cover art and ▶ preview. Tap outside it to open the card.',
+    'いまは表（ゲームで使う面）です。カードを押すと大きく開きます。「ぜんぶ裏にする」でジャケットと試聴が並びます。': 'Showing fronts (game side). Tap a card to open it. “Show all backs” lines up covers and previews.',
+    'いま引いた': 'Just pulled', 'まだ持っていない札です。パックから出ます。': 'You don’t own this card yet. It drops from packs.',
+    '裏返す': 'Flip',
+    '表＝ゲームで使う面／裏＝曲を紹介する面（本物のジャケットと試聴は Apple Music のプレーヤーが出します）': 'Front = game side / Back = song info (real cover art and previews come from the Apple Music player)',
+    '🔗 この札の絆を見る': '🔗 This card’s bonds', '❓ カードの見方': '❓ Reading a card',
+    '2枚で': '2 cards:', '・3枚で': ' · 3 cards:', '枚／合計': ' owned / total',
+    'グループの仲間のソロ曲も、同じ歌手に数えます。': 'Solo songs by group members count as the same artist.',
+    'グループの仲間のソロ曲も、同じ歌手に数えます': 'Solo songs by group members count as the same artist',
+    '曲を紹介する言葉です。': 'A tag that describes the song. ', '絆（人気+）にはなりません': 'It does not form a bond (no Pop bonus)',
+    'が、同じ言葉の付いた札を集めて楽しめます。': ', but it is fun to collect cards that share it.',
+    'この言葉は': 'This tag ', '絆にはなりません': 'does not form a bond', '。ステージの': '. It works with a stage ', 'お題': 'Theme',
+    '「人気+2」の意味': 'What “Pop +2” means',
+    '：同じステージに一緒に出すと、そのステージの自分の点数に2点が足されます。● は持っている札。札の名前を押すと、その札が開きます。': ': play them together on the same stage and your score there gets +2. ● = owned. Tap a name to open that card.',
+    '← カードに戻る': '← Back to card', '絆の一覧（ぜんぶ）': 'All bonds',
+    // ---- カードの見方 ----
+    'デッキは5枚で、重さの合計が': 'A deck is 5 cards with total weight up to', 'まで。強い札ほど重い。': '. Stronger cards weigh more.',
+    '人気（いちばん大事な数字）': 'Pop (the key number)',
+    '札の強さ。ステージに出した札の人気の合計が、そのステージの点数になります。': 'Card strength. The total Pop of your cards on a stage is your score there.',
+    'ハート・しずく・メガホン・炎の4つ。同じターンに同じステージでぶつかると、強い印の側が人気+': 'Heart, Tear, Megaphone, Flame. When two cards clash on the same stage in the same turn, the stronger type gets Pop +',
+    '+1 の印': '+1 badge', '重ね・推し・昭和で、人気が上がっている分。': 'Extra Pop from Stack, Oshi or Showa.',
+    '絵（曲名と歌手名）': 'Art (title + artist)', 'カセット・CD・レコードなど、その時代の入れ物の絵。': 'A cassette, CD, record, etc. from the song’s era.',
+    '言葉の札': 'Tags', '年や称号。同じ言葉の札を一緒に出すと「絆」。札を大きく開いて、ここを押すと、その絆の札が見られます。': 'Year and honors. Cards sharing a tag form a “bond” when played together. Open a card and tap here to see its bond cards.',
+    'その札だけの力（例：1ターン目に出すと人気+3）。': 'The card’s own power (e.g. Played on turn 1: Pop +3).',
+    'N・R・SR・SSR・SSSR の5つ。右ほどめずらしく、強い。': 'N, R, SR, SSR, SSSR. Rarer = stronger.',
+    '重ね': 'Stack', '同じ札がまた出ると重なって、少し強くなる（3回まで）。': 'A duplicate stacks and gets a bit stronger (up to 3 times).',
+    'カードの見方': 'Reading a card', 'カセットの札': 'Cassette card', 'CD の札': 'CD card',
+    'レコード・携帯の札も、見方は同じです。札を押すと裏返って、その曲を少し聴けます。': 'Record and phone cards read the same way. Tap a card to flip it and hear a bit of the song.',
+    // ---- おまかせのデッキ ----
+    '推し・固定の札は入れたまま、ちがう札で組んだ形': 'Keeps Oshi/locked cards, different picks',
+    '推し・固定の': 'Strongest build with your', '枚を入れた、いちばん強い組み合わせ': 'Oshi/locked cards',
+    'いちばん強い組み合わせ（絆': 'Strongest build (bond', 'いちばん強い組み合わせ': 'Strongest build',
+    '絆': 'Bond', 'でそろえた形': 'build', '称号': 'Honor', 'でそろえた形（世代をまたぐ）': 'build (across eras)', 'ちがう札で組んだ形': 'Different picks',
+    'おすすめ': 'Pick', '（総合力': ' (Power',
+    '矢印の先の印に強い（同じターン・同じステージでぶつかると人気+': 'Strong against the arrow’s target (clash on the same stage and turn: Pop +',
+    '図で見る': 'Chart', '札の左上の数字。5枚で': 'Number at top-left. 5 cards up to', 'まで': '',
+    '🔗 絆の一覧（ぜんぶ見る）': '🔗 All bonds', '絆ができます': 'Bond ready', 'あと1枚で絆': '1 more for a bond', 'まだ持っていない': 'Not owned',
+    '絆の一覧': 'Bonds', '＝同じ歌手・同じ年・同じ称号の札を、': ' = cards with the same artist, year or honor ',
+    '同じステージに2枚より多く出す': 'played 2 or more together on one stage', 'とできます。': '.',
+    '：そのステージの': ': ', '自分の点数に、2点が足される': 'your score on that stage gets +2',
+    'ということです。3枚そろうと、もっと足されます。ステージは点数の多い方が取るので、絆があると勝ちやすくなります。': '. With 3 cards you get even more. The higher score takes the stage, so bonds help you win.',
+    '下の行を押すと、その絆になる札の名前が開きます（● は持っている札）。': 'Tap a row to see the cards in that bond (● = owned).',
+    'そのほかの絆と、点の表を見る（5枚ぜんぶ同じ歌手 など）': 'Other bonds and the points table (all 5 same artist, etc.)',
+    'そろえ方（同じステージに出す）': 'How (same stage)', '同じ歌手の札 2枚': '2 cards, same artist', '同じ歌手の札 3枚（ワンマンライブ）': '3 cards, same artist (One-Man Live)',
+    'デッキの5枚ぜんぶ同じ歌手（推しの5枚）': 'All 5 deck cards by one artist (Oshi Five)', '出したステージぜんぶに +': 'Every stage you play on +',
+    '同じ年の札 2枚': '2 cards, same year', '同じ年の札 3枚（同期）': '3 cards, same year (Same Class)',
+    '同じ称号の札 2枚（レコード大賞・ミリオンセラーなど）': '2 cards, same honor (Record Award, Million Seller…)', '同じ称号の札 3枚': '3 cards, same honor',
+    'デッキの5枚ぜんぶ同じ年（ベストヒット）': 'All 5 deck cards from one year (Best Hits)', 'Fabas の札がデッキに3枚（嘘から出たまこと）': '3 Fabas cards in the deck (Lies Come True)',
+    'Fabas を出したステージに +': 'Each stage with a Fabas card +',
+    'お題が「きずなの広場」のステージでは、絆の点が': 'On a stage with the “Bond Plaza” theme, bond points are ×', '倍になります。': '.',
+    '種）': ' kinds)', '組）': ')',
+    '推し': 'Oshi', '固定': 'Lock', 'デッキの5枚の裏': 'Backs of your 5 deck cards',
+    '🎉 会場が上がって、デッキの重さの上限が': '🎉 Venue up! Your deck weight limit is now', 'になりました！': '!',
+    'いまのデッキは、上限いっぱいです。': 'Your deck is at the limit.', 'おまかせで組み直す': 'Auto rebuild', '自分で直す': 'Edit myself',
+    'デッキ　': 'Deck ', 'カードの裏も見る': 'See card backs', 'デッキは3つ覚えておけます。相手に合わせて持ちかえられます。': 'You can save 3 decks and switch them per opponent.',
+    '＋': '+', '押して選ぶ': 'Tap to pick', 'おまかせで組む': 'Auto build', '（次のおすすめ）': ' (next pick)', '⚔ このデッキで対戦へ': '⚔ Battle with this deck',
+    'このデッキ': 'This deck', '総合力': 'Power',
+    'まだ札が入っていません。上の「おまかせで組む」か、「＋」を押してください。': 'No cards yet. Tap “Auto build” above or “+”.',
+    '絆はまだありません（同じ歌手・同じ年の札を2枚入れるとできます）。': 'No bonds yet (add 2 cards with the same artist or year).',
+    '重さが上限をこえています。重い札を1枚、軽い札に替えてください。': 'Over the weight limit. Swap a heavy card for a lighter one.',
+    'おまかせは、押すたびにちがうおすすめが出ます（1回目がいちばん強い）。上の札を押すと「推し」「固定」「外す」を選べます。': 'Auto gives a different pick each tap (the first is strongest). Tap a card above to set Oshi, Lock or Remove. ',
+    '枚は、おまかせで入れ替わりません。': ' card(s) stay when you use Auto.',
+    '残したい札は「推し」か「固定」にすると入れ替わりません（合わせて4枚まで）。': 'Mark cards as “Oshi” or “Lock” to keep them (up to 4 total).',
+    '一覧': 'List', '右の「一覧」を ON にすると、持っている札がぜんぶ出ます（自分で選んで組みたい時に）。': 'Turn “List” ON to see all your cards (to build by hand).',
+    '札を押すとデッキに入れる／外す。デッキが5枚いっぱいの時は、押すとその札が大きく開きます。': 'Tap a card to add/remove it. When the deck is full, tapping opens the card.',
+    '大': 'L', 'まだ札がありません。先にパックを開けてください。': 'No cards yet. Open a pack first.',
+    '推しをやめる': 'Remove Oshi', 'この札を「推し」にする': 'Make this my Oshi',
+    '推し＝デッキの主役に決める1枚（1枚だけ）。①デッキが上限': 'Oshi = your deck’s star (just 1 card). ① For every point your deck is under the limit',
+    'より軽い分だけ、その1枚の人気が上がります（': ', that card gains Pop (', 'いまなら +': 'now +', 'いまは重さがちょうど上限なので +0': 'now +0, deck is at the limit',
+    '）。②「おまかせで組む」を押しても外れません。': '). ② It stays when you use “Auto build”.',
+    '固定をやめる': 'Unlock', 'この札を固定する': 'Lock this card',
+    '固定＝「おまかせで組む」を押しても、この札は入れ替わりません（人気は変わりません）。推しと合わせて4枚まで（いま': 'Lock = this card stays when you use “Auto build” (Pop unchanged). Up to 4 with Oshi (now',
+    '枚）。': ').',
+    '大きく見る': 'Enlarge', 'この札を外す': 'Remove this card', 'ぜんぶ外す': 'Remove all', 'デッキに入れる札を選ぶ': 'Choose a card to add',
+    '入れられる札がありません。先にパックを開けてください。': 'No cards to add. Open a pack first.',
+    'いまの重さで入れられる札がありません。先に重い札を外してください。': 'Nothing fits the current weight. Remove a heavy card first.',
+    '重さが上限をこえます': 'Over the weight limit', 'もっと軽い札を選ぶか、先に重い札を外してください': 'Pick a lighter card or remove a heavy one',
+    '残せるのは4枚までです': 'You can keep up to 4', '推しと固定を合わせて4枚まで。先にどれか1枚をやめてください': 'Oshi + Lock up to 4. Unmark one first.',
+    // ---- コンピューターの相手 ----
+    '紅白のトリ 大御所サブロー': 'Kohaku Headliner Saburo', '伝説のプロデューサー': 'Legendary Producer', 'ミリオンの女王 レイコ': 'Million Queen Reiko',
+    'フェスの常連 ミドリ': 'Fest Regular Midori', '夜ふかしDJ ケン': 'Night Owl DJ Ken', '歌番組の司会 タモツ': 'Music Show Host Tamotsu',
+    'カセット屋の店長': 'Cassette Shop Owner', 'ラジオっ子 アキ': 'Radio Kid Aki', '放課後バンド部': 'After-School Band Club',
+    'はじめてのお客さん': 'First-Time Fan', 'カラオケ係 ユウ': 'Karaoke Captain Yu', '鼻歌のおじさん': 'Humming Uncle',
+    'おはこ': 'Main', '作戦2': 'Plan 2', '作戦3': 'Plan 3', 'から': 'empty', 'あなた': 'You',
+    // ---- 王冠・自分のページ ----
+    '銅の王冠': 'Bronze Crown', '銀の王冠': 'Silver Crown', 'オパールの王冠': 'Opal Crown', 'プラチナの王冠': 'Platinum Crown',
+    '黄金の王冠': 'Gold Crown', '星の王冠': 'Star Crown', '殿堂の王冠': 'Hall of Fame Crown', '王冠はまだありません': 'No crown yet',
+    '集めた札': 'Collected', '🏟 いまのホーム会場': '🏟 Current home venue', '会場ランク': 'Venue rank', 'ファン': 'Fans', '人': '', '勝': 'W',
+    'いちばん上の王冠です。': 'This is the top crown. ',
+    '王冠は、集めた札の種類の数で上がります（見た目だけで、対戦の強さは変わりません）。': 'Crowns go up with how many different cards you collect (just for looks; no effect in battle).',
+    '名前（12文字まで）': 'Name (up to 12 chars)', '名前を決める': 'Set name',
+    'ひとこと紹介（40文字まで）　例: 80年代アイドルが大好き！ 推しは…': 'Short bio (up to 40 chars), e.g. I love 80s idols! My oshi is…',
+    '紹介文を決める': 'Set bio', 'ランキングで、あなたのページを開いた人に見えます。リンク・メールアドレス・電話番号は入れられません。': 'Shown to people who open your page from the ranking. No links, emails or phone numbers.',
+    '空き': 'Empty', '＋ 押して選ぶ': '+ Tap to pick', '曲）': ' songs)', '自分で選んだ曲': 'Hand-picked',
+    '／12。札を押すと大きく見られて、ここから外せます': '/12. Tap a card to enlarge or remove it', '。点線の「空き」を押すと曲を入れられます': '. Tap a dotted “Empty” slot to add a song',
+    'いまは自動（レア度の高い札から12曲）。札を押すと大きく見られて、ここから外せます': 'Auto right now (your 12 rarest cards). Tap a card to enlarge or remove it',
+    '札を持つと、ここに並びます。': 'Your cards will show up here.', '🎵 12曲を自分で選ぶ': '🎵 Pick 12 songs myself',
+    '🏆 みんなのランキングを見る': '🏆 See the ranking', '📱💻 ほかの端末と記録をそろえる': '📱💻 Sync with another device',
+    'そろえています ✓': 'Synced ✓', 'パソコンとスマホで同じ記録で遊べます': 'Play with the same progress on PC and phone',
+    '🏅 名プロデューサー': '🏅 Star Producer', 'マスター': 'Master', 'ほか': 'more',
+    'まだありません。1人の歌手の札をぜんぶ集めると「◯◯ マスター」が付きます。': 'None yet. Collect every card of one artist to earn “◯◯ Master”.',
+    '5枚以上そろった歌手': 'Artists with 5+ cards', '種類': 'kinds', '🏠 留守番デッキの成績': '🏠 Away deck record',
+    '（あなたのデッキと、ほかの人が戦った結果）': ' (others battling your deck)',
+    // ---- 結果の画像・シェア ----
+    '勝利！': 'Victory!', '負け…': 'Defeat…', '引き分け': 'Draw', '－': '–', '相手': 'Opponent', '｜': '|',
+    '無料で遊べる → fabas-official.github.io/oshifes': 'Play free → fabas-official.github.io/oshifes',
+    '結果の画像': 'Result image', '📸 結果の画像': '📸 Result image', '📤 画像を送る・SNS に出す': '📤 Share image', '💾 画像を保存': '💾 Save image',
+    'X に書く': 'Post on X', 'X に画像を付ける時は、先に「画像を保存」してから、X の画面で画像を選んでください。': 'To add the image on X, tap “Save image” first, then pick it on X.',
+    'この端末では、画像を直接送れません': 'This device can’t share images directly', '「画像を保存」してから、SNS で選んでください': 'Save the image, then pick it in your SNS app',
+    '推しフェス スタート特典': 'Oshi Fes starter bonus', 'もプレゼント！': ' are yours too!',
+    '🎉 あなたの紹介で、': '🎉 Thanks to you,', '人が始めました！': ' people started playing!',
+    'ごほうびに、パックの券を': 'Reward: pack tickets ×', '称号「🏅 名プロデューサー」も付きました！': 'You also earned the “🏅 Star Producer” title!',
+    'これまでに紹介した人': 'Referred so far:', '人（ごほうびは10人まで）': ' (rewards up to 10)',
+    'あなたの紹介コード': 'Your referral code', 'コピー': 'Copy',
+    '友だちがこのコードを入れて始めると、友だちにはスタート特典、あなたにも1人ごとにパックの券1枚（3人目で SSR・5人目で SSSR・10人目で称号「名プロデューサー」）': 'When a friend starts with this code, they get a starter bonus and you get 1 pack ticket per friend (3rd: SSR, 5th: SSSR, 10th: “Star Producer” title)',
+    '🎁 プレゼントコード': '🎁 Gift code',
+    'SNS などで配っているコードを入れると、パックの券やカードがもらえます（1つのコードは1回まで）。': 'Enter codes shared on social media to get pack tickets and cards (each code works once).',
+    'コードを入れる': 'Enter code', '受け取る': 'Redeem', 'コードを入れてください': 'Please enter a code',
+    '紹介コードは、1人1回までです': 'One referral code per player', '紹介コードは、始めて3日以内の人だけ使えます': 'Referral codes work only within 3 days of starting',
+    'しらべています…': 'Checking…', 'その紹介コードは見つかりませんでした': 'That referral code was not found', '自分の紹介コードは使えません': 'You can’t use your own code',
+    '🎉 紹介スタート特典！': '🎉 Referral starter bonus!', 'パックの券を': 'Pack tickets ×', '枚 もらいました！': ' received!',
+    'いまはつながりません。電波がもどったら、もう一度押してください': 'Can’t connect right now. Try again when you’re back online',
+    'そのコードは見つかりませんでした。もう一度たしかめてください': 'Code not found. Please check it again', 'このコードは期限が切れています（': 'This code has expired (', 'まで）': ')',
+    'このコードは、もう使いました': 'You already used this code', '🎁 パックの券 +': '🎁 Pack ticket +', 'パック開けられます': ' packs to open today',
+    // ---- 記録をそろえる ----
+    'いま準備中です。もうしばらくお待ちください。': 'Coming soon. Please wait a little.', '✓ この端末は、記録をそろえています': '✓ This device is synced',
+    'もう1台でも、下の合言葉を入れてください。あとは自動で同じ記録になります。': 'Enter the passphrase below on your other device too. After that it syncs automatically.',
+    '札・デッキ・ファンの数・勝ち数がそろいます。2台で同時に遊んでも、手に入れた札は消えません（多い方に合わせます）。音の大きさは端末ごとです。': 'Cards, decks, fans and wins are synced. Even if you play on both at once, no cards are lost (the larger count wins). Volume is per device.',
+    'いまは置き場に届いていません（': 'Not reaching the server right now (', '）。電波がもどれば、自動でそろいます。': '). It will sync once you are back online.',
+    'いますぐそろえる': 'Sync now', 'この端末ではやめる': 'Stop on this device',
+    '合言葉を、2つの端末で1回ずつ入れるだけです。ログインもお金もいりません。': 'Just enter a passphrase once on each device. No login, no cost.',
+    '① はじめの1台（こちらで作る）': '① First device (create here)', 'この合言葉を、メモか写真で残してください。': 'Write this passphrase down or take a photo.',
+    'この合言葉で そろえはじめる': 'Start syncing with this passphrase', '② もう1台（もう作ってある時）': '② Second device (already created)',
+    'はじめの1台に出ている合言葉を入れてください。': 'Enter the passphrase shown on the first device.', '例: ねこ さくら ぎたー 1234': 'e.g. cat star guitar 1234',
+    'この合言葉で そろえる': 'Sync with this passphrase',
+    'この端末の記録と、もう1台の記録は「足し合わせ」ます（札は多い方）。どちらの札も消えません。': 'Progress on both devices is merged (the larger card count wins). No cards are lost.',
+    'そろえています…': 'Syncing…', '合言葉は覚えました。いまは置き場に届かないので、電波がもどったら自動でそろえます。': 'Passphrase saved. Can’t reach the server now; it will sync once you are online.',
+    '✓ そろえました。': '✓ Synced.', '📱💻 もう1台の記録とそろえました': '📱💻 Synced with your other device', '札が': 'Cards', '種類ふえました': ' new kinds',
+    'ファンの数をそろえました': 'Fan count synced',
+    'いまは置き場に届きません。電波がもどったら自動でそろえます。': 'Can’t reach the server. It will sync once you are online.',
+    'この端末では、そろえるのをやめました（記録はこの端末に残っています）。': 'Sync stopped on this device (your progress stays here).',
+    // ---- 相手を選ぶ ----
+    '自分よりだいぶ下': 'Much weaker', '自分よりかなり上': 'Much stronger', '強敵（かなり強い）': 'Boss (very strong)', '自分より少し上': 'A bit stronger',
+    '同じ強さ': 'Even match', '自分より少し下': 'A bit weaker', '自分より上': 'Stronger', '自分より下': 'Weaker',
+    '対人': 'Live', '留守番': 'Away', 'コンピューター': 'CPU', '相手のデッキ': 'Opponent’s deck', '（あなた': ' (you',
+    '5枚のうち、この3枚が見えています（あとの2枚は、戦うまで分かりません）。札を押すと大きく見られます。': '3 of the 5 cards are visible (the other 2 stay hidden until battle). Tap a card to enlarge it.',
+    '見えている3枚の印：': 'Types of the 3 visible cards: ', '相手のデッキの絆：': 'Opponent’s bonds: ', '相手のデッキの絆': 'Opponent’s bonds', 'なし': 'none', 'この相手に対戦を申し込む': 'Challenge this opponent',
+    '？': '?', '相手のデッキ（5枚のうち3枚が見えます）': 'Opponent’s deck (3 of 5 visible)', '絆：': 'Bonds: ', '会場：': 'Venue: ',
+    '🔍 押すと、くわしく見られます': '🔍 Tap for details', 'デッキの重さの上限': 'Deck weight limit', '毎日のパック': 'Daily packs', 'つ': '',
+    '勝ちのごほうび 1日': 'Win rewards per day', '回': '', '推しの歌手の出やすさ': 'Oshi artist drop rate', '記念のカード（': 'Milestone card (', '以上）': '+)',
+    '・いまは無い昔の会場': ' · a venue that no longer exists', '上がるたびにパック1つ。': '1 pack each time you rank up.', 'いちばん上の会場です。': 'This is the top venue.',
+    '会場の道のり': 'Venue ladder',
+    '路上ライブから、日本でいちばん大きいスタジアムまで。ファンがふえると会場が上がります（下がりません）。上がるたびにパック1つ。': 'From street gigs to the biggest stadium in Japan. More fans = bigger venue (it never goes down). 1 pack each time you rank up.',
+    'の会場では、ずっと続く特典が付きます。': ' venues give permanent perks.', '🔍 会場を押すと、絵と特典が大きく開きます。': '🔍 Tap a venue to see its picture and perks.',
+    '次の特典：': 'Next perk: ',
+    'ファンは、勝つと多く、負けても少しふえます（強い相手ほど多く、強敵は同じくらいの相手の7倍。3タテは1.5倍。大きい会場ほど、一度にふえる数も多い）。ランクは下がりません。': 'You gain lots of fans for a win and a few even for a loss (more vs. stronger foes; a Boss gives 7× an even match; a sweep gives 1.5×; bigger venues give more). Rank never goes down.',
+    '昔の会場': 'Former venue', 'いまここ': 'You are here', '記念のカード': 'Milestone card', '🎉 会場ランクアップ！': '🎉 Venue rank up!',
+    'いまは無い、昔の会場': 'a venue that no longer exists',
+    // ---- ミッション・スタンプ・主役 ----
+    'パックを1つ開ける': 'Open 1 pack', '対戦を1回する（勝ち負けは問わない）': 'Play 1 battle (win or lose)', '対戦でステージを1つ取る': 'Take 1 stage in battle',
+    '曲の紹介の面を1つ開く（札を押す）': 'Open 1 song info side (tap a card)', '対戦に1回勝つ': 'Win 1 battle',
+    '🎯 今日のミッション達成！': '🎯 Today’s missions complete!', 'おまけのパック +1': 'Bonus pack +1', '🎯 今日のミッション': '🎯 Today’s missions',
+    '🎁 達成！ おまけのパックを1つもらいました。': '🎁 Done! You got a bonus pack.', '3つとも終わると、': 'Finish all 3 for ', '3つ終わると、': 'Finish all 3 for ',
+    '来た日のスタンプ': 'Visit stamps', '7つたまると': '7 stamps =', 'が1枚、パックに入ります': ' card in a pack',
+    '🌟 きょうの主役': '🌟 Today’s star',
+    '先にパックを開けて、札を5枚集めてください。': 'Open packs first and collect 5 cards.', 'デッキが5枚そろっていない（または重さが上限をこえています）。': 'Your deck doesn’t have 5 cards (or is over the weight limit).',
+    'パックへ': 'To packs', 'デッキへ': 'To deck', '相手を選ぶ': 'Choose an opponent', 'の札は': ' cards get', '人気 +': 'Pop +', '（自分にも相手にも）': ' (for both sides)',
+    'のデッキ': '’s deck', '🎁 勝つと、その場でカードが1枚': '🎁 Win to get a card right away',
+    '今日のごほうび（1日3回）は、もうもらい終わりました。対戦はできますが、カードは出ません。明日になると、また3回もらえます。': 'You’ve used today’s rewards (3 per day). You can still battle, but no cards drop. You get 3 more tomorrow.',
+    '試作用：ごほうびの回数を戻す': 'Test: reset rewards',
+    '上の「1 おはこ・2 作戦2・3 作戦3」でデッキを持ちかえても、相手は変わりません。相手に合わせて、デッキを選んでください。': 'Switching decks with “1 Main · 2 Plan 2 · 3 Plan 3” above keeps the same opponents. Pick the deck that fits.',
+    '相手を入れ替える': 'New opponents', 'デッキを直す': 'Edit deck', '戦績': 'Record', '分': 'D',
+    '👍 おすすめ': '👍 Recommended', '🎁 勝つと': '🎁 Win:', 'SSR・SSSR が出やすい': 'SSR/SSSR more likely', 'ファン +': 'Fans +',
+    '🎯 練習': '🎯 Practice', 'カードは出ません': 'no card drop', '（今日の分はもらい終わり）': ' (today’s rewards used)',
+    '対戦を': 'Challenge', '申し込む': '', '練習で': 'Practice', '対戦する': 'battle',
+    'この人の留守番デッキの成績': 'This player’s away deck record', 'Fabas 公式の留守番デッキ（': 'Fabas official away deck (',
+    '人と対戦': 'Live battle', '1手 60秒。迷ったら「おまかせ」→「決定」': '60 sec per move. Unsure? “Auto” → “Confirm”',
+    'でフェス開始': ': the fest begins', '昼 → 夕方 → 夜 の順に決着。2つ取った方の勝ち': 'Stages end Day → Evening → Night. Take 2 to win',
+    // ---- はじめての対戦 ----
+    'はじめての対戦': 'Your first battle', 'きょうの会場は': 'Today’s venue:', '。覚えることは3つだけです。': '. Just 3 things to know.',
+    'むずかしく考えなくて大丈夫です。': 'Don’t overthink it. ', '「おまかせ」→「決定」を5回押すだけ': 'Just tap “Auto” → “Confirm” 5 times', 'でも遊べます。': ' and you can play.',
+    '1. ステージを2つ取った方の勝ち': '1. Take 2 stages to win',
+    'ステージは「昼の部・夕方の部・夜の部」の3つ。毎ターン、札を1枚えらんで、好きなステージに出します。そのステージに置いた札の': 'There are 3 stages: Day, Evening and Night. Each turn, pick 1 card and play it on any stage. Whoever has the higher ',
+    '人気（札の右上の大きい数字）の合計': 'total Pop (the big number at a card’s top-right)', 'が多い方が、そのステージを取ります。': ' on a stage takes it.',
+    '2. 昼 → 夕方 → 夜 の順に決着': '2. Stages end Day → Evening → Night',
+    '3つのステージには、はじめからどこへでも出せます。早く決着するステージから取りに行くか、夜の部にためるかが、かけひきです。': 'You can play on any stage from the start. Go for the early stages, or save up for Night — that’s the strategy.',
+    'きょうの会場の効き目「': 'Today’s venue effect “',
+    '。3つのステージぜんぶで、あなたにも相手にも効きます。ステージごとの「お題」は、これとは別に毎回変わります。': '. It applies on all 3 stages, for both sides. Each stage also has its own theme that changes every battle.',
+    '3. 印の相性': '3. Type matchups',
+    '迷ったら「おまかせ」を押すと、おすすめの札と置き場所を選んでくれます。見方は、対戦の画面にいつも出ています。': 'Unsure? Tap “Auto” to pick a card and a stage for you. The guide is always on the battle screen.',
+    'はじめる': 'Start', '矢印の先に': '→ =', '強い': 'beats', 'あと1ターンで決着': 'Ends next turn', 'あと1ターン': '1 turn left',      // 丸い図のまん中はせまいので短く
+    'ハート': 'Heart', 'メガホン': 'Megaphone', '炎': 'Flame', 'しずく': 'Tear', '矢印の先の印に強い': 'Strong against the arrow’s target',
+    '同じターンに同じステージへ出すと「ぶつかり」。勝った札の人気が+': 'Cards played on the same stage in the same turn “clash”. The winner gets Pop +',
+    '同じターンに同じステージへ出すと「ぶつかり」。': 'Cards played on the same stage in the same turn “clash”. ', '矢印の先の印に強く': 'Each type beats the arrow’s target',
+    '、勝った札の人気が+': ', and the winner gets Pop +', '例：': 'E.g. ', 'は': 'beats', 'に強く、': ', loses to', 'に弱い。': '.',
+    'が決着': 'ends', '札を出すだけ': 'play a card', '印の相性': 'Type matchups', '札の数字の見方': 'Card numbers',
+    '（左上の黒い丸）': ' (black circle, top-left)', '強い札ほど重い。デッキは5枚で合計': 'Stronger cards weigh more. 5-card deck total up to', 'まで。': '.',
+    '（右上の大きい数字）': ' (big number, top-right)', 'これの合計で、ステージの勝ち負けが決まる。': 'The total decides each stage.',
+    '（数字の右の丸）': ' (circle right of the number)', '上の図の相性に使う。': 'Used for the matchups above.',
+    'ステージの点': 'Stage score', '赤＝相手、青＝あなた。押すと、足し算の内訳が見られる。': 'Red = opponent, blue = you. Tap for the breakdown.',
+    '置くと◯': 'If placed: ◯', 'そこに置いた時の人気の見こみ。お題・会場・絆・特性こみ。ぶつかりは相手しだいなので入っていない。': 'Expected Pop if placed there, incl. theme, venue, bonds and skills. Clashes depend on the opponent, so they’re not included.',
+    'きょうの会場': 'Today’s venue', '同じ会場の、昼・夕方・夜の3つの出番で勝負します。': 'You battle in 3 sets at the same venue: Day, Evening and Night.',
+    '会場の効き目「': 'Venue effect “', '（3つのステージぜんぶ・相手にも効く）': ' (all 3 stages, both sides)',
+    'の札は、人気 +': ' cards: Pop +', '（自分にも相手にも）。主役は毎日かわります。': ' (both sides). The star changes daily.',
+    'フェスの流れ': 'Fest flow', '3つのステージには、はじめからどこへでも出せます。': 'You can play on any stage from the start. ', '2つ取った方の勝ち': 'Take 2 to win',
+    '。3つとも取る（3タテ）と、ごほうびにいいカードが出やすくなります。': '. Take all 3 (a sweep) for a better reward card.',
+    'あなたのデッキの絆': 'Your deck’s bonds', '同じステージに並べると': 'Put them on the same stage', '、人気が足されます。手札の「絆」の印が目じるし。': ' for extra Pop. Look for the “Bond” mark in your hand.',
+    'いまのデッキに絆はありません。同じ歌手・同じ年・同じ称号の札を入れると、同じステージに並べた時に人気が足されます。': 'No bonds in this deck. Cards with the same artist, year or honor give extra Pop on the same stage.',
+    '相手の手札': 'Opponent’s hand', '中身は見えません（枚数だけ）。出した札は、決定のあとに同時にめくります。': 'Hidden (count only). Played cards are revealed together after you confirm.',
+    // ---- 対戦の画面 ----
+    'お題に合う': 'Theme match', '絆になる': 'Makes a bond', '置くと': 'If placed', '決着': 'ends', '？見方': '? Guide', 'ターン': 'Turn',
+    '取ったステージ': 'Stages taken', '決着ずみ': 'Done', 'このターンで決着！': 'Ends this turn!', 'いま決着！': 'Ends now!', 'で決着': 'until end',
+    'うちわけ ›': 'details ›', '内訳›': 'info›', 'ここに置くと': 'Place here:', 'あなたの合計': 'Your total', 'ここに置く': 'Place here',
+    'あなたの勝ち': 'You win', '相手の勝ち': 'Opponent wins', '試合が終わりました': 'The match is over',
+    '相手が選ぶのを待っています…': 'Waiting for the opponent…', 'そろったら、同時にめくります。': 'Both cards flip at the same time.', '同時にめくります…': 'Revealing…',
+    'この試合は負けが決まりました': 'This match is lost', 'のこりの札は自動で出して、結果へ進みます。': 'The remaining cards are played automatically.',
+    '勝ちが決まりました！': 'Victory is yours!', 'のこりのステージも取れば、完全勝利（3タテ）です。札を押す → 「ここに置く」 → 決定。': 'Take the last stage too for a perfect sweep. Tap a card → “Place here” → Confirm.',
+    'まだ勝てます。のこりを取れば、取った数が同じになります': 'You can still win. Take the rest to tie the stage count',
+    'その時は、3つのステージの人気の合計が多い方の勝ちです。札を押す → 「ここに置く」 → 決定。': 'Then the higher total Pop across all 3 stages wins. Tap a card → “Place here” → Confirm.',
+    '出す札を選んでください': 'Choose a card to play', '下の札を押す → ステージの「ここに置く」を押す → 決定。迷ったら「おまかせ」。': 'Tap a card below → tap “Place here” on a stage → Confirm. Unsure? “Auto”.',
+    '→ 置くステージを選んでください': '→ choose a stage', 'よければ「決定」。札をもう一度押すと選び直せます。': 'Tap “Confirm” if OK. Tap the card again to re-pick.',
+    'カードを大きく': 'Enlarge card', 'おまかせ': 'Auto', '決定': 'Confirm',
+    '先に、下の札を選んでください': 'Pick a card below first', 'このステージはもう終わりました': 'This stage is already over', 'ここには置けません': 'Can’t place here',
+    '1つのステージに3枚まで。最後の1枚は夜の部に出します': 'Up to 3 cards per stage. Your last card goes to Night.',
+    'ぶつかり！': 'Clash!', 'に強い': 'beats', 'あなたの札が人気+': 'Your card Pop +', '相手の札が人気+': 'Opponent’s card Pop +', '相性はあいこでした': 'Even matchup',
+    'おわり': 'over', 'まだ札がありません': 'No cards yet', '元の人気': 'Base Pop', 'のうちわけ': ' breakdown', 'まだ途中の数字です。': 'Not final yet. ',
+    '人気の合計が多い方が、このステージを取ります。': 'The higher total Pop takes this stage.',
+    '🎁 ごほうびのカードをもらいました': '🎁 You got a reward card', '残念賞のカードをもらいました': 'You got a consolation card', '大当たり': 'JACKPOT',
+    '今日のごほうびは あと': 'Rewards left today:', '勝ち！': 'Win!', '次のめあて：': 'Next goal: ', '完全勝利！': 'Perfect sweep!', '完敗…': 'Swept…',
+    '取ったステージ　あなた': 'Stages taken: You', '相手が戻ってきませんでした。': 'The opponent did not come back.', '相手が退出しました。': 'The opponent left.', 'あなたの勝ちです。': 'You win.',
+    'いちばん惜しかったのは': 'Closest call:', '途中': 'Ongoing', '負け': 'Loss', '内訳 ›': 'details ›',
+    'あなたに効いたもの': 'What helped you', '相手に効いたものを見る': 'What helped the opponent',
+    '🏆 3タテ！': '🏆 Sweep!', '3つとも取ったので、いいカードが出やすくなりました': 'You took all 3, so better cards are more likely',
+    '今日の残念賞は あと': 'Consolation prizes left today:', '負けても、残念賞のカード（R。たまに SR）が1枚もらえます。': 'Even if you lose, you get a consolation card (R, sometimes SR).',
+    '今日のごほうび（勝ちで1日3回）は、もうもらい終わりました。対戦は何回でもできます。': 'You’ve used today’s rewards (3 wins per day). You can keep battling as much as you like.',
+    'パック+1': 'Pack +1', '3タテで1.5倍': '×1.5 for a sweep', 'いま': 'Now', 'いまの会場': 'Current venue', '次はここを目指そう！': 'Next goal!',
+    '上がると': 'Rank up:', 'いちばん上の会場です': 'This is the top venue', '道のり': 'Ladder', '）のデッキ': ')’s deck',
+    '📸 結果を画像にして出す': '📸 Share result as image', '▼ くわしく見る（ステージごとの点数・相手のデッキ）': '▼ More (stage scores, opponent’s deck)',
+    '▲ とじる': '▲ Close', 'この試合の曲': 'Songs in this match', '押すと、その曲を紹介する面が開きます。': 'Tap to open the song info side.',
+    'もう1試合': 'Rematch', 'ななしのファン': 'Anonymous Fan',
+    // ---- ベストアルバム・ランキング ----
+    '大きく見る（裏返せます）': 'Enlarge (flippable)', '当てはまる札がありません。': 'No matching cards.', '曲目に入れる札を選ぶ': 'Choose a card for track',
+    'やめる': 'Cancel', '押すと、その札が': 'Tap to put that card in track', '曲名・歌手名でさがす': 'Search by title or artist', '曲目に入ります。': '.',
+    '🃏 表で見る': '🃏 Fronts', '💿 裏返す': '💿 Flip', '🃏 表（ゲームの面）を見る': '🃏 Fronts (game side)', '💿 曲名と歌手名で見る': '💿 By title & artist',
+    '選んだ曲': 'Chosen', '／12': '/12', 'いまは自動で選んだ12曲です。押すと外れ、下から選ぶと入ります': 'These are 12 auto-picked songs. Tap to remove; pick from below to add',
+    '点線の「空き」を押すと、そこに入れる札を選べます。空いた所は、自分で入れるまで空いたままです（12曲そろえなくても大丈夫）': 'Tap a dotted “Empty” slot to choose a card for it. Empty slots stay empty until you fill them (you don’t need all 12)',
+    '‹ 自分のページへもどる': '‹ Back to my page', '💿 ベストアルバムの12曲を選ぶ': '💿 Pick 12 songs for your Best Album',
+    '押すと入り、もう一度押すと外れます。選んだ順に1曲目・2曲目…になります。🔍 を押すと大きく見られます（裏返せます）。ランキングで、ほかの人があなたのページを開くと見られます。': 'Tap to add, tap again to remove. The order you pick becomes track 1, 2… Tap 🔍 to enlarge (flippable). Others can see it from the ranking.',
+    '💿 裏（曲の紹介）で見る': '💿 Backs (song info)', 'おまかせ（自動）に戻す': 'Back to auto', 'これで決める': 'Save', '持っている札から選ぶ': 'Pick from your cards', 'すべて': 'All',
+    '12曲までです': 'Up to 12 songs', '入れ替える時は、上の曲を押して外してから選んでください': 'To swap, tap a song above to remove it first',
+    'ベストアルバムを決めました': 'Best Album saved', 'いまは自動（レア度の高い札から12曲）です': 'Now on auto (your 12 rarest cards)',
+    '12曲そろいました': 'All 12 songs set', 'ベストアルバムから外しました': 'Removed from Best Album', '空いた所は、自分で入れるまで空いたままです': 'Empty slots stay empty until you fill them',
+    '勝ち': 'Wins', '🏆 みんなのランキング': '🏆 Ranking', '読みこんでいます…': 'Loading…', 'あなたは': 'You are', '位': '',
+    'あなたは 50位より下です。遊ぶほど上がります': 'You are below #50. Keep playing to climb',
+    '1〜10位の人は、押すと その人のベストアルバム（いちばん良い札12曲）と留守番デッキが見られます。': 'Tap players ranked 1–10 to see their Best Album (top 12 cards) and away deck.',
+    'まだだれもいません。': 'Nobody yet.', 'いまは読めません。電波がもどったら、もう一度押してください。': 'Can’t load right now. Try again when you’re back online.',
+    '‹ ランキングへもどる': '‹ Back to ranking', '（あなた）': ' (you)', 'まだ曲が入っていません。': 'No songs yet.', '🏠 留守番デッキ': '🏠 Away deck',
+    '留守番の成績': 'Away record', 'この人は、留守番デッキを置いていません。': 'This player has no away deck.', 'いまは読めません。': 'Can’t load right now.',
+    // ---- ほかの人と対戦 ----
+    '👥 ほかの人と対戦': '👥 Battle other players', '上の相手には、': 'The opponents above may include ',
+    '（いまこの画面を開いている人）と': ' (people on this screen right now) and ',
+    '（ほかの人が置いていったデッキ・動かすのはコンピューター）が入ることがあります。総合力の差が5くらいまでの人を選んで、コンピューターと入れ替えます。対人に申し込んで10秒で返事が無い時は、その人のデッキと留守番ライブで戦います。': ' (decks left by other players, run by the CPU). Players within about 5 Power replace CPU opponents. If a live player doesn’t answer within 10 seconds, you battle their deck as an away live.',
+    '🔗 招待のリンクから来ました。呼んでくれた人が「対戦」の画面にいると、自動で申し込みます（いなければ、ここで少し待ってください）。': '🔗 You came from an invite link. If your friend is on the “Battle” screen, a challenge is sent automatically (if not, wait here a bit).',
+    '😴 3分さわらなかったので、対人さがしをお休みしています。画面のどこかにさわると、また始まります。': '😴 Live matchmaking paused after 3 minutes idle. Tap anywhere to resume.',
+    'ファン・勝ち・集めた札の数で、上位50人': 'Top 50 by fans, wins and cards collected', '🔗 友だちを対戦に呼ぶ': '🔗 Invite a friend to battle',
+    'リンクを送ると、友だちと時間を合わせて対人ができます': 'Send a link and battle a friend live',
+    '心の奥まで聴く Q': 'Q, Who Listens Deeply', '臨床心理士 Q が、こころ・夢・涙の歌でそろえたデッキ': 'Clinical psychologist Q’s deck of songs about hearts, dreams and tears',
+    '7つの歌声を操る Kiku': 'Kiku of Seven Voices', '恋愛カウンセラー Kiku が、恋の歌でそろえたデッキ': 'Love counselor Kiku’s deck of love songs',
+    '🏠 あなたの留守番デッキ（いちばん強いデッキが自動で置かれます）の成績': '🏠 Your away deck record (your strongest deck is posted automatically)',
+    '🏠 留守番のあいだに': '🏠 While you were away', 'あなたのデッキが': 'Your deck went', '敗 しました': 'L',
+    '⚡ 対人が来ました！': '⚡ A live player is here!', '🎉 紹介スタート特典': '🎉 Referral starter bonus', 'パックの券': 'Pack tickets', '枚と、SSR・SSSR のカードをもらいました': ' plus SSR and SSSR cards received',
+    '推しフェス おはこカードバトルで対戦しよう！ このリンクを開いて、デッキを作ったら「対戦」の画面に来てね。': 'Let’s battle in Oshi Fes, the free J-pop hit song card game! Open this link, build a deck, then come to the “Battle” screen.',
+    '🔗 友だちを対戦に呼ぶ ': '🔗 Invite a friend to battle',
+    'このリンクを友だちに送ってください。友だちが開いて「対戦」の画面に来ると、あなたに申し込みが届きます。': 'Send this link to a friend. When they open it and go to “Battle”, you get a challenge.',
+    'あなたは、この「対戦」の画面で待っていてください。': 'Please wait on this “Battle” screen.',
+    '📤 送る': '📤 Share', '📋 コピー': '📋 Copy', 'LINE で送る': 'Send on LINE', 'X で送る': 'Post on X',
+    'いまはつながりません': 'Can’t connect right now', '電波がもどったら、もう一度押してください': 'Try again when you’re back online',
+    'コピーしました': 'Copied', 'LINE やメールに貼りつけて送ってください': 'Paste it into a message or email',
+    '🔗 招待した友だちが来ました！': '🔗 Your invited friend is here!', '⚡ 対戦の申し込み': '⚡ Battle challenge',
+    '）から、対戦の申し込みが来ました。': ') challenged you.', '秒で、自動で断ります': ' sec until auto-decline', '受ける': 'Accept', '断る': 'Decline',
+    'つながりませんでした': 'Couldn’t connect', '相手が取り消したようです': 'The opponent seems to have canceled', '⚡ 対戦を申し込みました': '⚡ Challenge sent',
+    'さんの返事を待っています…': ' — waiting for a reply…', '秒。': ' sec. ', '返事が無い時は、この人のデッキと留守番ライブで戦います。': 'If there’s no reply, you’ll battle their deck as an away live.',
+    '返事がありませんでした': 'No reply', 'もう一度「対戦を申し込む」を押すと、また届きます': 'Tap “Challenge” again to resend',
+    'ほかの人が先に申し込んでいました': 'Someone else challenged first', 'かわりに': 'Instead, battle',
+    'さんのデッキと、留守番ライブで戦います': '’s deck as an away live',
+    'デッキが5枚そろっていません': 'Your deck doesn’t have 5 cards', '「デッキ」で組んでから対戦できます': 'Build one in “Deck” first',
+    '⚡ 人と対戦': '⚡ Live battle', 'もう一度さがす': 'Search again', '留守番ライブで遊ぶ': 'Play an away live',
+    'いまのデッキ（総合力': 'Battling with your current deck (Power', '）で戦います。': ').', '相手をさがしています…': 'Looking for an opponent…', '秒': 'sec',
+    'いま対戦を待っている人がいませんでした。少し時間をおいて、もう一度さがしてみてください。留守番ライブなら、すぐ遊べます。': 'Nobody is waiting to battle right now. Try again a bit later — or play an away live right away.',
+    '相手とつながりませんでした': 'Couldn’t connect to the opponent', 'もう一度さがしてください': 'Please search again',
+    '⏳ 相手を待っています': '⏳ Waiting for opponent', '⏱ のこり': '⏱', '相手が見つかりました。つないでいます…': 'Opponent found. Connecting…',
+    // ---- 遊び方 ----
+    'できた': 'Done', '名曲を集めよう': 'Collect hit songs', 'パックを開けると、あの頃のヒット曲がカードになって出てきます。': 'Open packs and hit songs from every era come out as cards.',
+    '推しの5枚でデッキを組もう': 'Build a deck of 5', '「おまかせ」で自動でも組めます。いちばん好きな1枚を「推し」に決めると、その札が強くなります（推し活）。': '“Auto” builds one for you. Make your favorite card your “Oshi” and it gets stronger.',
+    'フェスで対戦': 'Battle at the fest', '昼・夕方・夜の3つのステージに札を出して、2つ取った方の勝ち。勝つとカードがもらえます。': 'Play cards on 3 stages — Day, Evening, Night. Take 2 to win. Wins earn cards.',
+    '対戦へ': 'To battle', '絆をそろえよう': 'Make bonds', '同じ歌手・同じ年の札をデッキに入れると「絆」ができて、人気が上がります。5枚ぜんぶ同じ歌手なら「推しの5枚」。': 'Cards with the same artist or year form a “bond” for extra Pop. All 5 by one artist = “Oshi Five”.',
+    'このゲームは、これだけです': 'That’s all there is to it', 'なつかしい曲が、カードになって出てきます。': 'Songs you remember come out as cards.',
+    'パックへ ›': 'Packs ›', '「おまかせで組む」を押す': 'Tap “Auto build”', '5枚のデッキが、自動でできます。': 'A 5-card deck is built for you.', 'デッキへ ›': 'Deck ›',
+    '対戦で「おまかせ」→「決定」を5回': 'In battle, tap “Auto” → “Confirm” 5 times',
+    '3つのステージのうち、2つ取った方の勝ち。勝っても負けても、カードが1枚もらえます（それぞれ1日3回まで）。': 'Take 2 of the 3 stages to win. Win or lose, you get a card (up to 3 times a day each).',
+    '対戦へ ›': 'Battle ›', '出たカードを押して、曲を聴く': 'Tap your cards and listen',
+    'カードを押すと裏返って、その曲を少し聴けます。「なつかしいな」と思えたら、それがこのゲームのいちばんの楽しみです。': 'Tap a card to flip it and hear a bit of the song. Finding an old favorite is the best part of this game.',
+    '図鑑へ ›': 'Collection ›', '下のボタンの意味': 'The buttons at the bottom', 'カードを引く所。': 'Pull cards.', '対戦に使う5枚を決める所。': 'Choose 5 cards for battle.',
+    '相手を選んで戦う所。': 'Choose an opponent and battle.', '集めたカードを見て、曲を聴く所（集めるのが好きな人向け）。': 'Browse your cards and listen (for collectors).',
+    '「絆」（いっしょに出すと強くなる札の組み合わせ）の一覧は、デッキの面の上のボタンから見られます（もっと勝ちたい人向け）。': 'The list of “bonds” (card combos that power up together) is on the button at the top of the Deck screen (for players who want to win more).',
+    '🃏 カードの見方（図で見る）': '🃏 Reading a card (diagram)', 'パック・デッキ・対戦の3つだけで遊べます。': 'Packs, Deck and Battle are all you need. ',
+    '使わない物は、使わなくて大丈夫です。': 'Feel free to ignore the rest.', 'むずかしい決まりは、知らなくても遊べます。もっと知りたくなったら、上の「くわしく」を押してください。': 'You can play without knowing the detailed rules. Tap “Details” above if you want to learn more.',
+    '🔰 かんたん': '🔰 Quick', 'これだけ読めば遊べます': 'Enough to start playing', '📖 くわしく': '📖 Details', '決まりをぜんぶ読みたい人へ': 'All the rules',
+    'いちばんかんたんな遊び方': 'The easiest way to play', 'ぜんぶ「おまかせ」で遊べます。': 'You can play with “Auto” for everything.',
+    '① デッキの画面で「おまかせで組む」': '① On the Deck screen, tap “Auto build”', '② 対戦で「おまかせ」→「決定」を5回くり返す': '② In battle, tap “Auto” → “Confirm” 5 times',
+    'これだけです。ぜんぶおまかせでも、同じ強さの相手には10回のうち6〜7回ほど、少し下の相手には8〜9回ほど勝てます。': 'That’s it. Even on full auto you’ll beat an even opponent about 6–7 times in 10, and a slightly weaker one 8–9 times in 10.',
+    '同じ相手・同じデッキでも、ステージのお題が毎回変わるので、勝ち負けも変わります。': 'Stage themes change every battle, so results vary even with the same deck and opponent. ',
+    '負けても、もう1回どうぞ。': 'Lost? Try again.', '同じ相手に3回続けて負けたら、相手を変えるか、デッキを直すのがおすすめです。': 'If you lose 3 times in a row to the same opponent, try another opponent or tweak your deck.',
+    '相手のことが分かる所': 'Reading your opponent', '相手を選ぶ面': 'Choosing an opponent',
+    '：わくの色が強さです（青＝ふつうにやれば勝てる／黄＝なかなか勝てない／赤＝相当がんばらないと勝てない）。相手のデッキは5枚のうち3枚が見えます。下の「ここを押すと…」を押すと、その3枚をくわしく見られます。対戦は「対戦を申し込む」のボタンで始まります。': ': the frame color shows strength (blue = usually winnable / yellow = tough / red = very hard). 3 of their 5 cards are visible; tap the box below to see them in detail. Tap “Challenge” to start.',
+    '対戦の間': 'During battle', '：上に相手の手札が並びます。分かっている3枚は表、あとの2枚は裏のままです。その横の「相手の札の言葉」は、相手の札の歌手・年・称号です。': ': the opponent’s hand is shown at the top — 3 known cards face up, 2 face down. Next to it, “opponent’s tags” lists their artists, years and honors. ',
+    '金色で「×2」と出ている言葉は、同じステージにそろうと絆になります': 'Gold “×2” tags will form a bond if they meet on one stage', '（相手の人気が上がります）。相手が札を出すと、その分は消えます。': ' (raising their Pop). They disappear once played.',
+    'プレゼント': 'Gifts', 'パックの5枚目が、決まった人気以上になります。': 'The 5th card of a pack is guaranteed a minimum rarity.', 'はじめてのパック': 'First pack', '：SSR 以上が1枚': ': 1 SSR or better',
+    '遊んだ日数': 'Days played', '（休んでも減りません）：3日目に SR 以上、7日目に SSSR、そのあとは7日ごとに SSR 以上、30日ごとに SSSR': ' (breaks don’t reset it): day 3 SR+, day 7 SSSR, then SSR+ every 7 days and SSSR every 30 days',
+    '初めて開ける種類のパック': 'A pack type you open for the first time', '：SSR 以上が1枚（1日に1回まで）': ': 1 SSR or better (once a day)', '10パックごと': 'Every 10 packs',
+    'パックの種類': 'Pack types', '年代のパック': 'Era packs',
+    '（〜70年代・80年代…・洋楽）：その年代の札だけが出ます。好きな年代をねらえて、同じ札が重なりやすく、同じ歌手や同じ年の絆を作りやすいです。': ' (–70s, 80s… Western): only cards from that era. Target your favorite era; duplicates stack more easily and same-artist/same-year bonds are easier.',
+    '：ぜんぶの年代から出ます。': ': cards from every era. ', 'SR・SSR・SSSR が少し出やすい': 'SR, SSR and SSSR drop a bit more often',
+    'です（SSR 以上が出る割合は、ほかのパックの約1.25倍）。図鑑を広く集めたい時に向きます。': ' (SSR+ about 1.25× other packs). Good for a wide collection.',
+    '・パックの名前の下の数字は「持っている札の数／そのパックの札の数」です。': '· The numbers under a pack name are “cards owned / cards in that pack”.',
+    '年代のパックに、ちがう年の曲が入っていることがあります。': 'Era packs can include songs from other years. ', '札は': 'Cards are grouped ', '歌手ごと': 'by artist',
+    'に、その歌手がいちばん活躍した年代のパックへまとめて入れているためです（たとえば 80年代のパックの松任谷由実には、1994年の「春よ、来い」も入っています）。同じ歌手の札を1つのパックで集められます。': ' into the era when that artist was most active (e.g. the 80s pack’s Yumi Matsutoya cards include 1994’s “Haru yo, Koi”). That way you can collect one artist from one pack.',
+    '1. 勝ち方': '1. How to win', 'ステージは3つ（昼の部・夕方の部・夜の部）。毎ターン、札を1枚ずつ同時に出します。': 'There are 3 stages (Day, Evening, Night). Each turn both players play 1 card at the same time. ',
+    '人気の合計が多い方がそのステージを取り、2つ取った方の勝ち': 'The higher total Pop takes a stage; take 2 to win', 'です。': '.',
+    '勝ち負けの決まり方（くわしく）': 'How winners are decided (details)', '・ステージを': '· Whoever takes ',
+    '・引き分けのステージがあって、': '· If a stage is a draw and ', '取った数が同じ': 'stage counts are tied', '（1対1 など）の時は、': ' (e.g. 1–1), ',
+    '3つのステージの人気の合計が多い方の勝ち': 'the higher total Pop across all 3 stages wins',
+    'です。昼が引き分け・夕方を取られても、夜を取って合計で上回れば勝てます。': '. Even with a Day draw and a lost Evening, you can win by taking Night and leading on total.',
+    '相手が先に2つ取った': 'If the opponent takes 2 first',
+    '時は、負けが決まります。のこりの札は自動で出して、すぐ結果へ進みます（負けた時にもらえるファンと参加のカードは、取ったステージの数では変わりません）。': ', you lose. Remaining cards are played automatically and you go to the results (fans and the consolation card don’t depend on stages taken).',
+    'こちらが先に2つ取った': 'If you take 2 first', '時は、最後まで続きます。3つとも取ると「完全勝利（3タテ）」で、ファンが': ', the match continues to the end. Take all 3 for a “perfect sweep”: fans ×',
+    '倍になり、ごほうびのカードも良くなります。': ' and a better reward card.', '2. 決着の順番': '2. Stage order',
+    '3つのステージは、同じ会場の「昼・夕方・夜」の出番です。はじめからどこへでも出せます。最後の1枚は、かならず夜の部に出ます。会場（ライブハウス・ホール・野外フェス・スタジアム）は、相手で変わります。': 'The 3 stages are the Day, Evening and Night sets at one venue. You can play on any stage from the start. Your last card always goes to Night. The venue (live house, hall, outdoor fest, stadium) depends on the opponent.',
+    '3. 印の相性（ぶつかり）': '3. Type matchups (clashes)', '札の見方': 'Reading a card', '左上の丸＝重さ（デッキ5枚の合計は': 'Top-left circle = weight (5-card deck total up to',
+    'まで）。右上の大きい数字＝人気（強さ）。「昭和の名曲」のパックの札は、人気が': '). Big number top-right = Pop (strength). Cards from the “Showa Classics” pack have Pop ×',
+    '倍です。その横の印＝種類。下の白い箱＝その札の特性。': '. The icon next to it = type. The white box below = the card’s skill.',
+    '知らなくても遊べるもの': 'Things you can ignore', '（同じ歌手や同じ年の札を同じステージに出す）・': ' (same artist or year on one stage) · ', 'ステージの効き目': 'stage effects',
+    'は、ゲームが自動で足し算します。数字が動いた理由は、ステージの「うちわけ」を押すと見られます。迷ったら「おまかせ」を押してください。': ' are added up automatically. Tap a stage’s “details” to see why numbers changed. Unsure? Tap “Auto”.',
+    '「おまかせ」の使い方': 'Using “Auto”', 'デッキの画面': 'Deck screen', '：「おまかせで組む」を押すと、いちばん強い組み合わせが入ります。': ': “Auto build” puts in the strongest combination. ',
+    'もう1回押すと次のおすすめ': 'Tap again for the next pick',
+    '（同じ歌手や同じ年の絆でそろえた形・ちがう札で組んだ形）に変わり、押すたびに順番に出ます。気に入った所で止めて「このデッキで対戦へ」。': ' (bond builds by artist or year, or different picks), cycling with each tap. Stop when you like it and tap “Battle with this deck”. ',
+    '残したい札': 'Cards to keep', 'は、デッキの札を押して「推し」（主役の1枚・軽いデッキだと人気が上がる）か「固定」にすると、おまかせで入れ替わりません（合わせて4枚まで）。': ': tap a deck card and mark it “Oshi” (your star; gains Pop in a light deck) or “Lock” so Auto keeps it (up to 4 total).',
+    '対戦の画面': 'Battle screen', '：「おまかせ」を押すと、出す札と置き場所を選んでくれます。よければ「決定」。自分で選び直すこともできます。': ': “Auto” picks a card and a stage. Tap “Confirm” if OK, or re-pick yourself.',
+    '札の左上の丸の数字が重さです（N は1・R は2・SR は3・SSR は4・SSSR は5）。デッキ5枚の合計を': 'The number in the top-left circle is weight (N 1, R 2, SR 3, SSR 4, SSSR 5). Keep the 5-card total at',
+    'までにします。強い札ほど重いので、強い札ばかりは入れられません。': ' or less. Strong cards weigh more, so you can’t use only strong ones.',
+    '推しと重ね': 'Oshi and Stacks', 'デッキが上限より軽い時は、「推し」に決めた1枚がその分だけ強くなります。同じ札がまた出ると自動で重なり、3回まで少しずつ強くなります。': 'If your deck is under the weight limit, your “Oshi” card gets stronger by the difference. Duplicates stack automatically and get a bit stronger, up to 3 times.',
+    'このゲームについて': 'About this game', '非公式のファンメイドです。無料・広告なし。記録は、この端末の中だけに残ります。': 'Unofficial and fan-made. Free, no ads. Your progress stays on this device.',
+    '曲名・歌手名は、曲を紹介するために載せています。曲の試聴は Apple Music のプレーヤーで、曲とジャケットの権利は、それぞれの権利者にあります。': 'Song titles and artist names are shown to introduce the songs. Previews use the Apple Music player; songs and cover art belong to their rights holders.',
+    'このゲームの音楽・効果音・絵・データを取り出して、ゲームの外で使うことはできません。': 'Please don’t extract this game’s music, sound effects, art or data for use outside the game.',
+    '効果音の一部：効果音ラボ／そのほかの音と対戦の音楽、絵は、このゲームのために作ったものです。': 'Some sound effects: Koukaon Lab. All other sounds, battle music and art were made for this game.',
+    'になりました': '— new crown!', '集めた札が': 'You’ve collected over', '種類をこえました。上の王冠を押すと見られます': ' kinds. Tap the crown at the top to see it',
+    'デッキを組みました': 'Deck built', '「デッキ」でいつでも組み直せます': 'You can rebuild it anytime in “Deck”', '見方': 'Guide',
+    '昔の会場（今はありません）': 'Former venue (no longer exists)', '✓ いまのあなたの会場です': '✓ Your current venue', '✓ もう通った会場です': '✓ Already passed',
+    '上がった時にパック +1': 'Pack +1 when you rank up',
+    '推しの歌手を決めました': 'Oshi artist set', 'の札が出やすくなります': ' cards will drop more often',
+    '固定した札が重くて組めません': 'Locked cards are too heavy to build a deck', '固定を1枚やめるか、軽い札に替えてください': 'Unlock one or swap for a lighter card',
+    '札が5枚ありません': 'You don’t have 5 cards', '先にパックを開けてください': 'Open a pack first', '紹介コードをコピーしました': 'Referral code copied',
+    '入れられない文字があります': 'Contains characters that aren’t allowed', 'リンク・メールアドレス・電話番号は入れられません': 'No links, emails or phone numbers',
+    '紹介文を決めました': 'Bio saved', '紹介文を消しました': 'Bio cleared', 'ランキングで、あなたのページを開いた人に見えます': 'Shown to people who open your page from the ranking',
+    '💿 ベストアルバムから外す': '💿 Remove from Best Album', '💿 わたしのベストアルバム（': '💿 My Best Album (', '💿 ベストアルバム（': '💿 Best Album (',
+    'この試合をやめますか？（やめると、相手の勝ちになります）': 'Quit this match? (Quitting gives the win to your opponent)', 'この試合をやめますか？': 'Quit this match?',
+    'ごほうびの回数を戻しました': 'Rewards reset', '次の試合から、またカードがもらえます': 'You can earn cards again from the next match',
+    '会場ランクが上がりました': 'Venue rank up', '全部の札を1枚ずつ入れました': 'Added every card', '記録を消して、最初からやり直しますか？': 'Erase your progress and start over?',
+    // ---- 特性・十八番（traits.js）----
+    '初舞台': 'Debut', '先乗り': 'First In', 'じわじわ': 'Slow Burn', '旅立ち': 'Farewell', '時をこえて': 'Timeless', 'デュエット': 'Duet',
+    'ひとり舞台': 'Solo Act', '声援': 'Cheers', '大音量': 'Full Volume', 'トリ': 'Headliner', '一番手': 'Opening Act',
+    '大賞の夜': 'Grand Prix Night', '最後の合唱': 'Final Chorus', '逆転の一曲': 'Comeback Song', 'アンコール': 'Encore', '嘘から出たまこと': 'Lies Come True',
+    '同期の星': 'Star of the Class', '海をこえて': 'Across the Sea', 'ねばりの一曲': 'Never-Give-Up Song', '情熱の逆転': 'Passionate Comeback', '1981年の顔': 'Face of 1981',
+    '十八番': 'Signature', '出した時': 'On play',
+    // ---- ステージのお題（traits.js）----
+    'ラブソング特集': 'Love Song Special', '泣ける歌特集': 'Tearjerker Special', '応援歌特集': 'Anthem Special', 'ダンスフロア': 'Dance Floor',
+    'テレビの歌番組': 'TV Music Show', '大みそかの舞台': 'New Year’s Eve Show', '新人コーナー': 'Rookie Corner', '大物ゲスト': 'Big-Name Guest',
+    'なつかしの名曲': 'Golden Oldies', 'CD の黄金時代': 'CD Golden Age', '最新ヒット': 'Latest Hits', '満員御礼': 'Sold Out', 'ソロステージ': 'Solo Stage',
+    '世代をこえて': 'Across Generations', 'きずなの広場': 'Bond Plaza',
+    '昼の部': 'Day Stage', '夕方の部': 'Evening Stage', '夜の部': 'Night Stage', '昼': 'Day', '夕方': 'Evening', '夜': 'Night', 'と': '&',
+    // ---- 札の言葉・称号（data.js の words / rules.js の bondWords）----
+    '大賞': 'Grand Prix', 'レコード大賞': 'Japan Record Award', 'ミリオン': 'Million', 'ミリオンセラー': 'Million Seller', '全米1位': 'US #1',
+    'グラミー': 'Grammy', 'グラミー賞': 'Grammy Award', 'CMソング': 'CM Song', 'ロングヒット': 'Long Hit', 'デビュー曲': 'Debut Single',
+    '2人組': 'Duo', '3人組': 'Trio', '4人組': 'Quartet', '5人組': 'Quintet', '6人以上': '6+ Members', '6人以上のグループ': 'Group of 6+',
+    '主題歌': 'Theme Song', '紅白': 'Kohaku', '冬': 'Winter', '春': 'Spring', '夏': 'Summer', '秋': 'Fall', '新人賞': 'Rookie Award',
+    '卒業': 'Graduation', '海外でも人気': 'Popular Abroad',
+    // ---- 絆の名前・点数の内訳（engine.js / ai.js）----
+    '推しの5枚': 'Oshi Five', 'ワンマンライブ': 'One-Man Live', '同じ歌手': 'Same Artist', 'ベストヒット': 'Best Hits', '同期': 'Same Class', '同じ年': 'Same Year',
+    '会場': 'Venue', 'きょうの主役': 'Today’s star', 'ぶつかり': 'Clash',
+    // ---- 会場（rules.js の30か所・venue.js の4種類）----
+    'ライブハウス': 'Live House', 'ホール': 'Hall', '野外フェス': 'Outdoor Fest', 'スタジアム': 'Stadium',
+    'お客さんがすぐ目の前の、小さな会場。': 'A small room with the crowd right in front of you.', '二階席まである、屋根のある会場。': 'An indoor venue with a balcony.',
+    '山の見える、外の大きなステージ。': 'A big outdoor stage with a view of the mountains.', '何万人も入る、外のいちばん大きな会場。': 'The biggest venue, holding tens of thousands.',
+    '距離が近い': 'Up Close', 'じっくり聴かせる': 'Heartfelt Listening', 'みんなで盛り上がる': 'Everyone Hypes Up', '大舞台': 'Grand Stage',
+    '路上ライブ': 'Street Live', 'ギター1本。足を止めてくれた人がお客さん': 'Just a guitar. Anyone who stops to listen is your audience',
+    '下北沢シェルター': 'Shimokitazawa SHELTER', '下北沢の地下のライブハウス': 'A basement live house in Shimokitazawa',
+    '新宿ロフト': 'Shinjuku LOFT', '1976年から続くロックの老舗': 'A legendary rock venue since 1976',
+    '渋谷ジァン・ジァン': 'Shibuya Jean-Jean', '渋谷の公園通りにあった小さな劇場': 'A small theater that stood on Koen-dori, Shibuya',
+    '新宿ルイード': 'Shinjuku RUIDO', '1972年に新宿で開店。新人の登竜門と呼ばれた（いまは 新宿RUIDO K4）': 'Opened in Shinjuku in 1972, known as the gateway for new acts (now Shinjuku RUIDO K4)',
+    '渋谷エッグマン': 'Shibuya eggman', '1981年に公園通りで開店した、渋谷の老舗ライブハウス': 'A veteran Shibuya live house, opened on Koen-dori in 1981',
+    '渋谷クラブクアトロ': 'Shibuya CLUB QUATTRO', '渋谷のまん中のライブハウス': 'A live house in the heart of Shibuya',
+    '日比谷野外音楽堂': 'Hibiya Open-Air Concert Hall', '「野音」。1923年から続く野外音楽堂（建て替えで休館中）': '“Yaon”. An open-air concert hall since 1923 (closed for rebuilding)',
+    '赤坂BLITZ': 'Akasaka BLITZ', '赤坂にあった大きなライブハウス': 'A big live house that stood in Akasaka',
+    'お台場にあった大きなライブハウス': 'A big live house that stood in Odaiba',
+    '渋谷公会堂': 'Shibuya Public Hall', '「渋公」。いまは LINE CUBE SHIBUYA': '“Shibuko”. Now LINE CUBE SHIBUYA',
+    '中野サンプラザ': 'Nakano Sunplaza', '1973年から2023年まであった、「音楽の聖地」と呼ばれたホール': 'A hall called “the holy land of music”, open from 1973 to 2023',
+    '東京厚生年金会館': 'Tokyo Kosei Nenkin Hall', '新宿にあったホール': 'A hall that stood in Shinjuku',
+    '新宿コマ劇場': 'Shinjuku Koma Theater', '演歌の殿堂と呼ばれた劇場': 'A theater known as the temple of enka',
+    'NHKホール': 'NHK Hall', '紅白歌合戦の舞台': 'Home of the Kohaku Song Battle',
+    '田園コロシアム': 'Den-en Coliseum', '田園調布にあった屋外の会場': 'An outdoor venue that stood in Den-en-chofu',
+    '国立代々木競技場 第一体育館': 'Yoyogi National Gymnasium', '1964年の東京オリンピックのために建てられた体育館': 'An arena built for the 1964 Tokyo Olympics',
+    '日本武道館': 'Nippon Budokan', '屋根の上の「玉ねぎ」。ここに立つのが目標': 'The “onion” on the roof. Every artist dreams of playing here',
+    '大阪城ホール': 'Osaka-jo Hall', '大阪のアリーナ。「城ホール」': 'Osaka’s arena, “Shiro Hall”',
+    '横浜アリーナ': 'Yokohama Arena', '「横アリ」。1万人をこえる客席': '“Yokoari”. Over 10,000 seats',
+    'つま恋': 'Tsumagoi', '1975年、吉田拓郎とかぐや姫のオールナイトコンサートの地': 'Site of the 1975 all-night concert by Takuro Yoshida and Kaguyahime',
+    '後楽園球場': 'Korakuen Stadium', '東京ドームの前にあった球場': 'The ballpark before Tokyo Dome',
+    '大阪球場': 'Osaka Stadium', '大阪・難波にあった球場。西城秀樹のスタジアムコンサートで知られる': 'A ballpark in Namba, Osaka, known for Hideki Saijo’s stadium concerts',
+    '西宮スタジアム': 'Nishinomiya Stadium', '兵庫・西宮にあった球場。1968年にザ・タイガースらがコンサート': 'A ballpark in Nishinomiya, Hyogo; The Tigers played there in 1968',
+    '西武球場': 'Seibu Stadium', 'いまのベルーナドーム': 'Today’s Belluna Dome',
+    '横浜スタジアム': 'Yokohama Stadium', '「ハマスタ」。横浜のまん中のスタジアム': '“Hamasta”. A stadium in the heart of Yokohama',
+    '阪神甲子園球場': 'Koshien Stadium', '高校野球の聖地。夏のライブも行われてきた': 'The holy ground of high school baseball, also home to summer concerts',
+    '東京ドーム': 'Tokyo Dome', '約5万5千人。ドームツアーの頂点': 'About 55,000 people. The peak of any dome tour',
+    '国立競技場（旧）': 'National Stadium (old)', '旧 国立競技場。立てた歌手は数えるほど': 'The old National Stadium. Only a handful of artists ever played it',
+    '日産スタジアム': 'Nissan Stadium', '約7万人。日本でいちばん大きいスタジアム': 'About 70,000 people. The largest stadium in Japan',
+    // ---- 札の面（card.js）----
+    // ---- 太字などで分かれた文のかけら ----
+    '🏆 これまで': '🏆 Total', '勝　強敵に': 'W · vs Boss', '勝　少し上の相手に': 'W · vs stronger', '勝　3タテ': 'W · Sweeps',
+    'この会場での決まり：デッキの重さの上限': 'Rules here: weight limit', 'つ　勝ちのごほうび 1日': '· Win rewards/day',
+    '勝ちました！': 'I beat', '負けました…次は勝つ！': 'I lost to', '引き分けでした': 'I drew with',      // シェアの文（{z} {x}…）
+    'お題 絆': 'Theme · Bond', 'お題絆': 'Theme · Bond', '5枚以上そろった歌手': 'Artists with 5+ cards', '人　／　ぜんぶ集めた歌手': '· Completed', 'あと': '', '日で': 'more days:', 'が1枚': 'card', '枚　／　重さは あと': 'more cards · weight left:', '次は': 'Next:', '（ファン あと': '(',
+    '人）で、重さの合計が': 'more fans) raises the weight limit to', 'までになります': '', '5枚・重さの合計は': '5 cards · weight up to', '人。': 'more fans.',
+    'いまのデッキは、あと': 'Your deck can take', 'だけ重い札を入れられます。': 'more weight.',
+    'おまかせは、押すたびにちがうおすすめが出ます（1回目がいちばん強い）。上の札を押すと「推し」「固定」「外す」を選べます。推し・固定の': 'Auto gives a different pick each tap (the first is strongest). Tap a card above to set Oshi, Lock or Remove. Your Oshi/locked',
+    '・ステージを': '· Whoever takes ', '2つ取った方の勝ち': '2 stages wins', 'です。昼が引き分け・夕方を取られても、夜を取って合計で上回れば勝てます。': '. Even with a Day draw and a lost Evening, you can win by taking Night and leading on total.',
+    '時は、負けが決まります。のこりの札は自動で出して、すぐ結果へ進みます（負けた時にもらえるファンと参加のカードは、取ったステージの数では変わりません）。': ', you lose. Remaining cards are played automatically and you go to the results (fans and the consolation card don’t depend on stages taken).',
+    'YouTubeで見る': 'Watch on YouTube', 'MVを見る': 'Watch MV', '♪ 押すと聴けます': '♪ Tap to listen', '公式サイト': 'Official site',
+    'この曲は Apple Music に無いので、試し聞きはできません': 'This song isn’t on Apple Music, so there’s no preview', '初めて引いた日': 'First pulled'
+  };
+
+  // ---------- 数字や名前が入る形（テンプレート）。{n}{m}{k}{v} は数字、それ以外はなんでも ----------
+  // 入った名前は「辞書にそのままある時だけ」英語にする（曲名・歌手名は変えない）
+  var TPL = [
+    // 特性・お題（traits.js）。最後が「人気+{v}」の形は、数字が <em> で分かれた時の前半も自動で登録する
+    ['1ターン目に出すと人気+{v}', 'Played on turn 1: Pop +{v}'],
+    ['だれもいないステージに出すと人気+{v}', 'Played on an empty stage: Pop +{v}'],
+    ['出したあと毎ターン人気+{v}', 'After played: Pop +{v} every turn'],
+    ['、そのあと毎ターン人気+{v}', ', then Pop +{v} every turn'],
+    ['最後のターンに出すと人気+{v}', 'Played on the last turn: Pop +{v}'],
+    ['負けているステージに出すと人気+{v}', 'Played on a stage you’re losing: Pop +{v}'],
+    ['同じステージに仲間がいると人気+{v}', 'With an ally on the same stage: Pop +{v}'],
+    ['ステージに自分1枚だけなら人気+{v}', 'If it’s your only card on the stage: Pop +{v}'],
+    ['同じステージの仲間ぜんぶ人気+{v}', 'All allies on this stage: Pop +{v}'],
+    ['ぶつかった相手の札の人気−{v}', 'Clashing enemy card: Pop −{v}'],
+    ['夜の部に出すと人気+{v}', 'Played on the Night Stage: Pop +{v}'],
+    ['昼の部に出すと人気+{v}', 'Played on the Day Stage: Pop +{v}'],
+    ['このステージが同点なら自分の勝ち。人気+{v}', 'Wins this stage on a tie. Pop +{v}'],
+    ['このステージの仲間ぜんぶ人気+{v}', 'All allies on this stage: Pop +{v}'],
+    ['ステージを先に取られていたら人気+{v}', 'If the opponent took a stage first: Pop +{v}'],
+    ['負けたまま終わりそうな時、人気+{v}', 'If about to end on a loss: Pop +{v}'],
+    ['ぶつかって相性で負けた時、逆に人気+{v}', 'If it loses a clash, instead Pop +{v}'],
+    ['場にある同じ年の自分の札1枚ごとに人気+{v}', 'Per your same-year card in play: Pop +{v}'],
+    ['夕方・夜の部に出すと人気+{v}', 'Played on the Evening or Night Stage: Pop +{v}'],
+    ['「{w}」の札は人気+{v}', '“{w}” cards: Pop +{v}'],
+    ['N と R の札は人気+{v}', 'N and R cards: Pop +{v}'],
+    ['重さ3以上の札は人気+{v}', 'Weight 3+ cards: Pop +{v}'],
+    ['{n}年までの札は人気+{v}', 'Cards up to {n}: Pop +{v}'],
+    ['{n}〜{m}年の札は人気+{v}', 'Cards from {n}–{m}: Pop +{v}'],
+    ['{n}年からの札は人気+{v}', 'Cards from {n} on: Pop +{v}'],
+    ['の札は人気+{v}', 'cards: Pop +{v}'],
+    ['札の枚数が多い方に+{v}', 'Side with more cards: +{v}'],
+    ['1枚だけ置いた方に+{v}', 'Side with just 1 card: +{v}'],
+    ['年がちがう札1枚ごとに+{v}', 'Per card from a different year: +{v}'],
+    ['このステージの絆は{v}倍', 'Bonds on this stage ×{v}'],
+    // 絆の名前・内訳（engine.js / ai.js）
+    ['絆 同期 {n}', 'Bond: Same Class {n}'], ['絆 同じ年 {n}', 'Bond: Same Year {n}'], ['絆 ベストヒット{n}', 'Bond: Best Hits {n}'],
+    ['ベストヒット{n}', 'Best Hits {n}'], ['絆 {w}', 'Bond: {w}'],
+    ['同じ歌手「{x}」', 'Same artist: {x}'], ['同じ年「{n}年」', 'Same year: {n}'], ['称号「{w}」', 'Honor: {w}'], ['歌手「{x}」', 'Artist “{x}”'],
+    // パック・プレゼント
+    ['遊んだ日 {n}日目のプレゼント', 'Day {n} gift'], ['第{n}弾', 'VOL.{n}'], ['{n}弾', '{n}'],
+    ['あと{n}回で限定盤', '{n} more to Limited Edition'], ['人気+{n}', 'Pop +{n}'],
+    ['重ね {n}／3　{x}', 'Stack {n}/3 · {x}'], ['重ね {n}／3', 'Stack {n}/3'], ['重ね{n}', 'Stack {n}'],
+    ['{n}／{m}　画面を押すと次へ', '{n}/{m} · Tap to continue'], ['重なった！ 重ね {n}', 'Stacked! Stack {n}'],
+    ['絆ができました：同じ歌手「{x}」', 'New bond: same artist {x}'], ['同じステージに出すと人気+{n}', 'Same stage: Pop +{n}'],
+    ['同じパックをもう1つ開ける（あと{n}）', 'Open the same pack again ({n} left)'],
+    ['🎁 次のパックの5枚目は {a}（{b}）', '🎁 Next pack’s 5th card: {a} ({b})'],
+    ['このパックで出るカードを見る（{n}枚）', 'Cards in this pack ({n})'], ['{x} で出るカード', '{x} — cards'],
+    ['今日はあと {n} パック', '{n} packs left today'],
+    // 図鑑・札の説明
+    ['同じ年（{n}年）の札：{m}枚', 'Same year ({n}): {m} cards'], ['同じ年（{n}年）の札：', 'Same year ({n}): '],
+    ['{a} は 1〜4枚目で {n}%・5枚目で {m}%', '{a}: {n}% for cards 1–4, {m}% for card 5'],
+    ['持っています（重ね {n}／3）', 'Owned (Stack {n}/3)'], ['つづきを見る（あと {n} 枚）', 'Show more ({n} left)'],
+    ['いま：{x} だけ', 'Showing: {x} only'], ['しぼりこむ {x}', 'Filter {x}'],
+    ['持っている札 {n}／{m}。どのパックを開けても、4枚目が {k}% でこの歌手の札になります。', 'Owned {n}/{m}. In any pack, card 4 is this artist {k}% of the time.'],
+    ['決めると、どのパックを開けても、4枚目が {n}% でその歌手の札になります。5枚そろえて「推しの5枚」をねらえます。', 'Once chosen, card 4 of any pack is that artist {n}% of the time. Collect 5 to aim for “Oshi Five”.'],
+    ['決めた歌手の札が、パックの4枚目に {n}% で出ます（どのパックを開けても）。いつでも変えられます。名前の横は「持っている札／ぜんぶの札」。', 'Your chosen artist appears as card 4 {n}% of the time (in any pack). Change anytime. Next to each name: owned / total.'],
+    ['5枚目は R 以上。「推しの歌手」を決めると、4枚目が {n}% でその歌手の札。10パックごとに SSR 以上が1枚。同じ札は3回まで重なって少し強くなります。', 'Card 5 is R or better. With an oshi artist, card 4 is that artist {n}% of the time. Every 10 packs: 1 SSR+. Duplicates stack up to 3 times and get a bit stronger.'],
+    ['ぜんぶで {n} 枚。', '{n} cards in total. '], ['2枚で 人気+{n}', '2 cards: Pop +{n}'],
+    ['持っている {n} 枚／合計 {m} 枚', 'Owned {n} / {m} total'],
+    ['「{x}」の札', '“{x}” cards'], ['「{x}」と同じ言葉の札', 'Cards sharing tags with “{x}”'], ['「{x}」の絆', 'Bonds of “{x}”'],
+    ['で効く言葉です（お題が「{x}」のステージに出すと、点数が上がります）。', ' theme (play it on a stage with the theme “{x}” to score more).'],
+    ['裏の「{a}」は、表の「{b}」と同じです。', '“{a}” on the back is the same as “{b}” on the front.'],
+    ['{n}年', '{n}'], ['{n}年代', '{n}s'], ['{n}／{m}枚', '{n}/{m} cards'], ['{n}枚', '{n} cards'], ['+{n}枚', '+{n} cards'],
+    // デッキ
+    ['推し・固定の {n} 枚を入れた、いちばん強い組み合わせ', 'Strongest build with your {n} Oshi/locked cards'],
+    ['いちばん強い組み合わせ（絆 {x}）', 'Strongest build (bond: {x})'], ['絆 {x} でそろえた形（世代をまたぐ）', 'Bond build: {x} (across eras)'],
+    ['絆 {x} でそろえた形', 'Bond build: {x}'],
+    ['おすすめ {n}／{m}：{x}（総合力 {k}）', 'Pick {n}/{m}: {x} (Power {k})'],
+    ['いまのデッキは、あと {n} だけ重い札を入れられます。', 'Your deck can take {n} more weight.'],
+    ['次は {x}（ファン あと {n} 人）で、重さの合計が {m} までになります', 'Next: {x} ({n} more fans) raises the weight limit to {m}'],
+    ['5枚・重さの合計は {n} まで', '5 cards · weight up to {n}'], ['総合力 {n}', 'Power {n}'], ['重さ {n}／{m}', 'Weight {n}/{m}'],
+    ['同じステージに2枚で+{n}、3枚で+{m}。出したステージぜんぶに+{k}', 'Same stage: 2 cards +{n}, 3 cards +{m}. Every stage played +{k}'],
+    ['同じステージに2枚で+{n}、3枚で+{m}', 'Same stage: 2 cards +{n}, 3 cards +{m}'],
+    ['Fabas の札を出したステージに人気+{n}', 'Each stage with a Fabas card: Pop +{n}'],
+    ['「{x}」：デッキが上限より {n} 軽いので、この1枚の人気+{m}', '“{x}”: deck is {n} under the limit, so this card gets Pop +{m}'],
+    ['デッキが上限より {n} 軽いです。上の札を押して「推し」を決めると、その1枚が人気+{m}', 'Your deck is {n} under the limit. Tap a card above and make it your “Oshi” for Pop +{m}'],
+    ['推し・固定の {n} 枚は、おまかせで入れ替わりません。', 'Your {n} Oshi/locked card(s) stay when you use Auto.'],
+    ['持っている札（{n}）', 'Your cards ({n})'], ['持っている札 {n}／{m}', 'Owned {n}/{m}'],
+    ['推し＝デッキの主役に決める1枚（1枚だけ）。①デッキが上限 {n} より軽い分だけ、その1枚の人気が上がります（いまなら +{m}）。②「おまかせで組む」を押しても外れません。', 'Oshi = your deck’s star (just 1 card). ① It gains Pop for every point your deck is under the {n} limit (now +{m}). ② It stays when you use “Auto build”.'],
+    ['あと {n} 枚　／　重さは あと {m} まで', '{n} more cards · {m} weight left'], ['重くて入らない札（{n}）', 'Too heavy to add ({n})'],
+    ['{n} おはこ', '{n} Main'], ['{n} 作戦{m}', '{n} Plan {m}'],
+    // 自分のページ・王冠・会場
+    ['会場ランク {n}／{m}　{x}　{k}勝', 'Venue rank {n}/{m} · {x} · {k} W'], ['会場ランク {n}／{m}　ファン {k} 人　{w}勝', 'Venue rank {n}/{m} · {k} fans · {w} W'],
+    ['会場ランク {n}／{m}', 'Venue rank {n}/{m}'], ['集めた札 {n} 種類／{m}', 'Collected {n} kinds / {m}'],
+    ['あと {n} 種類で「{x}」。', '{n} more kinds for the {x}. '], ['5枚以上そろった歌手 ★ {n} 人　／　ぜんぶ集めた歌手 ◎ {m} 人', 'Artists with 5+ cards ★ {n} · completed ◎ {m}'],
+    ['{x} マスター', '{x} Master'], ['ほか {n} 種類', '+{n} more'], ['ほか {n}', '+{n} more'],
+    ['🏠 留守番デッキの成績　{n}勝 {m}敗', '🏠 Away deck record {n}W {m}L'], ['{n}勝 {m}敗', '{n}W {m}L'], ['{n}勝 {m}敗 {k}分', '{n}W {m}L {k}D'], ['{n}勝', '{n} W'],
+    ['💿 わたしのベストアルバム（{n}曲）', '💿 My Best Album ({n} songs)'], ['💿 ベストアルバム（{n}曲）', '💿 Best Album ({n} songs)'],
+    ['自分で選んだ曲 {n}／12。札を押すと大きく見られて、ここから外せます', 'Hand-picked {n}/12. Tap a card to enlarge or remove it'],
+    ['ファン {n} 人', '{n} fans'], ['ファン +{n} 人', 'Fans +{n}'], ['いま {n} 人', 'Now {n}'], ['あと {n} 人', '{n} more fans'],
+    ['次の会場「{x}」まで あと {n} 人。', '{n} more fans to “{x}”. '], ['会場の道のりを見る（{n}の会場と特典）', 'Venue ladder ({n} venues and perks)'],
+    ['🏆 これまで {a} 勝　強敵に {b} 勝　少し上の相手に {c} 勝　3タテ {d} 回', '🏆 Total {a} W · vs Boss {b} W · vs stronger {c} W · Sweeps {d}'],
+    ['次の特典：{x}（あと {n} 人）で {y}', 'Next perk: {x} ({n} more fans): {y}'],
+    ['{n} 人で上がれます（あと {m} 人）', 'Unlock at {n} fans ({m} more)'], ['ファン {n} 人で上がれます（あと {m} 人）', 'Unlock at {n} fans ({m} more)'],
+    ['デッキの重さの上限 {n}', 'Deck weight limit {n}'], ['毎日のパック {n}つ', 'Daily packs {n}'], ['勝ちのごほうび 1日 {n}回', 'Win rewards {n}/day'],
+    ['推しの歌手の出やすさ {n}%', 'Oshi artist rate {n}%'], ['記念のカード（{x} 以上）', 'Milestone card ({x}+)'], ['記念のカード「{x}」（{y}）', 'Milestone card “{x}” ({y})'],
+    ['この会場での決まり：デッキの重さの上限 {n}　毎日のパック {m}つ　勝ちのごほうび 1日 {k}回', 'Rules here: weight limit {n} · daily packs {m} · win rewards {k}/day'],
+    ['{n}つ上がった', '+{n} ranks'], ['{x} へ（{n}／{m}）', 'to {x} ({n}/{m})'], ['パック +{n}', 'Pack +{n}'], ['上がると {x}', 'Rank up: {x}'],
+    ['👑 {x} になりました', '👑 {x} earned'], ['集めた札が {n} 種類をこえました。上の王冠を押すと見られます', 'You’ve collected over {n} kinds. Tap the crown at the top to see it'],
+    ['いま {n}', 'Now {n}'],
+    // ミッション・スタンプ・主役
+    ['スタンプ {n} 個目のプレゼント', 'Stamp #{n} gift'], ['今日のパックの5枚目が {x} になります', 'Today’s pack card 5 will be {x}'],
+    ['{n}／3', '{n}/3'], ['この歌手の札は、今日の対戦で人気 +{n}（持っている札 {m} 枚）', 'This artist’s cards get Pop +{n} in today’s battles (you own {m})'],
+    ['この歌手の札は、今日の対戦で人気 +{n}', 'This artist’s cards get Pop +{n} in today’s battles'],
+    ['今日はあと {n} 回', '{n} left today'], ['ファン +{n}', 'Fans +{n}'],
+    // 相手を選ぶ・対戦
+    ['{x} のデッキ', '{x}’s deck'], ['Fabas の {x}', 'Fabas: {x}'], ['総合力 {n}　（あなた {m}）', 'Power {n} (you {m})'],
+    ['ぜんぶ [{a}] の札。あなたのデッキに多い [{b}] に強い', 'All [{a}] cards. Strong against [{b}], common in your deck'],
+    ['重さ {n}　人気 {m}', 'Weight {n} · Pop {m}'], ['特性「{x}」：{y}', 'Skill “{x}”: {y}'],
+    ['{x} でフェス開始', '{x}: the fest begins'], ['あと{n}ターンで決着', 'Ends in {n} turns'], ['あと{n}ターン', '{n} turns left'],
+    ['ターン {n}／{m}', 'Turn {n}/{m}'], ['会場の効き目「{x}」', 'Venue effect “{x}”'], ['きょうの会場の効き目「{x}」', 'Today’s venue effect “{x}”'],
+    ['ここに置くと {n}', 'Place here: {n}'], ['あなたの合計 {n} → {m}', 'Your total {n} → {m}'],
+    ['{x} を {y} に出す', 'Play {x} on {y}'], ['{x} は {y} に強い', '{x} beats {y}'], ['{x} おわり', '{x} over'],
+    ['あなたの勝ち（{n} － {m}）', 'You win ({n} – {m})'], ['相手の勝ち（{n} － {m}）', 'Opponent wins ({n} – {m})'], ['引き分け（{n} － {m}）', 'Draw ({n} – {m})'],
+    ['あなたの札が人気+{n}', 'Your card Pop +{n}'], ['相手の札が人気+{n}', 'Opponent’s card Pop +{n}'],
+    ['元の人気 {n}', 'Base Pop {n}'], ['{x} のうちわけ', '{x} breakdown'], ['今日のごほうびは あと {n} 回', 'Rewards left today: {n}'], ['今日の残念賞は あと {n} 回', 'Consolation prizes left today: {n}'],
+    ['{x} の札が {n} 枚。あと {m} 枚で「推しの5枚」がねらえます。', '{n} {x} cards. {m} more for an “Oshi Five”.'],
+    ['取ったステージ　あなた {n} － {m} 相手', 'Stages taken: You {n} – {m} Opponent'], ['（同じ数なので人気の合計 {n} － {m} で決定）', ' (tied, decided by total Pop {n} – {m})'],
+    ['いちばん惜しかったのは {x}。あと {n} で取れていました。', 'Closest call: {x}. Just {n} more and you’d have taken it.'],
+    ['勝ったわけ：「{x}」が効きました（合わせて +{n}）。', 'Why you won: “{x}” helped (+{n} total).'],
+    ['相手（{x}）のデッキ', '{x}’s deck'], ['{n} 位', '#{n}'], ['あなたは {n} 位', 'You are #{n}'], ['{n}位　{x}', '#{n} {x}'],
+    ['総合力 {n}　留守番の成績 {m}勝 {k}敗', 'Power {n} · away record {m}W {k}L'],
+    ['🏠 あなたの留守番デッキ（いちばん強いデッキが自動で置かれます）の成績　{n}勝 {m}敗', '🏠 Your away deck record (your strongest deck is posted automatically): {n}W {m}L'],
+    ['あなたのデッキが {n}勝 {m}敗 しました', 'your deck went {n}W {m}L'],
+    ['{x} さんが、いま対戦の画面にいます', '{x} is on the Battle screen now'],
+    ['パックの券 {n} 枚と、SSR・SSSR のカードをもらいました', 'Received {n} pack tickets plus SSR and SSSR cards'],
+    ['{x} さん（総合力 {n}）から、対戦の申し込みが来ました。', '{x} (Power {n}) challenged you.'],
+    ['あと {n} 秒で、自動で断ります', 'Auto-decline in {n} sec'], ['{x} さんの返事を待っています…', 'Waiting for {x} to reply…'],
+    ['あと {n} 秒。', '{n} sec left. '], ['かわりに {x} さんのデッキと、留守番ライブで戦います', 'Instead, you’ll battle {x}’s deck as an away live'],
+    ['いまのデッキ（総合力 {n}）で戦います。', 'Battling with your current deck (Power {n}).'], ['相手をさがしています…　あと {n} 秒', 'Looking for an opponent… {n} sec left'],
+    ['⏱ のこり {n} 秒', '⏱ {n} sec left'], ['のこり {n} 秒', '{n} sec left'],
+    ['この人の留守番デッキの成績　{n}勝 {m}敗', 'This player’s away deck record {n}W {m}L'], ['Fabas 公式の留守番デッキ（{x}）', 'Fabas official away deck ({x})'],
+    ['🎉 あなたの紹介で、{n}人が始めました！', '🎉 Thanks to you, {n} people started playing!'], ['ごほうびに、パックの券を {n} 枚。', 'Reward: {n} pack tickets. '],
+    ['これまでに紹介した人 {n}人（ごほうびは10人まで）', 'Referred so far: {n} (rewards up to 10)'],
+    ['パックの券を {n} 枚 もらいました！', 'You got {n} pack tickets!'], ['このコードは期限が切れています（{x} まで）', 'This code has expired (valid until {x})'],
+    ['🎁 パックの券 +{n}', '🎁 Pack ticket +{n}'], ['今日はあと {n} パック開けられます', '{n} packs left to open today'],
+    ['いまは置き場に届いていません（{x}）。電波がもどれば、自動でそろいます。', 'Not reaching the server right now ({x}). It will sync once you are back online.'],
+    ['札が {n} 種類ふえました', '{n} new kinds of cards'], ['いま {n} 人・{x}', 'Now {n} fans · {x}'],
+    ['{x} の札が出やすくなります', '{x} cards will drop more often'], ['🔊 音 {n}', '🔊 Sound {n}'],
+    ['{x}・{y} が決着', '{x} · {y} end'], ['{x} が決着', '{x} ends'], ['戦績　{n}勝 {m}敗 {k}分', 'Record {n}W {m}L {k}D'],
+    ['推しフェス おはこカードバトルで {x}（{y}）に{z}（{n}－{m}）\n好きな曲がカードになる、無料のカードゲームです。 #推しフェス', '{z} {x} ({y}) in Oshi Fes ({n}–{m})\nA free card game where your favorite songs become cards. #OshiFes'],
+    ['あなた {n} － {m} 相手', 'You {n} – {m} Opponent'], ['総合力 {n}　｜　{x}　｜　#推しフェス', 'Power {n} | {x} | #OshiFes'],
+    ['{x}  vs  {y}（{z}）', '{x}  vs  {y} ({z})'],
+    ['重さ {n}　人気 {m}　印', 'Weight {n} · Pop {m} · Type'], ['次の会場「{x}」まで あと', 'Next venue “{x}”:'], ['？{n}枚', '? {n}'],
+    ['札の左上の数字。5枚で {n} まで', 'Number at top-left. 5 cards up to {n}'],
+    ['称号（世代をまたいでそろう・{n}種）', 'Honors (across eras · {n} kinds)'],
+    ['同じ歌手（{n}組のうち、絆ができる {m}組）', 'Same artist ({n} groups, {m} ready to bond)'], ['同じ年（{n}組のうち、絆ができる {m}組）', 'Same year ({n} groups, {m} ready to bond)'],
+    ['お題が「きずなの広場」のステージでは、絆の点が{n}倍になります。', 'On a stage with the “Bond Plaza” theme, bond points are ×{n}.'],
+    ['固定＝「おまかせで組む」を押しても、この札は入れ替わりません（人気は変わりません）。推しと合わせて4枚まで（いま {n} 枚）。', 'Lock = this card stays when you use “Auto build” (Pop unchanged). Up to 4 with Oshi (now {n}).'],
+    ['{x}。3つのステージぜんぶで、あなたにも相手にも効きます。ステージごとの「お題」は、これとは別に毎回変わります。', '{x}. It applies on all 3 stages, for both sides. Each stage also has its own theme that changes every battle.'],
+    ['同じターンに同じステージへ出すと「ぶつかり」。勝った札の人気が+{n}。', 'Cards played on the same stage in the same turn “clash”. The winner gets Pop +{n}.'],
+    ['、勝った札の人気が+{n}。', ', and the winner gets Pop +{n}.'],
+    ['時は、最後まで続きます。3つとも取ると「完全勝利（3タテ）」で、ファンが{n}倍になり、ごほうびのカードも良くなります。', ', the match continues to the end. Take all 3 for a “perfect sweep”: fans ×{n} and a better reward card.'],
+    ['左上の丸＝重さ（デッキ5枚の合計は{n}まで）。右上の大きい数字＝人気（強さ）。「昭和の名曲」のパックの札は、人気が{m}倍です。その横の印＝種類。下の白い箱＝その札の特性。', 'Top-left circle = weight (5-card deck total up to {n}). Big number top-right = Pop (strength). Cards from the “Showa Classics” pack have Pop ×{m}. The icon next to it = type. The white box below = the card’s skill.'],
+    ['種類で「{x}」。{y}', 'more kinds to the {x}. {y}'], ['種類で「{x}」。', 'more kinds to the {x}.'],
+    ['🎉 会場が上がって、デッキの重さの上限が {n} → {m} になりました！', '🎉 Venue up! Deck weight limit {n} → {m}!'],
+    ['ぜんぶ [{a}] の札。あなたのデッキに多い [{b}] に強い', 'All [{a}] cards — strong against [{b}], your deck’s most common type'],
+    ['[{a}] を多くしたデッキなら、逆にこちらが有利', 'A deck heavy on [{a}] turns the tables'],
+    ['（同じステージでぶつかると、相手に +{n}）', ' (when they clash on the same stage, the opponent gets +{n})'],
+    ['デッキの重さの上限 {n} → {m}', 'Deck weight limit {n} → {m}'], ['毎日のパック {n} → {m}つ', 'Daily packs {n} → {m}'],
+    ['勝ちのごほうび 1日 {n} → {m}回', 'Win rewards/day {n} → {m}'], ['推しの歌手の出やすさ {n} → {m}%', 'Oshi artist rate {n} → {m}%'],
+    ['（あと {n} 人）で {x}', '({n} more fans): {x}'], ['{n} 人', '{n} fans'], ['★ {x}', '★ {x}'],
+    ['{x}決着', '{x} ends'], ['へ（{n}／{m}）', ' ({n}/{m})'], ['もっと見る（あと {n} 枚）', 'Show more ({n} left)'],
+    ['取ったステージ　あなた {n} － {m} 相手　（同じ数なので人気の合計 {k} － {v} で決定）', 'Stages taken: You {n} – {m} Opponent (tied, decided by total Pop {k} – {v})'],
+    ['{x}：{y}', '{x}: {y}'],
+    ['（{x}）', '({x})'], ['{x}　{n}', '{x} {n}'], ['{x}「{y}」', '{x}: {y}']
+  ];
+
+  // ---------- 置きかえのしくみ ----------
+  var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  var TPLC = [];
+  TPL.forEach(function (p) {
+    var names = [], src = '^' + esc(p[0]).replace(/\\\{(\w)\\\}/g, function (m, k) { names.push(k); return /[nmkv]/.test(k) ? '([-+−]?[\\d,.]+%?)' : '([\\s\\S]+?)'; }) + '$';
+    var lit = p[0].split(/\{\w\}/).sort(function (a, b) { return b.length - a.length; })[0];      // 先に indexOf で軽くふるいにかける
+    TPLC.push({ re: new RegExp(src), names: names, en: p[1], lit: lit });
+    // 「…人気+{v}」の前半だけ（数字が <em> で別になる時）も辞書へ
+    var m = /^([\s\S]+?)\+\{v\}$/.exec(p[0]), e = /^([\s\S]+?)\s*\+\{v\}$/.exec(p[1]);
+    if (m && e && EN[m[1]] === undefined) EN[m[1]] = e[1] + ' ';
+  });
+  var cache = {}, done = {};      // done: 英語にした結果。もう一度通っても、そのまま返す（曲名入りの文を2度置きかえない）
+  // 曲名・歌手名の一覧（data.js）。これと同じ文字は、部分の置きかえをしない（曲名がこわれないように）
+  var NAMES = null;
+  function isName(s) {
+    if (!NAMES) { NAMES = {}; (root.CARDS || []).forEach(function (c) { NAMES[c.title] = 1; NAMES[c.artist] = 1; if (c.sub) NAMES[c.sub] = 1; }); }
+    return NAMES[s] === 1;
+  }
+  // テンプレートに入った部分: 辞書 → テンプレート → 曲名ならそのまま → 部分の置きかえ
+  function capT(v) {
+    var c = v.trim(); if (!JP.test(c)) return v;
+    if (EN[c] !== undefined) return EN[c];
+    if (isName(c)) return c;
+    var r = tpl(c); if (r !== null) return r;
+    return subst(c);
+  }
+  function tpl(core) {
+    for (var i = 0; i < TPLC.length; i++) {
+      var t = TPLC[i]; if (t.lit && core.indexOf(t.lit) < 0) continue;
+      var m = t.re.exec(core); if (!m) continue;
+      var out = t.en;
+      t.names.forEach(function (k, j) { var v = m[j + 1]; out = out.replace('{' + k + '}', /[nmkv]/.test(k) ? v : capT(v)); });
+      return out;
+    }
+    return null;
+  }
+  // 知っている言葉を部分ごとに置きかえる（長い言葉から）。2文字以上の言葉だけ使う
+  // 部分の置きかえに使わない言葉（短くて、曲名や文の中にまぎれやすい・意味が場面で変わる）
+  var NOSUB = ['強い', 'に強い', 'から', 'あなた', 'いま', '負け', '勝ち', 'に強く、', 'に弱い。', 'まで', 'あと', 'おわり', '途中', '見方', '置くと', '決着', 'が決着', 'で決着',
+    '矢印の先に', 'ほか', '一覧', '空き', 'やめる', 'すべて', '説明', '相手', 'トリ',
+    '人。', '日で', 'が1枚', '次は', '日目', 'ぜんぶ', '枚入り'];
+  var SUBRE = null;
+  function subst(core) {
+    if (!SUBRE) {
+      // 辞書の言葉と曲名・歌手名を1つの探し方にまとめ、長い方を先に当てる（同じ長さなら辞書が先）。
+      // 曲名に当たった所はそのまま守り、辞書に当たった所だけ英語にする
+      isName('');
+      var ks = Object.keys(EN).filter(function (k) { return (k.length >= 2 || '春夏秋冬'.indexOf(k) >= 0) && JPK.test(k) && EN[k] && NOSUB.indexOf(k) < 0; });
+      var nm = Object.keys(NAMES).filter(function (k) { return k.length >= 2 && JPK.test(k) && EN[k] === undefined; });
+      SUBRE = new RegExp(ks.map(function (k) { return [k, 0]; }).concat(nm.map(function (k) { return [k, 1]; }))
+        .sort(function (a, b) { return b[0].length - a[0].length || a[1] - b[1]; }).map(function (x) { return esc(x[0]); }).join('|'), 'g');
+    }
+    var keep = [];
+    var s = core.replace(SUBRE, function (m) {
+      if (EN[m] !== undefined) return ' ' + EN[m].trim() + ' ';
+      keep.push(m); return '\u0001' + (keep.length - 1) + '\u0002';      // 曲名・歌手名はそのまま
+    });
+    s = s.replace(/(\d{4})年/g, '$1');
+    if (!JPW.test(s.replace(/\u0001\d+\u0002/g, ''))) s = punct(s);       // 名前が残っていない時だけ記号も英語の形へ
+    s = s.replace(/\u0001(\d+)\u0002/g, function (m, i) { return keep[+i]; });
+    return tidy(s);
+  }
+  var PUN = { '（': ' (', '）': ') ', '：': ': ', '、': ', ', '。': '. ', '！': '! ', '？': '? ', '／': '/', '・': ' · ', '「': '“', '」': '”', '『': '“', '』': '”', '　': ' ', '〜': '–', '～': '–', '－': ' – ', '＋': '+', '＝': ' = ', '｜': ' | ' };
+  function punct(s) { return s.replace(/[（）：、。！？／・「」『』　〜～－＋＝｜]/g, function (c) { return PUN[c]; }); }
+  function tidy(s) { return s.replace(/[  ]{2,}/g, ' ').replace(/ ([,.:;!?)%”’])/g, '$1').replace(/([(“]) /g, '$1').replace(/([+−]) (\d)/g, '$1$2').trim(); }
+
+  // 1つの文字列を英語にする（日本語の時は、そのまま返す）
+  function T(s) {
+    if (lang !== 'en' || s == null) return s;
+    s = String(s);
+    if (!JP.test(s)) return s;
+    if (cache[s] !== undefined) return cache[s];
+    if (done[s]) return s;
+    var m = /^([\s　]*)([\s\S]*?)([\s　]*)$/.exec(s), lead = m[1].replace(/　/g, ' '), core = m[2], trail = m[3].replace(/　/g, ' '), r;
+    if (EN[core] !== undefined) r = EN[core];
+    else if (isName(core)) r = core;      // 曲名・歌手名そのもの
+    else if ((r = tpl(core)) === null) r = subst(core);
+    r = lead + r + trail; done[r] = 1; done[r.trim()] = 1;
+    return (cache[s] = r);
+  }
+
+  // ---------- 画面の見張り（英語の時だけ）----------
+  // 曲名・歌手名・曲の説明・自由な説明タグは置きかえない（年の「年」だけ取る）
+  var SKIP = '.ctt,.cta,.cyr,.ctr,.ctags,.mn,.mar,.ampw,.art,.ma,.jk,.nf b,.nf span,.invu,script,style,textarea,input';
+  var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
+  function trText(n) {
+    var v = n.nodeValue; if (!v || !JP.test(v)) return;
+    var p = n.parentNode;
+    if (p && p.closest && p.closest(SKIP)) { var y = v.replace(/(\d{4})年/g, '$1'); if (y !== v) n.nodeValue = y; return; }
+    if (/^\s*[●○]/.test(v)) return;      // 「● 曲名」の行（絆の一覧）は曲名なので、そのまま
+    var t = T(v); if (t !== v) n.nodeValue = t;
+  }
+  function trEl(el) {
+    for (var i = 0; i < ATTRS.length; i++) { var a = el.getAttribute(ATTRS[i]); if (a && JP.test(a)) { var t = T(a); if (t !== a) el.setAttribute(ATTRS[i], t); } }
+  }
+  function walk(root0) {
+    if (root0.nodeType === 3) return trText(root0);
+    if (root0.nodeType !== 1) return;
+    trEl(root0);
+    var w = document.createTreeWalker(root0, 5, null), n;      // 1=要素 + 4=テキスト
+    while ((n = w.nextNode())) { if (n.nodeType === 3) trText(n); else trEl(n); }
+  }
+  function watch() {
+    document.documentElement.lang = 'en';
+    document.title = EN['推しフェス ― おはこカードバトル'];
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute('content', 'Free, no ads. Collect 2,000 Japanese hit songs from the Showa era to today as cards and battle with 5-card decks. An unofficial fan-made game. Listen to any song on Apple Music.');
+    // CSS の content: で出る文字（デッキに入っている印・おすすめの印）
+    var st = document.createElement('style');
+    st.textContent = '.own .oc.in::after{content:"IN DECK"!important}.hand .hc.rec::before{content:"BEST"!important}';
+    document.head.appendChild(st);
+    walk(document.body);
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        if (m.type === 'childList') m.addedNodes.forEach(walk);
+        else if (m.type === 'characterData') trText(m.target);
+        else if (m.type === 'attributes') trEl(m.target);
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+
+  // ---------- 言葉の切りかえ（ボタンから）----------
+  function setLang(l) {
+    try { root.localStorage.setItem(KEY, l); } catch (e) { /* 覚えられなくても、その場では切りかえる */ }
+    // URL の ?lang= も新しい方に直してから読み直す（そのままだと元の言葉に戻るため）
+    var u = location.pathname + (location.search.replace(/([?&])lang=(en|ja)&?/, '$1').replace(/[?&]$/, '') || '');
+    u += (u.indexOf('?') >= 0 ? '&' : '?') + 'lang=' + l + location.hash;
+    location.replace(u);
+  }
+  // 切りかえボタンの HTML（英語の時は「日本語」、日本語の時は「English」と出す）。data-a="lang" は app.js が受ける
+  function btn(cls) { return '<button class="btn sm lngb' + (cls ? ' ' + cls : '') + '" data-a="lang" lang="' + (lang === 'en' ? 'ja' : 'en') + '">' + (lang === 'en' ? '🌐 日本語' : '🌐 English') + '</button>'; }
+
+  root.I18N = { lang: lang, T: T, setLang: setLang, btn: btn, toggle: function () { setLang(lang === 'en' ? 'ja' : 'en'); } };
+  root.T = T;
+  if (lang === 'en' && root.document) {
+    if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
