@@ -2590,7 +2590,7 @@
     tReward: function () { S.data.reward.left = R.rewardPerDay; S.data.reward.lose = R.rewardPerDay; S.save(); toast('ごほうびの回数を戻しました', '次の試合から、またカードがもらえます'); if (view === 'vs' && !B) renderVs(); },
     tPacks: function () { S.data.packs.left += 5; S.save(); renderPack(); },
     tFans: function () { var up = addFans(250); S.save(); nav(view); toast(up ? '会場ランクが上がりました' : 'ファン+250', 'いま ' + S.data.fans + ' 人・' + R.rank[curRank()].place); },
-    tStart: function (v) { if ((v === '1') !== Snd.on) Snd.toggle(); sndBtn(); var t = $('ttl0'); if (t) { t.classList.add('out'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 420); } homeBgm(); setTimeout(fbCheck, 1500); },
+    tStart: function (v) { if ((v === '1') !== Snd.on) Snd.toggle(); sndBtn(); var t = $('ttl0'); if (t) { t.classList.add('out'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 420); } homeBgm(); },
     lang: function () { if (window.I18N) I18N.toggle(); },      // 言葉の切りかえ（English / 日本語）。選んだ方を覚えて読み直す
     aboutTog: function () { S.data.aboutOff = !(S.data.aboutOff === true); S.save(); renderPack(); var e = document.querySelector('.about2'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center' }); },      // いちばん下の「完全無料」の説明の ON／OFF（はじめは ON）
     ownTog: function () { S.data.ownOpen = !(S.data.ownOpen === true); S.save(); renderDeck(); var e = $('ownh'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'start' }); },
@@ -2664,6 +2664,7 @@
     var bgm = /[?&]bg=(\d)/.exec(location.search); if (bgm) document.body.classList.add('bg' + bgm[1]);
     nav('pack');
     titleScreen();
+    setTimeout(fbCheck, 2500);      // ご意見箱のお礼が届いていれば受け取る（最初の画面はふだん出ないので、開いた時に見る）
     var rs; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(function () { if (B) renderBattle(); else if (ov.hidden) nav(view); }, 150); });
   }
   window.App = { toast: toast, vsOpps: function () { if (!VS.opps) makeOpps(); return VS.opps; }, myDeck: function () { return S.deck(); }, crown: crownSvg, logo: logoSvg, pack: packSvg, nav: nav, S: S, battle: function () { return B; }, init: init, demoReward: demoReward, demoStackReward: function (rar, k) { var c = CARDS.filter(function (x) { return x.rar === rar; })[0]; ov.innerHTML = '<div class="result"><div class="big w">勝ち！</div>' + rewardHtml(c.id, { stack: k, isNew: false, over: false }, true, 2) + '</div>'; ov.hidden = false; }, demoSum: demoSum, opps: function () { return VS.opps; } };
