@@ -2418,3 +2418,53 @@ body.still .snowfx i{animation:none}
 .wkrate small{display:block;font-size:11px;color:#bdb6d2;line-height:1.35}
 .wkodd{margin:2px 0 0;font-size:10.5px;line-height:1.3;color:#cfc8e6;display:flex;flex-direction:column;align-items:center}
 @media (max-width:520px){.wkrate p{font-size:11.5px}.wkodd{font-size:9.5px}}
+
+/* ===== 12/10 夜 内田さん: 新カードの窓の並び替え・「見る」ボタンを目立たせる ===== */
+.sdp .btn.sdgo{display:block;width:100%;margin-top:2px;padding:9px 6px;min-height:0;font-size:15px;font-weight:900;color:#2a1400;border:2px solid #fff6d0;border-radius:12px;background:linear-gradient(135deg,#fff3b0,#ffd250 45%,#ffb13c);box-shadow:0 0 0 2px rgba(255,90,160,.0),0 0 16px rgba(255,210,80,.75);position:relative;animation:sdgo 2.4s ease-in-out infinite}
+@keyframes sdglow{0%,100%{box-shadow:0 0 0 2px #ff5aa0,0 0 16px 3px rgba(255,90,160,.7)}33%{box-shadow:0 0 0 2px #5af0aa,0 0 16px 3px rgba(90,240,170,.7)}66%{box-shadow:0 0 0 2px #50aaff,0 0 16px 3px rgba(80,170,255,.7)}}
+.sdp .btn.sdgo{animation:sdgo 2.4s ease-in-out infinite,sdglow 3s linear infinite}
+.sdp .btn.sdgo:hover{transform:translateY(-1px) scale(1.02)}
+@keyframes sdgo{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.sdp.sdwk{isolation:isolate}
+.pbar.pwk{border-width:2px;box-shadow:0 0 14px rgba(255,90,160,.55),0 3px 10px rgba(0,0,0,.45)}
+.pbar .pgo{flex:none;font-style:normal;font-size:13.5px;font-weight:900;color:#2a1400;background:linear-gradient(135deg,#fff3b0,#ffd250);border:1.5px solid #fff;border-radius:999px;padding:4px 11px;box-shadow:0 0 10px rgba(255,240,170,.9);white-space:nowrap;animation:sdgo 2.4s ease-in-out infinite}
+@media (max-width:380px){.pbar .pgo{font-size:12.5px;padding:3px 8px}}
+
+/* 窓: 見出しを小さめに（3枚をスクロールなしで見せるため） */
+.wkt.wkt2{margin:0 0 2px;flex-direction:row;justify-content:center;align-items:baseline;gap:10px}
+.wkt.wkt2 b{font-size:40px}
+.wkt.wkt2 span{font-size:22px}
+.wkm .wks{margin:2px 0 8px}
+.wkm .wks .wkev{font-size:13px;padding:2px 12px}
+/* 大きい「今だけ」の箱 */
+.wknow{position:relative;overflow:hidden;isolation:isolate;margin:0 auto 8px;max-width:560px;padding:8px 12px 9px;border-radius:16px;border:3px solid #fff3b0;background:linear-gradient(135deg,#ff3d8b,#ff6a4a 45%,#ffb13c);box-shadow:0 0 22px rgba(255,120,80,.75),inset 0 0 18px rgba(255,255,255,.25);cursor:pointer;color:#fff;text-shadow:0 2px 0 rgba(120,0,40,.55)}
+.wknow .wknr{position:absolute;inset:-40%;z-index:-1;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.16) 0 10deg,transparent 10deg 24deg);animation:wknr 14s linear infinite}
+@keyframes wknr{to{transform:rotate(360deg)}}
+.wknow p{margin:0;line-height:1.15}
+.wknow .wn1{font-size:17px;font-weight:900;letter-spacing:.03em}
+.wknow .wn2{font-size:18px;font-weight:900;margin-top:3px}
+.wknow .wn3{font-family:"Mochiy Pop One","M PLUS Rounded 1c","Yu Gothic UI",sans-serif;font-weight:400;font-size:30px;color:#fffbe0;margin-top:2px;text-shadow:0 3px 0 #a8124f,0 0 14px rgba(255,255,200,.7)}
+.wknow .wn4{margin-top:5px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+.wknow .wn4 em{font-style:normal;font-size:17px;font-weight:900;color:#2a1400;text-shadow:none;background:linear-gradient(135deg,#fffbe0,#ffe58a);border-radius:999px;padding:2px 14px;box-shadow:0 0 10px rgba(255,255,255,.7);animation:wkpulse 1.2s ease-in-out infinite}
+.wknow .wn4 small{font-size:12.5px;font-weight:800;opacity:.95}
+.wknow.off{background:rgba(0,0,0,.4);border:1px solid rgba(255,214,90,.45);box-shadow:none;cursor:default;padding:6px 10px}
+.wknow.off p{font-size:14px;font-weight:800;color:#ffe58a;text-shadow:none}
+.wkfr{justify-content:center;margin:0 0 10px}
+/* 札の下: わけ・あとの確率（スマホでも 14px くらい） */
+.wki .wkwhy{max-width:none;width:100%;box-sizing:border-box;font-size:14px;line-height:1.3;padding:4px 7px;margin-top:4px}
+.wki .wkodd{width:100%;font-size:14px;line-height:1.3;color:#fff;align-items:center;text-align:center}
+.wki .wkodd b{font-weight:800;color:#ffd0a8}
+.wki .wkodd span{font-size:13px;color:#cfc8e6}
+.wki .wkodd.now b{color:#ffe58a}
+.wkm .wkwn{margin:12px auto 4px}
+.wkfine{margin:4px auto 2px;max-width:560px;font-size:11px;line-height:1.4;color:#a9a2bf}
+@media (max-width:520px){
+  .wkm{padding-left:0;padding-right:0}
+  .wkt.wkt2 b{font-size:32px}.wkt.wkt2 span{font-size:19px}
+  .wknow{margin-left:6px;margin-right:6px;padding:7px 8px 8px}
+  .wknow .wn1{font-size:15.5px}.wknow .wn2{font-size:16px}.wknow .wn3{font-size:25px}.wknow .wn4 em{font-size:15px}.wknow .wn4 small{font-size:12px}
+  .wki .wkwhy{font-size:13.5px;padding:3px 4px}
+  .wki .wkodd{font-size:13.5px}.wki .wkodd span{font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){.wknow .wknr,.sdp .btn.sdgo,.pbar .pgo,.wknow .wn4 em{animation:none}}
+@media (max-width:520px){.wkm .wkt.wkt2{flex-wrap:wrap;column-gap:8px;row-gap:0;padding:0 46px}.wkm .wkt.wkt2 span{font-size:18px}}      /* 右上の ✕ と重ならない */

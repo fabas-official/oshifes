@@ -458,7 +458,7 @@
       var w = WK[0], cur = w.ids.some(function (id) { return wkOn(defOf(id)); });
       h += '<div class="sdp sdwk"><p class="sdh"><b>NEW</b><span>' + (cur ? '今週の新カード' : '最近の新カード') + '</span></p><p class="sds">毎週木曜に追加</p>' +
         '<div class="sdl">' + w.ids.map(defOf).filter(Boolean).map(function (d) { return sideRow(d, 'wkCard', wkWhy(w, d.id)); }).join('') + '</div>' +
-        '<button class="btn sm" data-a="wkOpen">くわしく見る</button></div>';
+        '<button class="btn sdgo" data-a="wkOpen">▶ 今週の3枚を見る</button></div>';      // 12/10 夜 内田さん「くわしく見るが目立たない」→ 大きく・金と虹の光
     }
     if (sea) {
       var n = S.countOf(sea.ids);
@@ -470,7 +470,7 @@
   }
   function phoneBars(sea) {
     var h = '';
-    if (WK.length) h += '<button class="pbar pwk" data-a="wkOpen"><b>NEW</b><span>' + (WK[0].ids.some(function (id) { return wkOn(defOf(id)); }) ? '今週の新カード' : '最近の新カード') + '</span><i>›</i></button>';
+    if (WK.length) h += '<button class="pbar pwk" data-a="wkOpen"><b>NEW</b><span>' + (WK[0].ids.some(function (id) { return wkOn(defOf(id)); }) ? '今週の新カード' : '最近の新カード') + '</span><em class="pgo">▶ 3枚を見る</em></button>';      // 押せると分かるよう、右に光るボタンの形
     if (sea) h += '<button class="pbar psea sea-' + sea.kind + '" data-a="seaOpen" data-v="' + sea.id + '"><span><b>' + esc(sea.icon + ' ' + sea.label + 'カード') + '</b> <em>出現中（' + seaMD(sea.end) + 'まで）</em></span><small>' + seaLeftTxt(sea) + '</small><i>›</i></button>';
     return h;
   }
@@ -702,45 +702,55 @@
     var w = WK[0]; if (!w) return;
     var defs = w.ids.map(defOf).filter(Boolean); if (!defs.length) return;
     var cur = defs.some(wkOn), vw = Math.min(window.innerWidth, 1060), bk = WKV.side === 'back';
-    var z = Math.max(0.3, Math.min(1, (vw - 40 - 2 * 12) / 3 / 260, (window.innerHeight - 330) / 372));
+    // 12/10 夜 内田さん: 開いた時に、スクロールしなくても「今だけ」の箱と3枚が見えるように（札の大きさは、横幅と、箱の下に残る高さで決める）
+    var ph = vw < 520, gap = ph ? 6 : 14;
+    var z = Math.max(0.3, Math.min(1, (vw - (ph ? 44 : 64) - 2 * gap) / 3 / 266, (window.innerHeight - (ph ? 330 : 430)) / 374));
     var sets = [], md = w.added.slice(5).replace(/^0/, '').replace('-0', '/').replace('-', '/');
     defs.forEach(function (d) { if (sets.indexOf(d.set) < 0) sets.push(d.set); });
     var pn = sets.map(function (s) { var p = PACKS.filter(function (x) { return x.id === s; })[0]; return p ? p.name : s; });
     var h = '<button class="x" data-a="close2">✕</button><div class="wkm"><i class="wkrays"></i>' +
-      '<h2 class="wkt"><b>NEW</b><span>' + (cur ? '今週の新カード' : '最近の新カード') + '</span></h2>' +
+      '<h2 class="wkt wkt2"><b>NEW</b><span>' + (cur ? '今週の新カード' : '最近の新カード') + '</span></h2>' +
       '<p class="wks"><span class="wkev">毎週木曜に新カード追加</span><span class="wkd"><i>追加した日</i> <b>' + md + '</b></span></p>' +
-      (w.weekNote ? '<p class="wkwn">' + esc(w.weekNote) + '</p>' : '') +      // 12/10 内田さん「この画面だけ見る人もいる」→ なぜ今週この3枚かを1文で
-      wkRateBox(w, defs) +
-      '<div class="row" style="justify-content:center;margin:0 0 10px"><button class="btn sm pri wkflip" data-a="wkSide">' + (bk ? 'ぜんぶ表にする' : 'ぜんぶ裏にする') + '</button></div>' +
-      '<div class="wkr">' + defs.map(function (d, k) {
+      wkNowBox(w, defs) +      // 12/10 夜 内田さん「今週は毎日パックを開けたくなるように」→ 大きい「今だけ」の箱
+      '<div class="row wkfr"><button class="btn sm pri wkflip" data-a="wkSide">' + (bk ? 'ぜんぶ表にする' : 'ぜんぶ裏にする') + '</button></div>' +
+      '<div class="wkr" style="gap:' + gap + 'px">' + defs.map(function (d, k) {
         var own = { stack: Math.max(0, S.stack(d.id)), first: ownOf(d.id).first }, why = wkWhy(w, d.id);
-        return '<div class="wki" style="animation-delay:' + (0.12 + k * 0.26).toFixed(2) + 's"><div class="wkc" data-a="wkCard" data-v="' + d.id + '"><div class="two' + (bk ? ' bk' : '') + '">' +
+        return '<div class="wki" style="width:' + Math.round(262 * z + 4) + 'px;animation-delay:' + (0.12 + k * 0.26).toFixed(2) + 's"><div class="wkc" data-a="wkCard" data-v="' + d.id + '"><div class="two' + (bk ? ' bk' : '') + '">' +
           (C.front(d, own, { pile: false }) + C.back(d, own, { player: true, lazy: true })).replace(/class="card /g, 'style="zoom:' + z.toFixed(3) + '" class="card ') + '</div></div>' +
           (why ? '<p class="wkwhy">' + esc(why) + '</p>' : '') + wkOdds(w, d) +
           '<p class="wkh">' + (S.has(d.id) ? '<b>✓ 持っている</b>' : '<span>まだ持っていない</span>') + '</p></div>';
       }).join('') + '</div>' +
+      (w.weekNote ? '<p class="wkwn">' + esc(w.weekNote) + '</p>' : '') +      // 週のひとこと（12/10 夜: 札の下へ）
       '<p class="wkn2">カードを押すと、裏（曲の説明・Apple Music）が見られます</p>' +
+      wkFine(w, defs) +
       '<p class="wkp2"><i>出るパック</i> ' + pn.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join('') + '</p>' +
       '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn pri" data-a="wkGo" data-v="' + sets[0] + '">出るパックを選ぶ</button><button class="btn" data-a="close2">✕ とじる</button></div></div>';
     ov2.className = 'ov wkov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
     lazyAmp(ov2);
     Snd.play('flip');      // 12/10 内田さん「パックを引いたと勘違いした」→ 当たりの音（rare）は鳴らさない。窓を開く音だけ
   }
-  // 窓の確率の箱（12/10 夕方 内田さん「この画面だけ見る人にも分かるように」）: いつまで出やすいか／いつから・どのパックで ふつうに戻るか
-  function wkRateBox(w, defs) {
-    var end = wkAddDay(w.added, 13), back = wkAddDay(w.added, 14), today = wkDay(wkNow()), on = today <= end && today >= w.added;
-    var left = Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5);
-    var names = [];
-    defs.forEach(function (d) { var p = PACKS.filter(function (x) { return x.id === d.set; })[0]; if (p && names.indexOf(p.short) < 0) names.push(p.short); });
-    return '<div class="wkrate">' +
-      '<p class="' + (on ? 'on' : 'off') + '"><b>📅 ' + seaMD(w.added) + '〜' + seaMD(end) + '（14日間）</b>' + (on ? '<em>' + leftTxt(left + 1) + '</em>' : '<em class="dn">おわり</em>') +
-      '<span>どのパックからも出やすい：' + wkRateTxt() + '</span></p>' +
-      '<p class="' + (on ? 'off' : 'on') + '"><b>📅 ' + seaMD(back) + 'から</b><span>ふつうの確率にもどる：' + names.join('・') + 'のパックとミックスだけ（1枚ごとの確率は、札の下）</span></p>' +
-      '<small>その週に無いレア度の時は、1つ下の札が出ます。どちらの時も、持っている札はずっと使えます。</small></div>';
-  }
-  // 札の下の小さい2行: 「12/24から 1パック約2.3%」「ミックス 約0.27%」（rules.js の確率から計算）
+  // 札の下の1行: 「12/24からは出にくくなります（2020年代パックで約1.1%）」（rules.js の確率から計算。12/10 夜 内田さん「分かりにくい」→ 言い方を変えた）
   function wkOdds(w, d) {
-    return '<p class="wkodd"><span>' + seaMD(wkAddDay(w.added, 14)) + 'から 1パック' + pctTxt(normPct(d, d.set)) + '</span><span>ミックス ' + pctTxt(normPct(d, 'mix')) + '</span></p>';
+    var on = wkOn(d), pn = packShort(d.set);
+    return '<p class="wkodd' + (on ? '' : ' now') + '"><b>' + (on ? seaMD(wkAddDay(w.added, 14)) + 'からは出にくくなります' : 'いまは ふつうの確率') + '</b><span>（' + pn + 'パックで' + pctTxt(normPct(d, d.set)) + '）</span></p>';
+  }
+  function packShort(id) { var p = PACKS.filter(function (x) { return x.id === id; })[0]; return p ? p.short : id; }
+  // 大きい「今だけ」の箱（12/10 夜 内田さん）: 期間中＝「⏰ 今だけ！12/23まで」「どのパックからも」「1パックに20%で出る」「あと14日」。期間の後＝小さい1行
+  function wkNowBox(w, defs) {
+    var end = wkAddDay(w.added, 13), today = wkDay(wkNow()), on = today <= end && today >= w.added;
+    var names = []; defs.forEach(function (d) { var n = packShort(d.set); if (names.indexOf(n) < 0) names.push(n); });
+    if (!on) return '<div class="wknow off"><p>いまは ふつうの確率です（' + names.join('・') + 'のパックとミックスだけ）</p></div>';
+    var left = Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5) + 1;
+    return '<div class="wknow" data-a="wkGo" data-v="' + defs[0].set + '"><i class="wknr"></i>' +
+      '<p class="wn1">⏰ 今だけ！' + seaMD(end) + 'まで</p>' +
+      '<p class="wn2">どのパックからも</p><p class="wn3">1パックに' + wkTot() + '%で出る</p>' +
+      '<p class="wn4"><em>' + leftTxt(left) + '</em><small>SR ' + R.wkPull.SR + '%・SSR ' + R.wkPull.SSR + '%・SSSR ' + R.wkPull.SSSR + '%</small></p></div>';
+  }
+  // いちばん下の小さい注意書き: ミックスの確率・無いレア度の時・ずっと使える
+  function wkFine(w, defs) {
+    var ps = defs.map(function (d) { return normPct(d, 'mix'); }), lo = Math.min.apply(null, ps), hi = Math.max.apply(null, ps);
+    var mx = pctTxt(lo).replace('約', '') === pctTxt(hi).replace('約', '') ? pctTxt(lo) : pctTxt(lo) + '〜' + pctTxt(hi).replace('約', '');
+    return '<p class="wkfine">' + seaMD(wkAddDay(w.added, 14)) + 'からのミックスでは1枚' + mx + '。その週に無いレア度の時は、1つ下の札。持っている札はずっと使えます。</p>';
   }
   var WKV = { side: 'front' }, SEAV = { side: 'front' };      // 窓の「ぜんぶ裏にする」の向き（開き直しても覚えている）
   // 窓の中の札をまとめて裏返す（パックのまとめの面の「ぜんぶ裏にする」と同じ形: 表と裏を重ねて置き、.bk で入れ替える）

@@ -58,7 +58,7 @@
     // ---- 毎週の新カード（12/10）----
     '今週の新カード': 'This week’s new cards', '最近の新カード': 'Recent new cards', '新カード': 'New card', 'NEW！': 'NEW!',
     // ---- パックの面の左の欄・スマホの帯（12/10 夕方）----
-    'くわしく見る': 'See details', 'おわり': 'Ended', 'その週に無いレア度の時は、1つ下の札が出ます。どちらの時も、持っている札はずっと使えます。': 'If the week has no card of that rarity, you get the next lower one. Either way, cards you own are yours forever.', 'ぜんぶ見る': 'See all', '今日まで！': 'Last day!',
+    'くわしく見る': 'See details', '▶ 今週の3枚を見る': '▶ See this week’s 3 cards', '▶ 3枚を見る': '▶ See 3', 'どのパックからも': 'From ANY pack', 'いまは ふつうの確率': 'Normal rate now', 'おわり': 'Ended', 'その週に無いレア度の時は、1つ下の札が出ます。どちらの時も、持っている札はずっと使えます。': 'If the week has no card of that rarity, you get the next lower one. Either way, cards you own are yours forever.', 'ぜんぶ見る': 'See all', '今日まで！': 'Last day!',
     // ---- 季節の限定カード（12/10・data/seasons.json）。季節を足したら、ここにも足す ----
     'クリスマス': 'Christmas', 'お正月': 'New Year', '聖夜': 'Holy Night', '初春': 'New Spring', '「聖夜」': '“Holy Night”', '「初春」': '“New Spring”',
     'クリスマス限定': 'Christmas Limited', 'お正月限定': 'New Year Limited', 'クリスマス版': 'Christmas edition', 'お正月版': 'New Year edition',
@@ -630,6 +630,13 @@
     ['📅 {x}〜{y}（14日間）', '📅 {x}–{y} (14 days)'], ['📅 {x}から', '📅 From {x}'],
     ['ふつうの確率にもどる：{x}のパックとミックスだけ（1枚ごとの確率は、札の下）', 'Back to normal rates: only the {x} pack and Mix (per-card chance below each card)'],
     ['{x}から 1パック約{n}%', 'From {x}: ~{n}% per pack'], ['ミックス 約{n}%', 'Mix: ~{n}%'],
+    // 新カードの窓（12/10 夜）
+    ['⏰ 今だけ！{x}まで', '⏰ Limited time! Until {x}'], ['1パックに{n}%で出る', '{n}% chance per pack'],
+    ['SR {m}%・SSR {k}%・SSSR {v}%', 'SR {m}% · SSR {k}% · SSSR {v}%'],
+    ['{x}からは出にくくなります', 'Harder to get from {x}'], ['（{x}パックで約{n}%）', '({x} pack: ~{n}%)'],
+    ['いまは ふつうの確率です（{x}のパックとミックスだけ）', 'Normal rates now (only the {x} pack and Mix)'],
+    ['{x}からのミックスでは1枚約{n}%。その週に無いレア度の時は、1つ下の札。持っている札はずっと使えます。', 'From {x}, each card is ~{n}% per Mix pack. If the week has no card of the rolled rarity, you get the next lower one. Cards you own are yours forever.'],
+    ['{x}からのミックスでは1枚約{y}。その週に無いレア度の時は、1つ下の札。持っている札はずっと使えます。', 'From {x}, each card is ~{y} per Mix pack. If the week has no card of the rolled rarity, you get the next lower one. Cards you own are yours forever.'],
     // 季節の限定カード（12/10）
     ['🎄 {n} クリスマス限定', '🎄 {n} Christmas Limited'], ['🎍 {n} お正月限定', '🎍 {n} New Year Limited'],
     ['🎄 {n} クリスマス版', '🎄 {n} Christmas edition'], ['🎍 {n} お正月版', '🎍 {n} New Year edition'],
