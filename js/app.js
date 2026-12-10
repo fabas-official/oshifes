@@ -1071,6 +1071,58 @@
     try { Snd.play('rankup'); } catch (x) { /* 鳴らなくてよい */ }
     setTimeout(function () { close2(); if (view === 'pack') renderPack(); toast('🎁 パックの券 +' + f.n, '今日はあと ' + S.data.packs.left + ' パック開けられます'); }, f.give ? 6000 : 1400);      // SSR を見る時間
   }
+  // ===== ご意見箱（12/10 内田さん「バグはあなたが直す。こうしたら面白いは私に言って2人で決める。直した報告には粗品を」）=====
+  //   送った文は PM と内田さんだけが読む（掲示板にはしない）。お礼は、直した・取り入れた報告にだけ後から届く（送っただけでは無し＝中身のない報告の山を防ぐ）
+  var FB_MAX = 3;      // 1つの端末から1日に送れる数
+  function fbVer() { var s = document.querySelector('script[src*="app.js"]'), m = s && /v=(\d+)/.exec(s.src); return m ? m[1] : 'dev'; }
+  function fbOpen() {
+    ov2.className = 'ov';
+    ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd cdp fbp"><h3>✉ ご意見・バグ報告</h3>' +
+      '<p>「うまく動かない」「こうしたら面白い」など、なんでも送ってください。読むのは作った人だけです（ほかの人には見えません）。</p>' +
+      '<div class="fbk"><label><input type="radio" name="fbk" value="bug" checked> 🐞 バグ・うまく動かない</label><label><input type="radio" name="fbk" value="idea"> 💡 こうしたら面白い</label><label><input type="radio" name="fbk" value="etc"> ✉ そのほか・感想</label></div>' +
+      '<textarea id="fbIn" maxlength="500" rows="5" placeholder="どの画面で・何をしたら・どうなったか、を書いてもらえると助かります"></textarea>' +
+      '<p class="fbn">⚠ 名前・住所・学校など、自分のことは書かないでください。<br>🎁 直した・取り入れた報告には、後で<b>この端末に</b>お礼のプレゼントが届きます（記録を消すと届きません）。</p>' +
+      '<div class="row" style="justify-content:center"><button class="btn pri" data-a="fbSend">送る</button></div><p id="fbMsg" class="mu" style="min-height:1.4em;margin:10px 0 0"></p></div>';
+    ov2.hidden = false;
+  }
+  function fbSend() {
+    var e = $('fbIn'), m = $('fbMsg'); if (!e) return;
+    var say = function (t, ok) { if (m) { m.innerHTML = t; m.style.color = ok ? '#7dffb0' : '#ffb4a8'; } };
+    var txt = String(e.value || '').trim().slice(0, 500), kk = document.querySelector('input[name=fbk]:checked');
+    if (!txt) return say('書いてから「送る」を押してください');
+    if (!window.Online) return say('いまは送れません。時間をおいて、もう一度押してください');
+    var d = S.data.fbDay || {}; if (d.day !== S.today()) d = { day: S.today(), n: 0 };
+    if (d.n >= FB_MAX) return say('今日はもう送れません（1日 ' + FB_MAX + ' 件まで）。また明日お願いします');
+    var btn = document.querySelector('[data-a=fbSend]'); if (btn) btn.disabled = true;
+    say('送っています…', true);
+    Online.fbSend({ k: kk ? kk.value : 'etc', m: txt, v: fbVer(), d: (matchMedia('(pointer:coarse)').matches ? 'スマホ' : 'PC') + ' ' + innerWidth + 'x' + innerHeight, s: String(view || '') + (window.OSHI_SLOT || '') })
+      .then(function () {
+        d.n++; S.data.fbDay = d; S.save();
+        e.value = ''; say('✅ 届きました。ありがとうございます！<br>直した時・取り入れた時は、この端末にお礼が届きます。', true);
+      }, function () { say('送れませんでした。電波がもどったら、もう一度押してください'); })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
+  function fbCheck() {      // 開いた時（はじめるを押した後）: お礼が置いてあれば受け取る
+    if (!netOn()) return;
+    Online.fbGifts().then(function (all) {
+      var ids = Object.keys(all || {}); if (!ids.length) return;
+      S.data.fbGot = S.data.fbGot || {};
+      var n = 0, give = {};
+      ids.forEach(function (id) {
+        var g = all[id] || {}; if (S.data.fbGot[id]) { Online.fbTake(id).catch(function () { }); return; }      // 受け取り済み（消し損ね）
+        S.data.fbGot[id] = S.today(); n += (+g.p || 0);
+        ['SSR', 'SSSR'].forEach(function (r) { if (+g[r] > 0) give[r] = (give[r] || 0) + (+g[r]); });
+        Online.fbTake(id).catch(function () { });
+      });
+      if (!n && !give.SSR && !give.SSSR) { S.save(); return; }
+      S.data.packs.left += n;
+      var gh = giftCards(give); S.save();
+      ov2.className = 'ov';
+      ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd cdp"><h3>💌 あなたの報告で、ゲームが良くなりました！</h3><p>送ってくれたご意見をもとに、直しました（取り入れました）。本当にありがとうございます。<br>お礼に、パックの券を <b>' + n + '</b> 枚。</p>' + gh + '</div>';
+      ov2.hidden = false; try { Snd.play('rankup'); } catch (x) { }
+      if (view === 'pack') setTimeout(renderPack, 300);
+    }).catch(function () { /* つながらなくても遊びは止めない */ });
+  }
   // ===== 記録をそろえる（12/06 内田さん「家でパソコン、仕事場でスマホ」・合言葉は最初に1回だけ） =====
   var SYNC_NEW = '';
   function showSync(msg) {
@@ -2364,7 +2416,7 @@
     var hm = $('hme'); if (hm) hm.innerHTML = meHtml(60);      // 上のまん中: 王冠・名前・会場ランク・勝った数（押すと自分のページ）
     homeBg();
     // 12/05 夜 内田さん「まん中の名前を押した中身と、右はしの図鑑を押した中身が同じ」→ 右はしの「図鑑」は、図鑑の面を開く（自分のページは、まん中の名前だけ）。王冠もまん中だけにした
-    $('hdZ').innerHTML = '<span data-a="nav" data-v="zukan" style="cursor:pointer">📖 図鑑 <b>' + S.count() + '</b>／' + CARDS.length + '</span>';
+    $('hdZ').innerHTML = '<span data-a="nav" data-v="zukan" style="cursor:pointer">📖 <i class="zkw">図鑑 </i><b>' + S.count() + '</b>／' + CARDS.length + '</span>';
     if (S.data.crown === undefined) { S.data.crown = lv; return; }                 // 前からの記録は、いまの王冠から始める（知らせは出さない）
     if (lv > S.data.crown) { S.data.crown = lv; S.save(); Snd.play('rankup'); toast('👑 ' + CROWN[lv - 1][1] + ' になりました', '集めた札が ' + CROWN[lv - 1][0] + ' 種類をこえました。上の王冠を押すと見られます'); }
   }
@@ -2516,6 +2568,8 @@
     shareRes: function () { shareRes(); },
     resSend: function () { resSend(); },
     codeOpen: function () { codeOpen(); },
+    fbOpen: function () { fbOpen(); },
+    fbSend: function () { fbSend(); },
     codeUse: function () { codeUse(); },
     invite: function () { invite(); },
     invCopy: function () { invCopy(); },
@@ -2536,7 +2590,7 @@
     tReward: function () { S.data.reward.left = R.rewardPerDay; S.data.reward.lose = R.rewardPerDay; S.save(); toast('ごほうびの回数を戻しました', '次の試合から、またカードがもらえます'); if (view === 'vs' && !B) renderVs(); },
     tPacks: function () { S.data.packs.left += 5; S.save(); renderPack(); },
     tFans: function () { var up = addFans(250); S.save(); nav(view); toast(up ? '会場ランクが上がりました' : 'ファン+250', 'いま ' + S.data.fans + ' 人・' + R.rank[curRank()].place); },
-    tStart: function (v) { if ((v === '1') !== Snd.on) Snd.toggle(); sndBtn(); var t = $('ttl0'); if (t) { t.classList.add('out'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 420); } homeBgm(); },
+    tStart: function (v) { if ((v === '1') !== Snd.on) Snd.toggle(); sndBtn(); var t = $('ttl0'); if (t) { t.classList.add('out'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 420); } homeBgm(); setTimeout(fbCheck, 1500); },
     lang: function () { if (window.I18N) I18N.toggle(); },      // 言葉の切りかえ（English / 日本語）。選んだ方を覚えて読み直す
     aboutTog: function () { S.data.aboutOff = !(S.data.aboutOff === true); S.save(); renderPack(); var e = document.querySelector('.about2'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center' }); },      // いちばん下の「完全無料」の説明の ON／OFF（はじめは ON）
     ownTog: function () { S.data.ownOpen = !(S.data.ownOpen === true); S.save(); renderDeck(); var e = $('ownh'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'start' }); },

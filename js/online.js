@@ -298,5 +298,10 @@
     try { fetch(DB + '/m/' + m.mid + '/end.json?auth=' + tok, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(e) }); } catch (x) { /* 届かなくてもよい */ }
   };
 
+  // ===== ご意見箱（12/10 内田さん）。送った文は管理用の番号だけが読める（決まり firebase_rules.json の fb）=====
+  O.fbSend = function (o) { return auth().then(function () { return call('POST', '/fb', { u: O.uid, t: now(), k: o.k, m: o.m, v: o.v, d: o.d, s: o.s }); }); };
+  // お礼（fbr/<自分>）: 直した・取り入れた報告にだけ、PM の道具（tools/fb_admin.py reward）が置く
+  O.fbGifts = function () { return auth().then(function () { return call('GET', '/fbr/' + O.uid); }); };
+  O.fbTake = function (id) { return call('DELETE', '/fbr/' + O.uid + '/' + id); };
   root.Online = O;
 })(window);

@@ -2197,3 +2197,19 @@ body.still .tw,body.still .glint path{animation:none}
 .about2 .abst .abyt{display:inline-block;margin-top:10px;padding:9px 18px;border-radius:999px;background:linear-gradient(135deg,#ff4e45,#e0201a);color:#fff;font-weight:800;font-size:15.5px;text-decoration:none;box-shadow:0 3px 10px rgba(224,32,26,.35)}
 .about2 .abst .abyt:hover{filter:brightness(1.08)}
 @media (max-width:520px){.about2 .abst .abyt{font-size:14px;padding:8px 14px}}
+/* 12/10 内田さん: いちばん上の帯の右上に「✉ ご意見」。音と図鑑は左に詰め、図鑑の枠を音の枠（大きい方）にそろえる */
+.hd #hdZ{font:inherit;font-weight:700;border:1px solid var(--ln);background:var(--pn2);color:var(--tx);padding:4px 12px;line-height:normal}
+.hd .sndb{margin-right:0}
+.hd .fbb{cursor:pointer;font:inherit;font-weight:800;border:1.5px solid rgba(255,217,90,.7);background:linear-gradient(180deg,rgba(80,60,14,.85),rgba(40,30,10,.85));color:#fff3c4;display:inline-flex;align-items:center;gap:5px;padding:4px 12px;line-height:normal}
+.hd .fbb i{font-style:normal;font-size:1.15em;line-height:1}
+.hd .fbb:hover{border-color:#ffd95a;box-shadow:0 0 10px rgba(255,210,58,.45)}
+@media (max-width:520px){.hd .fbb span{display:none}.hd .fbb{padding:4px 9px}}
+.fbp .fbk{display:flex;flex-direction:column;gap:6px;text-align:left;margin:10px auto;max-width:420px}
+.fbp .fbk label{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--pn2);cursor:pointer;font-weight:700}
+.fbp textarea{display:block;width:100%;max-width:420px;margin:8px auto 0;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--ln);background:#11131a;color:var(--tx);font:inherit;font-size:15px;resize:vertical}
+.fbp .fbn{font-size:12.5px;line-height:1.6;color:#d9d2ee;margin:10px auto;max-width:420px;text-align:left}
+/* 音・図鑑・ご意見の枠を同じ高さに（内田さん「図鑑の枠を音の大きい方に合わせて」）。スマホは幅が足りないので「図鑑」の字を本のマークだけにして、ご意見は手紙のマークだけにする */
+.hd .sndb,.hd #hdZ,.hd .fbb{box-sizing:border-box;height:36px;display:inline-flex;align-items:center;padding-top:0;padding-bottom:0}
+.hd #hdZ i{font-style:normal}
+@media (max-width:520px){.hd .sndb,.hd #hdZ,.hd .fbb{height:32px;padding-left:9px;padding-right:9px}.hd #hdZ .zkw{display:none}.hd{gap:6px}}
+@media (max-width:420px){.hd{padding-left:8px;padding-right:8px}.hd .logo img{max-width:118px;height:auto}}
