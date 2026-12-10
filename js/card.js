@@ -5,6 +5,16 @@
   'use strict';
   var R = root.RULES, TR = root.TRAITS, E = root.Engine;
   var C = {};
+  // 録画用の画面（12/10 内田さん「足して」）: アドレスに ?rec=1 を付けた時だけ、裏の Apple Music の再生枠（CDジャケットの写真・本物の曲）を出さず、
+  // 自作の入れ物の絵と曲名・歌手名・年だけにする。動画に本物の曲とジャケットが映らないようにするため。?rec=0 で元に戻る（同じタブの間は覚える）
+  var REC = false;
+  try {
+    var qs = root.location ? root.location.search : '';
+    if (/[?&]rec=1(&|$)/.test(qs)) root.sessionStorage.setItem('oshifes_rec', '1');
+    else if (/[?&]rec=0(&|$)/.test(qs)) root.sessionStorage.removeItem('oshifes_rec');
+    REC = root.sessionStorage.getItem('oshifes_rec') === '1';
+  } catch (e) { REC = /[?&]rec=1(&|$)/.test((root.location && root.location.search) || ''); }   // 保存が使えない時はアドレスだけで決める
+  C.REC = REC;
 
   function ic(p) { return '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" stroke="none">' + p + '</svg>'; }
   // 種類の色（m=主の色 l=明るい色 d=濃い色）と印
@@ -199,12 +209,12 @@
     // 上の絵の決まり（12/04 内田さん）: 本物のジャケットは写さない・加工しない。
     //   大きく開いた時（o.player）= Apple Music の公式プレーヤーを置く（ジャケットと試聴は Apple が出す）
     //   小さく並べる時 = 自作の入れ物の絵。Fabas の曲は自分の動画なので YouTube の絵を使う
-    var jk, btn = '', amp = o.player && def.apple, none = o.player && !def.apple && !def.fabas;      // none = 大きく開いたが、Apple Music に無い曲（試し聞きができない）
+    var jk, btn = '', amp = o.player && def.apple && !REC, none = o.player && !def.apple && !def.fabas;      // none = 大きく開いたが、Apple Music に無い曲（試し聞きができない）
     if (def.fabas && def.yt) jk = '<div class="jk wide"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + def.yt + '/mqdefault.jpg"></div>';
     else if (amp) jk = '<div class="amp"><span class="ampw">♪ ' + esc(def.title) + '<br><small>' + esc(def.artist) + '</small></span><iframe title="Apple Music" height="175" allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" ' + (o.lazy ? 'data-src' : 'src') + '="' + esc(C.embedUrl(def.apple)) + '"></iframe></div>';
     else jk = '<div class="jk own">' + C.art(def, 0) + '</div>';
-    if (def.yt) btn += '<button class="on" data-act="mv" data-yt="' + def.yt + '">▶ ' + (def.fabas ? 'YouTubeで見る' : 'MVを見る') + '</button>';
-    if (def.apple && !amp) btn += '<span class="' + (def.yt ? '' : 'on') + '">♪ 押すと聴けます</span>';
+    if (def.yt && (!REC || def.fabas)) btn += '<button class="on" data-act="mv" data-yt="' + def.yt + '">▶ ' + (def.fabas ? 'YouTubeで見る' : 'MVを見る') + '</button>';
+    if (def.apple && !amp && !REC) btn += '<span class="' + (def.yt ? '' : 'on') + '">♪ 押すと聴けます</span>';
     if (def.link) btn += '<a href="' + esc(def.link) + '" target="_blank" rel="noopener" data-act="link">公式サイト</a>';
     var tags = (def.tags || []).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('');
     var st = own.stack || 0;

@@ -472,6 +472,7 @@
   // 裏の再生の枠の先読み（12/04 内田さん「裏にした時の一瞬の間をなくしたい」）
   var WARM = { q: [], on: 0, done: {} };
   function warmAmp(ids, max) {
+    if (C.REC) return;   // 録画用の画面では再生枠を使わないので、先読みもしない
     var n = 0;
     (ids || []).forEach(function (id) {
       var d = defOf(id);
