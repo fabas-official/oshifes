@@ -324,7 +324,7 @@
     // 12/05 夜 内田さん「いちばん下に注意書きを。非公認のファンの物・みんなに音楽を聴いてほしい・Apple Music で聴いて買ってほしい・完全無料、を強く大きく」
     // 12/06 昼 内田さん「毎日やる人には邪魔になる。枠の右上に ON／OFF を。はじめは ON。自分で OFF にできるように」→ OFF の時は、枠を細い1行だけにする
     var abOn = S.data.aboutOff !== true;
-    if (!abOn) h += '<div class="about2 off"><span class="abm"><b>完全無料</b>・非公式のファンメイド</span><button class="exsw" data-a="aboutTog" aria-pressed="false">説明 <b>OFF</b></button>' + (window.I18N ? I18N.btn() : '') + '</div>';
+    if (!abOn) h += '<div class="about2 off"><span class="abm"><b>完全無料</b>・非公式のファンメイド<span class="abst2">📺 実況・配信OK</span></span><button class="exsw" data-a="aboutTog" aria-pressed="false">説明 <b>OFF</b></button>' + (window.I18N ? I18N.btn() : '') + '</div>';
     else h += '<div class="about2"><button class="exsw on abt" data-a="aboutTog" aria-pressed="true">説明 <b>ON</b></button>' + (window.I18N ? I18N.btn() : '') + '<p class="ab1"><b>完全無料</b><span>お金は一切かかりません（課金なし・広告なし）</span></p>' +
       // 同じ夜の2回目: 「音楽紹介の場所・Apple Music で買ってもらう・子どもからお年寄りまで無料でガチャとゲーム・音楽とゲームでみんなをつなぐ。長すぎず短すぎず、心に残るように」
       '<p class="ab0">音楽で、みんなをつなぐ。<br>ゲームで、みんなをつなぐ。</p>' +
@@ -332,6 +332,8 @@
       '<p class="ab2 ab2b">🎵 ここは、音楽を紹介する場所でもあります。<br>気になった曲は、ぜひ <b>Apple Music で聴いて、買って</b>、歌手を応援してください。</p>' +
       // 12/06 夜 内田さん「ここから Apple Music の公式へそのまま飛べるように。基本はカードの裏から飛べばいいけど、ここにも」
       '<p class="abam"><a href="https://music.apple.com/jp/" target="_blank" rel="noopener">🎵 Apple Music（公式）を開く ›</a><small>1曲ずつなら、札を裏返した所の Apple Music のプレーヤーから、その曲のページへ飛べます</small></p>' +
+      // 12/10 内田さん（実況者・紹介サイトに広めてもらう前に）「パックのところの一番下のあたり」＝配信してよいかの決まりをここに。試聴の音は他人の動画に権利の申し立てが付くおそれがあるので入れないよう頼む
+      '<p class="abst">📺 <b>実況・配信・動画は自由にどうぞ</b><span>連絡はいりません。収益化もOKです。</span><small>札の裏の Apple Music の試聴は、配信や動画には入れないでください（曲の権利は歌手・レコード会社のものです）。</small></p>' +
       '<p class="ab3">これは<b>非公式のファンメイド作品</b>です。歌手・レコード会社・Apple とは関係ありません。<br>曲名・歌手名は、曲を紹介するために載せています。記録はこの端末の中だけに残ります。</p></div>';
     h += '<div class="foot">' +
       // 試作用のボタンと、手元専用の「音を選ぶページ」への道は、アドレスに ?test=1 を付けた時（と、確かめの道具）だけ出す。公開した物には出さない
