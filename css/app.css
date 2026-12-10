@@ -2194,3 +2194,6 @@ body.still .tw,body.still .glint path{animation:none}
 .about2 .abst small{display:block;margin-top:4px;font-size:13px;color:#d9d2ee}
 .about2.off .abst2{margin-left:8px;padding:1px 8px;border-radius:999px;background:rgba(120,200,255,.18);color:#bfe6ff;font-size:12.5px;white-space:nowrap}
 @media (max-width:520px){.about2 .abst b{font-size:16px}.about2 .abst span{font-size:13.5px}.about2 .abst small{font-size:12px}}
+.about2 .abst .abyt{display:inline-block;margin-top:10px;padding:9px 18px;border-radius:999px;background:linear-gradient(135deg,#ff4e45,#e0201a);color:#fff;font-weight:800;font-size:15.5px;text-decoration:none;box-shadow:0 3px 10px rgba(224,32,26,.35)}
+.about2 .abst .abyt:hover{filter:brightness(1.08)}
+@media (max-width:520px){.about2 .abst .abyt{font-size:14px;padding:8px 14px}}

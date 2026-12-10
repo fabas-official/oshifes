@@ -87,6 +87,7 @@
     '連絡はいりません。収益化もOKです。': 'No need to ask. Monetized videos are fine too.',
     '札の裏の Apple Music の試聴は、配信や動画には入れないでください（曲の権利は歌手・レコード会社のものです）。': 'Please keep the Apple Music previews on the back of the cards out of your streams and videos (the songs belong to the artists and labels).',
     '📺 実況・配信OK': '📺 Streaming OK',
+    '▶ YouTube でゲーム実況を見る ›': '▶ Watch our gameplay on YouTube ›',
     '1曲ずつなら、札を裏返した所の Apple Music のプレーヤーから、その曲のページへ飛べます': 'For a single song, use the Apple Music player on the back of its card',
     'これは': 'This is an', '非公式のファンメイド作品': 'unofficial fan-made work',
     'です。歌手・レコード会社・Apple とは関係ありません。': '. It is not affiliated with any artist, record label or Apple.',
