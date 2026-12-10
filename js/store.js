@@ -2,7 +2,18 @@
    保存に失敗しても（シークレットモードなど）遊べるよう、読み書きは必ず try で囲む。 */
 (function (root) {
   'use strict';
-  var KEY = 'oshifes_trial_v1', R = root.RULES;
+  // ----- 記録の枠（12/10 内田さん「うっちーPは残して、もう一度1からのやつを作りたい」・配信用）-----
+  //   ?slot=2〜9 で別の枠（持っている札・ランキングの名前・合言葉のそろえ も別）。?slot=1 で元の枠へ戻る。
+  //   選んだ枠はそのタブの間だけ覚える（録画用の ?rec=1 と同じ）。音の設定と言葉は枠で分けない。
+  var SL = '';
+  try {
+    var mS = /[?&]slot=(\d)(&|$)/.exec(root.location ? root.location.search : '');
+    if (mS) { if (+mS[1] >= 2) root.sessionStorage.setItem('oshifes_slot', mS[1]); else root.sessionStorage.removeItem('oshifes_slot'); }
+    var sv = root.sessionStorage.getItem('oshifes_slot');
+    if (sv && +sv >= 2 && +sv <= 9) SL = '_s' + sv;
+  } catch (e) { /* 覚えられない時は、元の枠で遊ぶ */ }
+  root.OSHI_SLOT = SL;      // online.js・sync.js も、この印を保存の名前に付ける
+  var KEY = 'oshifes_trial_v1' + SL, R = root.RULES;
   var S = {};
 
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }

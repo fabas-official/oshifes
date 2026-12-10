@@ -9,7 +9,8 @@
   'use strict';
   var KEY = 'AIzaSyC9VWZ7465_tvrtSXFwjTgBroAnXABGcAc';      // Firebase の「ウェブ用の鍵」（公開してよい種類。何ができるかは上の決まりで決まる）
   var DB = 'https://oshifes-sync-default-rtdb.asia-southeast1.firebasedatabase.app';
-  var LS = 'oshifes_online', LS_SHARE = 'oshifes_online_share', LS_SEEN = 'oshifes_online_seen';
+  var SL = root.OSHI_SLOT || '';      // 配信用などの別の枠（store.js が決める）。枠ごとに別の人としてランキングに出る
+  var LS = 'oshifes_online' + SL, LS_SHARE = 'oshifes_online_share' + SL, LS_SEEN = 'oshifes_online_seen' + SL;
   var O = { uid: null, err: '' }, tok = null, exp = 0, rt = null, authP = null;
 
   function now() { return Date.now(); }
@@ -202,7 +203,7 @@
   var AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';      // まぎらわしい字（I・O・0・1）は使わない
   function codeOf(u, salt) { var h = 0x811c9dc5, t = u + (salt || ''); for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } var s = ''; for (var k = 0; k < 6; k++) { s += AB[h % 32]; h = (Math.floor(h / 32) ^ Math.imul(k + 7, 0x9e3779b1)) >>> 0; } /* かっこが無いと ^ の結果がマイナスになり、AB[マイナス] で文字が作れなかった（12/06 夕方） */ return s; }
   O.myCode = function () {
-    var c0 = lsGet('oshifes_mycode'); if (c0 && c0.u === O.uid) return Promise.resolve(c0.c);
+    var c0 = lsGet('oshifes_mycode' + SL); if (c0 && c0.u === O.uid) return Promise.resolve(c0.c);
     return auth().then(function () {
       var tryOne = function (n) {
         var c = codeOf(O.uid, n ? String(n) : '');
@@ -212,7 +213,7 @@
           return call('PUT', '/c/' + c, O.uid).then(function () { return c; });
         });
       };
-      return tryOne(0).then(function (c) { if (c) lsSet('oshifes_mycode', { u: O.uid, c: c }); return c; });
+      return tryOne(0).then(function (c) { if (c) lsSet('oshifes_mycode' + SL, { u: O.uid, c: c }); return c; });
     });
   };
   // 紹介コード → 持ち主（いなければ null）
@@ -223,7 +224,7 @@
   O.myRefs = function () { return auth().then(function () { return call('GET', '/f/' + O.uid, undefined, '&shallow=true'); }).then(function (v) { return v ? Object.keys(v).length : 0; }); };
 
   // ===== みんなのランキング（12/06 夕方）。k/<自分> に 名前・王冠・会場ランク・ファン・勝ち・集めた札 を置く（自分の分だけ書ける）=====
-  var LS_RANK = 'oshifes_online_rank';
+  var LS_RANK = 'oshifes_online_rank' + SL;
   O.rankPut = function (o, force) {      // force: 自分で「決める」を押した時（紹介文・ベストアルバム）。すぐ見えるように、1分待ちを10秒にする
     var js = JSON.stringify(o), last = lsGet(LS_RANK);
     if (last && last.js === js && now() - last.t < 6 * 3600e3) return Promise.resolve(false);      // 変わっていなければ、6時間に1回まで

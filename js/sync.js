@@ -8,7 +8,8 @@
   'use strict';
   // ↓ 置き場の住所（Firebase の Realtime Database の URL）。空の間は「準備中」と出して何もしない
   var BASE = 'https://oshifes-sync-default-rtdb.asia-southeast1.firebasedatabase.app';      // 12/06 作成（Firebase プロジェクト oshifes-sync・無料の Spark・シンガポール）。決まりは「s/<64文字> だけ読み書き・一覧は不可」
-  var CFG_KEY = 'oshifes_sync', PULL_MS = 45000, PUSH_WAIT = 3500, PATH = '/s/';
+  var CFG_KEY = 'oshifes_sync' + (root.OSHI_SLOT || ''),      // 枠ごとに別の合言葉（配信用の枠が、うっちーPの記録とそろってしまわないように）
+      PULL_MS = 45000, PUSH_WAIT = 3500, PATH = '/s/';
   var St = root.Store, Y = { on: false, busy: false, last: 0, err: '', onChange: null };
 
   // 試し用: 手元の偽の置き場（http://127.0.0.1 / localhost）だけは ?syncbase= で差し替えられる
