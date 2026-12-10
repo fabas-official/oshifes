@@ -1686,7 +1686,12 @@
       VS.offi.forEach(function (o, k) { if (hum.length < 2) hum.push({ o: o, ref: 'f' + k }); });
     }
     if (hum.length) {
-      var drop = rows.filter(function (r) { return !r.o.boss; }).sort(function (a, b) { return Math.abs(a.o.power - P) - Math.abs(b.o.power - P); }).slice(0, hum.length).map(function (r) { return r.ref; });
+      // 12/10 内田さん「敵が強いか弱いかだけで、自分と同じぐらいの相手（中間の黄色と白）がいなかった。人がいない時はコンピューターを入れて」
+      //   → 前は「総合力がいちばん近いコンピューター」から入れ替えていたので、同じ強さの相手が先に消えていた。
+      //     強敵・同じ強さ（1人）・勝てる相手（1人）のコンピューターは残し、入れ替えるのはそれ以外だけ。入れ替える席が足りない時は、人を足して並びを長くする
+      var keep = {}, kept = { same: 0, down: 0 };
+      rows.forEach(function (r) { var t = r.o.tier; if (r.o.boss) keep[r.ref] = 1; else if ((t === 'same' || t === 'down') && !kept[t]) { kept[t] = 1; keep[r.ref] = 1; } });
+      var drop = rows.filter(function (r) { return !keep[r.ref]; }).sort(function (a, b) { return Math.abs(a.o.power - P) - Math.abs(b.o.power - P); }).slice(0, hum.length).map(function (r) { return r.ref; });
       rows = rows.filter(function (r) { return drop.indexOf(r.ref) < 0; }).concat(hum);
       rows.sort(function (a, b) { return (b.o.boss ? 1 : 0) - (a.o.boss ? 1 : 0) || b.o.power - a.o.power; });      // いつも強い相手が上
     }
