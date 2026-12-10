@@ -176,7 +176,20 @@
   function sparks() { return SPK.map(function (p, i) { return '<b class="spk" style="left:' + p[0] + '%;top:' + p[1] + '%;animation-delay:-' + (i * 0.37 % 2.4).toFixed(2) + 's"></b>'; }).join(''); }
   function rcls(def) { return 'r-' + def.rar.toLowerCase(); }
   function vars(def) { var t = C.KIND[def.kind]; return '--m:' + t.m + ';--l:' + t.l + ';--d:' + t.d; }
-  function no(def) { return 'No.' + ('000' + def.no).slice(-3); }
+  // 札の番号。1000 をこえたら4けたのまま出す（前は下3けただけで、2062 が No.062 に見えた）。季節の限定カードは XM26-01 の形（sno）
+  function no(def) { return def.sno ? def.sno : 'No.' + (def.no >= 1000 ? String(def.no) : ('000' + def.no).slice(-3)); }
+  C.no = no;
+  // 季節の限定カード（def.sea）の印と枠。SEA = data.js の SEASONS を id で引けるようにした物
+  var SEA = {}; (root.SEASONS || []).forEach(function (s) { SEA[s.id] = s; });
+  C.sea = function (def) { return def && def.sea ? SEA[def.sea] : null; };
+  function seaCls(def) { var s = C.sea(def); return s ? ' sea sea-' + s.kind : ''; }
+  // 枠の飾り（雪の粒・ヒイラギ／門松の角飾り）と「🎄 2026 クリスマス限定」の帯。字の上にはかけない（ふちと帯だけ）
+  function seaDeco(def) {
+    var s = C.sea(def); if (!s) return '';
+    var fl = ''; [[6, 12], [91, 8], [4, 40], [95, 46], [8, 74], [90, 82], [30, 3], [70, 96]].forEach(function (p, i) { fl += '<b class="sfl" style="left:' + p[0] + '%;top:' + p[1] + '%;animation-delay:-' + (i * 0.6).toFixed(1) + 's"></b>'; });
+    return '<i class="seaf"></i>' + fl + '<span class="seak a"></span><span class="seak b"></span>';
+  }
+  function seaMark(def) { var s = C.sea(def); return s ? '<span class="seam">' + s.icon + ' ' + s.year + ' ' + esc(s.label) + '</span>' : ''; }
   function corners() { return '<span class="cn a"></span><span class="cn b"></span><span class="cn c"></span><span class="cn d"></span>'; }
 
   // ---- 表（ゲームで使う面） ----
@@ -184,14 +197,15 @@
   C.front = function (def, own, o) {
     own = own || {}; o = o || {};
     var st = own.stack || 0, base = R.pop[def.rar], pop = E.popOf(def, st) + (own.plus || 0), plus = pop - base;
+    var sea = C.sea(def);
     var tt = C.traitText(def, st), sq = def.box === 'record' || def.box === 'cd';
     var pips = ''; for (var j = 1; j <= 3; j++) pips += '<i' + (j <= st ? ' class="on"' : '') + '></i>';
     var words = def.words.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('');
-    var html = '<div class="card ' + rcls(def) + (st >= 3 ? ' max' : '') + (o.cls ? ' ' + o.cls : '') + '" style="' + vars(def) + '" data-id="' + def.id + '"><div class="frame"><div class="in">' + corners() +
+    var html = '<div class="card ' + rcls(def) + seaCls(def) + (st >= 3 ? ' max' : '') + (o.cls ? ' ' + o.cls : '') + '" style="' + vars(def) + '" data-id="' + def.id + '"><div class="frame"><div class="in">' + corners() + seaDeco(def) +
       '<i class="gx"></i><i class="gx2"></i>' + (def.rar === 'SSSR' || def.rar === 'SSR' ? sparks() : '') + '<div class="pad">' +
       '<div class="top' + (plus ? ' hasplus' : '') + '"><div class="wt">' + R.weight[def.rar] + '</div><span class="no">' + no(def) + '</span><span class="sp"></span>' +
-      (plus ? '<span class="plus"><small>' + (R.stackPop[def.rar][st] ? '重ね' : (own.plus ? '推し' : '昭和')) + '</small>+' + plus + '</span>' : '') + '<span class="pp' + (plus ? ' up' : '') + '">' + pop + '</span><span class="ty">' + C.KIND[def.kind].ic + '</span></div>' +
-      '<div class="art' + (sq ? ' sq' : '') + '">' + C.art(def, st) + '</div><div class="words">' + words + '</div>' +
+      (plus ? '<span class="plus"><small>' + (R.stackPop[def.rar][st] ? '重ね' : (own.plus ? '推し' : (sea ? '限定' : '昭和'))) + '</small>+' + plus + '</span>' : '') + '<span class="pp' + (plus ? ' up' : '') + '">' + pop + '</span><span class="ty">' + C.KIND[def.kind].ic + '</span></div>' +
+      '<div class="art' + (sq ? ' sq' : '') + '">' + C.art(def, st) + seaMark(def) + '</div><div class="words">' + words + '</div>' +
       '<div class="ab' + (tt.up ? ' up' : '') + '"><b>' + (tt.oh ? '<span class="oh">十八番</span>' : '') + esc(tt.name) + '</b>' + tt.text + '</div>' +
       '<div class="band"><span class="rr">' + def.rar + '</span>' + (def.fabas ? '<span class="fb">Fabas</span>' : '') + (own.oshi ? '<span class="oshi">推し</span>' : '') +
       '<span class="stk' + (st ? '' : ' off') + '">重ね<span class="pips">' + pips + '</span>' + (st >= 3 ? '<span class="mx">最大</span>' : '<b>' + st + '／3</b>') + '</span></div>' +
@@ -218,8 +232,8 @@
     if (def.link) btn += '<a href="' + esc(def.link) + '" target="_blank" rel="noopener" data-act="link">公式サイト</a>';
     var tags = (def.tags || []).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('');
     var st = own.stack || 0;
-    return '<div class="card bkf ' + rcls(def) + (none ? ' noamp' : '') + (amp ? ' hasamp' : '') + (o.cls ? ' ' + o.cls : '') + '" style="' + vars(def) + '" data-id="' + def.id + '"><div class="frame"><div class="in">' + corners() +
-      '<i class="gx"></i><i class="gx2"></i><div class="pad">' + jk +
+    return '<div class="card bkf ' + rcls(def) + seaCls(def) + (none ? ' noamp' : '') + (amp ? ' hasamp' : '') + (o.cls ? ' ' + o.cls : '') + '" style="' + vars(def) + '" data-id="' + def.id + '"><div class="frame"><div class="in">' + corners() + seaDeco(def) +
+      '<i class="gx"></i><i class="gx2"></i><div class="pad">' + (C.sea(def) ? '<p class="seabk">' + seaMark(def) + '</p>' : '') + jk +
       (amp ? '<p class="cyr">' + (def.sub ? esc(def.sub) + ' ・ ' : '') + def.year + '年</p><p class="ctt' + (strW(def.title) > 14 ? ' s' : '') + '">' + esc(def.title) + '</p><p class="cta">' + esc(def.artist) + '</p>'
            : '<p class="ctt' + (strW(def.title) > 14 ? ' s' : '') + '">' + esc(def.title) + '</p><p class="cta">' + esc(def.artist) + (def.year ? ' ・ ' + def.year + '年' : '') + '</p>') +
       (none ? '<p class="cnone">この曲は Apple Music に無いので、試し聞きはできません</p>' : '') +
@@ -238,7 +252,8 @@
 
   // ---- まだ持っていない札 ----
   C.unknown = function (def) {
-    return '<div class="card unk" data-id="' + def.id + '"><div class="frame"><div class="in"><div class="q">？<small>' + no(def) + '</small></div></div></div></div>';
+    var s = C.sea(def);      // 限定カードは、持っていなくても季節の印だけ見せる（集めたくなるように）
+    return '<div class="card unk' + seaCls(def) + '" data-id="' + def.id + '"><div class="frame"><div class="in">' + (s ? seaDeco(def) : '') + '<div class="q">' + (s ? s.icon : '？') + '<small>' + no(def) + '</small>' + (s ? '<small class="sq2">' + esc(s.label) + '</small>' : '') + '</div></div></div></div>';
   };
 
   // ---- 盤の上の小さい札 ----
@@ -247,8 +262,8 @@
     o = o || {};
     var def = x.def, st = x.stack || 0, pop = o.pop !== undefined ? o.pop : (x.pop !== undefined ? x.pop : E.popOf(def, st));
     var tr = TR[def.trait], up = o.up || pop > R.pop[def.rar];
-    return '<div class="mini ' + rcls(def) + (o.artist ? ' tall' : '') + (o.cls ? ' ' + o.cls : '') + '" style="' + vars(def) + '" data-id="' + def.id + '">' +
-      (x.oshi ? '<span class="ob">推し</span>' : '') + (st ? '<span class="sb">重ね' + st + '</span>' : '') +
+    return '<div class="mini ' + rcls(def) + seaCls(def) + (o.artist ? ' tall' : '') + (o.cls ? ' ' + o.cls : '') + '" style="' + vars(def) + '" data-id="' + def.id + '">' +
+      (C.sea(def) ? '<span class="msea">' + C.sea(def).icon + '</span>' : '') + (x.oshi ? '<span class="ob">推し</span>' : '') + (st ? '<span class="sb">重ね' + st + '</span>' : '') +
       '<div class="mi"><div class="mt"><span class="wt">' + R.weight[def.rar] + '</span><span class="pp' + (up ? ' up' : '') + '">' + pop + '</span><span class="ty">' + C.KIND[def.kind].ic + '</span></div>' +
       '<div class="ma">' + miniArt(def, st) + '</div><div class="mn">' + esc(def.title) + '</div>' + (o.artist ? '<div class="mar">' + esc(def.artist) + '</div>' : '') +
       (o.noTrait ? '' : '<div class="mx2">' + (tr ? (tr.oh ? '★' : '') + esc(tr.oh ? (def.ohName || tr.name) : tr.name) : '') + '</div>') + '</div></div>';

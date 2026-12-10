@@ -22,7 +22,8 @@
 
   // ---- 札1枚の数字 ----
   E.weightOf = function (def) { return R.weight[def.rar]; };
-  E.popOf = function (def, stack) { return Math.round(R.pop[def.rar] * (def.boost ? R.boost : 1)) + R.stackPop[def.rar][stack || 0]; };
+  // def.sp = 季節の限定カードの上乗せ（+1〜2。data/seasons.json）。重さは元の札と同じなので、上乗せは小さくしてある
+  E.popOf = function (def, stack) { return Math.round(R.pop[def.rar] * (def.boost ? R.boost : 1)) + (def.sp || 0) + R.stackPop[def.rar][stack || 0]; };
   E.traitV = function (def, stack) {
     if (!def.trait) return 0;
     return (R.trait[def.trait] || 0) + ((stack || 0) >= R.stackTraitAt ? R.traitUp : 0);

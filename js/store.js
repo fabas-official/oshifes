@@ -43,14 +43,19 @@
   S.save = function () { try { root.localStorage.setItem(KEY, JSON.stringify(S.data)); } catch (e) { /* 保存できなくても続ける */ } };
   S.reset = function () { S.data = fresh(); S.save(); };
 
-  var byId = {};
-  root.CARDS.forEach(function (c) { byId[c.id] = c; });
+  var byId = {}, base = {};
+  root.CARDS.forEach(function (c) { byId[c.id] = c; base[c.id] = 1; });
+  // 季節の限定カード（data.js の SEASON_CARDS）。CARDS とは別の並び＝図鑑の「ぜんぶ」の数やパックの数には入れない。引く・持つ・デッキ・対戦は同じ形で使える
+  (root.SEASON_CARDS || []).forEach(function (c) { byId[c.id] = c; });
+  // 季節の言葉（「クリスマス」など）は、同じステージに2枚で絆になる（称号の絆と同じ数字）
+  (root.SEASONS || []).forEach(function (s) { if (s.word && s.bond) R.bondWords[s.word] = s.bond; });
   S.def = function (id) { return byId[id]; };
   S.stack = function (id) { var o = S.data.owned[id]; return o ? Math.min(3, o.n - 1) : -1; };   // 持っていない札は -1
   S.has = function (id) { return !!S.data.owned[id]; };
-  S.count = function () { return Object.keys(S.data.owned).length; };
+  S.count = function () { return Object.keys(S.data.owned).filter(function (id) { return base[id]; }).length; };      // 図鑑の数（限定カードは別に数える＝「〜／2064」をこえないように）
+  S.countOf = function (ids) { return ids.filter(function (id) { return !!S.data.owned[id]; }).length; };
   S.ownedList = function () {
-    return root.CARDS.filter(function (c) { return S.has(c.id); }).map(function (c) { return { def: c, stack: S.stack(c.id) }; });
+    return root.CARDS.concat(root.SEASON_CARDS || []).filter(function (c) { return S.has(c.id); }).map(function (c) { return { def: c, stack: S.stack(c.id) }; });      // 限定カードもデッキに使える
   };
   // 札を1枚もらう。返す値 = { isNew: 初めてか, stack: もらった後の重ね, over: もう重ねられなかったか }
   S.give = function (id) {

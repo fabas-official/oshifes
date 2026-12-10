@@ -52170,13 +52170,13 @@ window.CARDS = [
   "artist": "Mrs. GREEN APPLE",
   "year": 2026,
   "kind": "mega",
-  "rar": "SR",
+  "rar": "SSR",
   "box": "phone",
   "words": [
    "主題歌",
    "2026年"
   ],
-  "trait": "ouen",
+  "trait": "oh_gyakuten",
   "trivia": "映画『スパイダーマン ブランド・ニュー・デイ』の日本版の主題歌。大森元貴が歌詞を書いた。2026年の日本レコード大賞で優秀作品賞に選ばれた。",
   "tags": [
    "スパイダーマン",
@@ -52195,7 +52195,7 @@ window.CARDS = [
   "artist": "=LOVE",
   "year": 2026,
   "kind": "heart",
-  "rar": "R",
+  "rar": "SR",
   "box": "phone",
   "words": [
    "2026年",
@@ -52220,7 +52220,7 @@ window.CARDS = [
   "artist": "モナキ",
   "year": 2026,
   "kind": "flame",
-  "rar": "R",
+  "rar": "SR",
   "box": "phone",
   "words": [
    "新人賞",
@@ -52241,4 +52241,559 @@ window.CARDS = [
  }
 ];
 window.PACKS = [{"id": "sho", "name": "昭和の名曲", "short": "〜70年代", "ready": true, "count": 295, "col": ["#5a1410", "#b3261e", "#e8a33d"]}, {"id": "80a", "name": "80年代", "short": "80年代", "ready": true, "count": 320, "col": ["#2a2350", "#7b2c63", "#d9771f"]}, {"id": "90a", "name": "90年代", "short": "90年代", "ready": true, "count": 318, "col": ["#0f3d4a", "#1f6f8b", "#6a3fa0"]}, {"id": "00a", "name": "2000年代", "short": "2000年代", "ready": true, "count": 200, "col": ["#4a1030", "#c2416e", "#e8a33d"]}, {"id": "10a", "name": "2010年代", "short": "2010年代", "ready": true, "count": 153, "col": ["#102a2a", "#2f8f8f", "#7dffcf"]}, {"id": "20a", "name": "2020年代", "short": "2020年代", "ready": true, "count": 205, "col": ["#1a1040", "#6a3fd0", "#ff7ad9"]}, {"id": "ww", "name": "洋楽ヒット 〜90年代", "short": "洋楽〜90s", "ready": true, "count": 338, "col": ["#10281c", "#1d5a44", "#31507a"]}, {"id": "ww2", "name": "洋楽ヒット 2000年〜", "short": "洋楽2000〜", "ready": true, "count": 232, "col": ["#2e0b0b", "#7a1b2a", "#ffd60a"]}];
-window.WEEKLY = [{"week": "2026-W50", "added": "2026-12-10", "ids": ["wk2650-1", "wk2650-2", "wk2650-3"]}];
+window.WEEKLY = [{"week": "2026-W50", "added": "2026-12-10", "ids": ["wk2650-1", "wk2650-2", "wk2650-3"], "why": {"wk2650-1": "🏆 レコ大 優秀作品賞・🎬 映画「スパイダーマン」日本版の主題歌", "wk2650-2": "🏆 レコ大 優秀作品賞・🎤 紅白に初出場", "wk2650-3": "🌱 レコ大 新人賞・🎤 デビュー8か月で紅白"}, "why_en": {"wk2650-1": "🏆 Record Awards: Excellent Work · 🎬 Spider-Man theme (Japan)", "wk2650-2": "🏆 Record Awards: Excellent Work · 🎤 First Kohaku", "wk2650-3": "🌱 Record Awards: Best New Artist · 🎤 Kohaku 8 months after debut"}, "weekNote": "今週は、日本レコード大賞で選ばれた3曲です", "weekNote_en": "This week: 3 songs honored at the 2026 Japan Record Awards"}];
+window.SEASONS = [{"id": "xm26", "kind": "xmas", "name": "クリスマス", "label": "クリスマス限定", "short": "クリスマス版", "year": "2026", "icon": "🎄", "start": "2026-12-01", "end": "2026-12-25", "word": "クリスマス", "bond": "聖夜", "no": "XM26", "ids": ["xm26-ww-019", "xm26-wwb-012", "xm26-00e-002", "xm26-80b-006", "xm26-00m-013", "xm26-90b-009", "xm26-00h-010", "xm26-90b-008", "xm26-80b-014", "xm26-00b-016", "xm26-90c-023", "xm26-wwg-030"]}, {"id": "ny27", "kind": "newyear", "name": "お正月", "label": "お正月限定", "short": "お正月版", "year": "2027", "icon": "🎍", "start": "2026-12-26", "end": "2027-01-07", "word": "お正月", "bond": "初春", "no": "NY27", "ids": ["ny27-80c-003", "ny27-80a-006", "ny27-00e-006", "ny27-wwg-006", "ny27-shod-031", "ny27-shoc-035"]}];
+window.SEASON_CARDS = [
+ {
+  "id": "xm26-ww-019",
+  "no": 1507,
+  "set": "xm26",
+  "title": "Last Christmas",
+  "artist": "ワム!",
+  "year": 1984,
+  "kind": "drop",
+  "rar": "SSR",
+  "box": "cassette",
+  "words": [
+   "クリスマス",
+   "ロングヒット",
+   "1984年",
+   "洋楽",
+   "2人組"
+  ],
+  "trait": "oh_gyakuten",
+  "trivia": "去年のクリスマスに贈った心は…という失恋ソング。毎年冬に必ず聞こえる。",
+  "tags": [
+   "クリスマス",
+   "ロングヒット"
+  ],
+  "apple": "https://music.apple.com/jp/album/last-christmas-single-version/202117886?i=202117984&uo=4",
+  "yt": "",
+  "ok": true,
+  "sub": "ラスト・クリスマス",
+  "orig": "ww-019",
+  "sea": "xm26",
+  "sno": "XM26-01",
+  "sp": 1
+ },
+ {
+  "id": "xm26-wwb-012",
+  "no": 1509,
+  "set": "xm26",
+  "title": "All I Want for Christmas Is You",
+  "artist": "マライア・キャリー",
+  "year": 1994,
+  "kind": "heart",
+  "rar": "SSR",
+  "box": "cd",
+  "words": [
+   "クリスマス",
+   "ミリオン",
+   "1994年",
+   "ロングヒット",
+   "洋楽"
+  ],
+  "trait": "oh_natsu",
+  "trivia": "1994年の曲なのに、全米1位になったのは25年後の2019年。毎年冬になるとチャートにもどってくる。",
+  "tags": [
+   "クリスマス",
+   "ロングヒット"
+  ],
+  "apple": "https://music.apple.com/jp/album/all-i-want-for-christmas-is-you/585972750?i=585972803&uo=4",
+  "yt": "",
+  "ok": true,
+  "sub": "恋人たちのクリスマス",
+  "orig": "wwb-012",
+  "sea": "xm26",
+  "sno": "XM26-02",
+  "sp": 1
+ },
+ {
+  "id": "xm26-00e-002",
+  "no": 944,
+  "set": "xm26",
+  "title": "雪の華",
+  "artist": "中島美嘉",
+  "year": 2003,
+  "kind": "drop",
+  "rar": "SSR",
+  "box": "cd",
+  "words": [
+   "クリスマス",
+   "CMソング",
+   "2003年",
+   "ミリオン",
+   "海外でも人気"
+  ],
+  "trait": "oh_kaigai",
+  "trivia": "韓国のドラマ「ごめん、愛してる」の主題歌になって大ヒット。2016年にはミリオン認定された、冬の定番の名曲。",
+  "tags": [
+   "冬の定番",
+   "海外でも人気"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E9%9B%AA%E3%81%AE%E8%8F%AF/1535611616?i=1535611619&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "00e-002",
+  "sea": "xm26",
+  "sno": "XM26-03",
+  "sp": 1
+ },
+ {
+  "id": "xm26-80b-006",
+  "no": 341,
+  "set": "xm26",
+  "title": "クリスマス・イブ",
+  "artist": "山下達郎",
+  "year": 1983,
+  "kind": "heart",
+  "rar": "SR",
+  "box": "cassette",
+  "words": [
+   "クリスマス",
+   "CMソング",
+   "1983年",
+   "ミリオン"
+  ],
+  "trait": "jiwajiwa",
+  "trivia": "出た時は最高44位。JR東海のCMで人気が出て、6年半後の1989年に1位になった。",
+  "tags": [
+   "ロングヒット",
+   "冬の定番"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E3%82%AF%E3%83%AA%E3%82%B9%E3%83%9E%E3%82%B9-%E3%82%A4%E3%83%96/1300669892?i=1300670407&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "80b-006",
+  "sea": "xm26",
+  "sno": "XM26-04",
+  "sp": 1
+ },
+ {
+  "id": "xm26-00m-013",
+  "no": 998,
+  "set": "xm26",
+  "title": "メリクリ",
+  "artist": "BoA",
+  "year": 2004,
+  "kind": "heart",
+  "rar": "SR",
+  "box": "cd",
+  "words": [
+   "クリスマス",
+   "CMソング",
+   "2004年",
+   "紅白"
+  ],
+  "trait": "tori",
+  "trivia": "冬の定番ソング。2007年の紅白では、「LOVE LETTER」とつなげた特別なステージで歌った。",
+  "tags": [
+   "冬の曲",
+   "紅白で披露"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E3%83%A1%E3%83%AA%E3%82%AF%E3%83%AA/200763233?i=200763298&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "00m-013",
+  "sea": "xm26",
+  "sno": "XM26-05",
+  "sp": 1
+ },
+ {
+  "id": "xm26-90b-009",
+  "no": 662,
+  "set": "xm26",
+  "title": "ロマンスの神様",
+  "artist": "広瀬香美",
+  "year": 1993,
+  "kind": "flame",
+  "rar": "SR",
+  "box": "cd",
+  "words": [
+   "クリスマス",
+   "CMソング",
+   "1993年",
+   "ミリオン"
+  ],
+  "trait": "sakinori",
+  "trivia": "冬のスキー場といえばこの曲、というほどの定番。スキー用品店のCMで流れ、広瀬香美が冬の歌い手になった。",
+  "tags": [
+   "ゲレンデの定番",
+   "冬うた"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E3%83%AD%E3%83%9E%E3%83%B3%E3%82%B9%E3%81%AE%E7%A5%9E%E6%A7%98/162932227?i=162932332&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "90b-009",
+  "sea": "xm26",
+  "sno": "XM26-06",
+  "sp": 1
+ },
+ {
+  "id": "xm26-00h-010",
+  "no": 982,
+  "set": "xm26",
+  "title": "粉雪",
+  "artist": "レミオロメン",
+  "year": 2005,
+  "kind": "drop",
+  "rar": "SR",
+  "box": "cd",
+  "words": [
+   "クリスマス",
+   "主題歌",
+   "2005年",
+   "紅白",
+   "3人組"
+  ],
+  "trait": "tori",
+  "trivia": "ドラマ「1リットルの涙」の挿入歌になって広まった。この曲で、バンドははじめて紅白に出た。",
+  "tags": [
+   "紅白初出場",
+   "冬の歌"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E7%B2%89%E9%9B%AA/1857510108?i=1857510109&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "00h-010",
+  "sea": "xm26",
+  "sno": "XM26-07",
+  "sp": 1
+ },
+ {
+  "id": "xm26-90b-008",
+  "no": 661,
+  "set": "xm26",
+  "title": "White Love",
+  "artist": "SPEED",
+  "year": 1997,
+  "kind": "heart",
+  "rar": "SR",
+  "box": "cd",
+  "words": [
+   "クリスマス",
+   "CMソング",
+   "1997年",
+   "紅白",
+   "4人組"
+  ],
+  "trait": "tori",
+  "trivia": "中高生のグループSPEEDの代表曲。紅白で、紅組のトップバッターを2年続けて任された。",
+  "tags": [
+   "紅白トップ",
+   "CMソング"
+  ],
+  "apple": "https://music.apple.com/jp/album/white-love/1413090431?i=1413090432&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "90b-008",
+  "sea": "xm26",
+  "sno": "XM26-08",
+  "sp": 1
+ },
+ {
+  "id": "xm26-80b-014",
+  "no": 410,
+  "set": "xm26",
+  "title": "恋人がサンタクロース",
+  "artist": "松任谷由実",
+  "year": 1980,
+  "kind": "heart",
+  "rar": "R",
+  "box": "cassette",
+  "words": [
+   "クリスマス",
+   "主題歌",
+   "1980年",
+   "ロングヒット"
+  ],
+  "trait": "jiwajiwa",
+  "trivia": "シングルではなく、アルバムの中の1曲だった。カバーや映画で広まり、冬の定番曲になった。",
+  "tags": [
+   "冬の定番",
+   "ユーミン"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E6%81%8B%E4%BA%BA%E3%81%8C%E3%82%B5%E3%83%B3%E3%82%BF%E3%82%AF%E3%83%AD%E3%83%BC%E3%82%B9/1436009678?i=1436009955&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "80b-014",
+  "sea": "xm26",
+  "sno": "XM26-09",
+  "sp": 1
+ },
+ {
+  "id": "xm26-00b-016",
+  "no": 1183,
+  "set": "xm26",
+  "title": "クリスマスソング",
+  "artist": "back number",
+  "year": 2015,
+  "kind": "heart",
+  "rar": "R",
+  "box": "phone",
+  "words": [
+   "クリスマス",
+   "主題歌",
+   "2015年",
+   "ミリオン",
+   "3人組"
+  ],
+  "trait": "ouen",
+  "trivia": "月9ドラマの主題歌。配信でミリオンを達成した。最初の仮の題名は『White Song』だった。",
+  "tags": [
+   "月9主題歌",
+   "配信ミリオン"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E3%82%AF%E3%83%AA%E3%82%B9%E3%83%9E%E3%82%B9%E3%82%BD%E3%83%B3%E3%82%B0/1451577721?i=1451577755&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "00b-016",
+  "sea": "xm26",
+  "sno": "XM26-10",
+  "sp": 1
+ },
+ {
+  "id": "xm26-90c-023",
+  "no": 744,
+  "set": "xm26",
+  "title": "冬がはじまるよ",
+  "artist": "槇原敬之",
+  "year": 1991,
+  "kind": "heart",
+  "rar": "R",
+  "box": "cd",
+  "words": [
+   "クリスマス",
+   "CMソング",
+   "1991年"
+  ],
+  "trait": "hitori",
+  "trivia": "冬になると聴きたくなる定番のうた。ビールのCMにも使われ、76万枚ほど売れた。",
+  "tags": [
+   "冬の定番",
+   "CMソング"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E5%86%AC%E3%81%8C%E3%81%AF%E3%81%98%E3%81%BE%E3%82%8B%E3%82%88/295585643?i=295585646&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "90c-023",
+  "sea": "xm26",
+  "sno": "XM26-11",
+  "sp": 1
+ },
+ {
+  "id": "xm26-wwg-030",
+  "no": 1757,
+  "set": "xm26",
+  "title": "Happy Xmas (War Is Over)",
+  "artist": "ジョン・レノン",
+  "year": 1971,
+  "kind": "drop",
+  "rar": "N",
+  "box": "record",
+  "words": [
+   "クリスマス",
+   "ロングヒット",
+   "1971年",
+   "洋楽"
+  ],
+  "trait": "jiwajiwa",
+  "trivia": "「戦争は終わった、あなたが望めば」と呼びかけるクリスマスの曲。冒頭で、ジョンとヨーコが子どもたちにささやく声が入っている。毎年冬になると流れる。",
+  "tags": [
+   "クリスマス",
+   "反戦"
+  ],
+  "apple": "https://music.apple.com/jp/album/happy-xmas-war-is-over-feat-%E3%82%B6-%E3%83%8F%E3%83%BC%E3%83%AC%E3%83%A0-%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%83%86%E3%82%A3-%E3%82%B3%E3%83%BC%E3%83%AB/1444029651?i=1444029870&uo=4",
+  "yt": "",
+  "ok": true,
+  "sub": "ハッピー・クリスマス(戦争は終った)",
+  "group": "ザ・ビートルズ",
+  "orig": "wwg-030",
+  "sea": "xm26",
+  "sno": "XM26-12",
+  "sp": 2
+ },
+ {
+  "id": "ny27-80c-003",
+  "no": 311,
+  "set": "ny27",
+  "title": "春よ、来い",
+  "artist": "松任谷由実",
+  "year": 1994,
+  "kind": "mega",
+  "rar": "SSR",
+  "box": "cd",
+  "words": [
+   "お正月",
+   "主題歌",
+   "1994年",
+   "紅白",
+   "ミリオン"
+  ],
+  "trait": "oh_natsu",
+  "trivia": "NHK朝ドラの主題歌で、ミリオンを達成。最後のサビには童謡「春よ来い」のひとふしが重なっている。",
+  "tags": [
+   "朝ドラ主題歌",
+   "ミリオン"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E6%98%A5%E3%82%88-%E6%9D%A5%E3%81%84/1436012882?i=1436012884&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "80c-003",
+  "sea": "ny27",
+  "sno": "NY27-01",
+  "sp": 1
+ },
+ {
+  "id": "ny27-80a-006",
+  "no": 335,
+  "set": "ny27",
+  "title": "乾杯",
+  "artist": "長渕剛",
+  "year": 1988,
+  "kind": "mega",
+  "rar": "SR",
+  "box": "cassette",
+  "words": [
+   "お正月",
+   "卒業",
+   "1988年",
+   "ロングヒット"
+  ],
+  "trait": "tabidachi",
+  "trivia": "1980年のアルバム曲を録り直して大ヒット。門出を祝う定番曲になった。",
+  "tags": [
+   "ロングヒット",
+   "結婚式定番"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E4%B9%BE%E6%9D%AF-new-recording-version/381484630?i=381484632&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "80a-006",
+  "sea": "ny27",
+  "sno": "NY27-02",
+  "sp": 1
+ },
+ {
+  "id": "ny27-00e-006",
+  "no": 1157,
+  "set": "ny27",
+  "title": "Rising Sun",
+  "artist": "EXILE",
+  "year": 2011,
+  "kind": "mega",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "お正月",
+   "主題歌",
+   "2011年",
+   "ミリオン"
+  ],
+  "trait": "sakinori",
+  "trivia": "「EXILE Rising Sun Project」のテーマソングで、ドラマ「陽はまた昇る」の主題歌。ダウンロードで100万を超えた。",
+  "tags": [
+   "ドラマ主題歌",
+   "ミリオン"
+  ],
+  "apple": "https://music.apple.com/jp/album/rising-sun/1011807514?i=1011807791&uo=4",
+  "yt": "",
+  "ok": true,
+  "orig": "00e-006",
+  "sea": "ny27",
+  "sno": "NY27-03",
+  "sp": 1
+ },
+ {
+  "id": "ny27-wwg-006",
+  "no": 1587,
+  "set": "ny27",
+  "title": "(Just Like) Starting Over",
+  "artist": "ジョン・レノン",
+  "year": 1980,
+  "kind": "mega",
+  "rar": "SR",
+  "box": "cassette",
+  "words": [
+   "お正月",
+   "ミリオン",
+   "1980年",
+   "全米1位",
+   "洋楽"
+  ],
+  "trait": "sakinori",
+  "trivia": "5年の休みのあと、復帰のアルバムから出した曲。出して間もなく亡くなり、そのあと全米と全英で1位になった。最初に鳴る鐘の音は、昔の曲「マザー」を思わせる。",
+  "tags": [
+   "全米1位",
+   "復帰"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%86%E3%82%A3%E3%83%B3%E3%82%B0-%E3%82%AA%E3%83%BC%E3%83%B4%E3%82%A1%E3%83%BC/1440847446?i=1440847663&uo=4",
+  "yt": "",
+  "ok": true,
+  "sub": "スターティング・オーヴァー",
+  "group": "ザ・ビートルズ",
+  "orig": "wwg-006",
+  "sea": "ny27",
+  "sno": "NY27-04",
+  "sp": 1
+ },
+ {
+  "id": "ny27-shod-031",
+  "no": 230,
+  "set": "ny27",
+  "title": "まつり",
+  "artist": "北島三郎",
+  "year": 1984,
+  "kind": "flame",
+  "rar": "N",
+  "box": "cassette",
+  "words": [
+   "お正月",
+   "紅白",
+   "1984年"
+  ],
+  "trait": "sakinori",
+  "trivia": "祭りで五穀豊穣を願う気持ちを歌った曲です。紅白では、この曲で大トリを5回つとめました。",
+  "tags": [
+   "紅白の大トリ",
+   "お祭りソング"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E3%81%BE%E3%81%A4%E3%82%8A/1598062543?i=1598062545&uo=4",
+  "yt": "",
+  "ok": true,
+  "boost": true,
+  "orig": "shod-031",
+  "sea": "ny27",
+  "sno": "NY27-05",
+  "sp": 2
+ },
+ {
+  "id": "ny27-shoc-035",
+  "no": 217,
+  "set": "ny27",
+  "title": "幸せなら手をたたこう",
+  "artist": "坂本九",
+  "year": 1964,
+  "kind": "flame",
+  "rar": "N",
+  "box": "record",
+  "words": [
+   "お正月",
+   "1964年"
+  ],
+  "trait": "loud",
+  "trivia": "フィリピンで歌われていた曲をもとにした歌で、世界のいろいろな国でカバーされています。1964年の東芝ヒット賞を受けました。",
+  "tags": [
+   "手拍子",
+   "世界のカバー"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E5%B9%B8%E3%81%9B%E3%81%AA%E3%82%89%E6%89%8B%E3%82%92%E3%81%9F%E3%81%9F%E3%81%93%E3%81%86/1483708935?i=1483710754&uo=4",
+  "yt": "",
+  "ok": true,
+  "boost": true,
+  "orig": "shoc-035",
+  "sea": "ny27",
+  "sno": "NY27-06",
+  "sp": 2
+ }
+];

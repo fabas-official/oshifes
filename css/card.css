@@ -254,3 +254,41 @@ body.still *,body.still *::before,body.still *::after{animation-play-state:pause
 .card.bkf .ctr.lg{font-size:10.6px;line-height:1.28;-webkit-line-clamp:4}
 .card.bkf .ctr.xl{font-size:9.8px;line-height:1.26;-webkit-line-clamp:4}
 .card.bkf.noamp .ctr.lg,.card.bkf.noamp .ctr.xl{-webkit-line-clamp:6}
+
+/* ===== 季節の限定カード（2026-12-10 内田さん「同じ歌だとしても、そういう時には特別仕様にして」）=====
+   クリスマス＝雪・ヒイラギの緑と赤・金の縁／お正月＝金と朱・門松。字を書く所（言葉・特性・帯）は今までどおり白地に濃い字のまま。
+   飾り（雪の粒・角の飾り）は枠のふちだけに置き、字の上にはかけない。次の季節は .sea-<kind> を足す（data/seasons.json の kind） */
+.card.sea .frame{background:linear-gradient(135deg,#e8c45a,#fff3c0 18%,#2e7d4a 36%,#fff6d6 52%,#b8222c 70%,#f1d77e 88%,#2e7d4a)}
+.card.sea .in{background:radial-gradient(circle at 12% 30%,rgba(255,255,255,.95) 0 2px,transparent 2.5px),radial-gradient(circle at 88% 62%,rgba(255,255,255,.95) 0 2px,transparent 2.5px),radial-gradient(circle at 70% 20%,rgba(255,255,255,.9) 0 1.5px,transparent 2px),radial-gradient(circle at 25% 80%,rgba(255,255,255,.9) 0 1.5px,transparent 2px),linear-gradient(180deg,#eef7fd,#dcebf4 60%,#f3f8fb)}
+.card.sea .seaf{position:absolute;inset:3px;border-radius:7px;border:2px solid #d9ab3c;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),inset 0 0 16px rgba(46,125,74,.4);pointer-events:none;z-index:0}
+.card.sea .sfl{position:absolute;z-index:2;width:9px;height:9px;margin:-4.5px;pointer-events:none;background:radial-gradient(circle,#fff 0 30%,rgba(255,255,255,.55) 45%,transparent 70%);border-radius:50%;animation:sfl 3.6s ease-in-out infinite}
+.card.sea .sfl::before,.card.sea .sfl::after{content:"";position:absolute;left:50%;top:-3px;width:1.4px;height:15px;margin-left:-.7px;background:rgba(255,255,255,.9);transform:rotate(60deg)}
+.card.sea .sfl::after{transform:rotate(-60deg)}
+@keyframes sfl{0%,100%{opacity:.55;transform:translateY(0) scale(.8)}50%{opacity:1;transform:translateY(3px) scale(1.15)}}
+.card.sea .seak{position:absolute;z-index:3;top:-2px;font-size:17px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.card.sea .seak.a{left:-1px}.card.sea .seak.b{right:-1px}
+.card.sea-xmas .seak::before{content:"🎄"}
+.card.sea-xmas .seak.b::before{content:"🔔"}
+.card .seam{position:absolute;z-index:3;left:50%;bottom:-6px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:900;line-height:1.35;color:#fff;padding:1px 10px;border-radius:999px;border:1.5px solid #ffe58a;background:linear-gradient(90deg,#9e1b24,#d6343c 50%,#9e1b24);box-shadow:0 0 8px rgba(255,214,90,.8),0 2px 4px rgba(0,0,0,.35);text-shadow:0 1px 1px rgba(0,0,0,.5);letter-spacing:.02em}
+.card.sea .art.sq{margin-bottom:8px}
+.card.bkf .seabk{position:absolute;z-index:6;top:-1px;left:0;right:0;margin:0;height:0;text-align:center}
+.card.bkf .seabk .seam{position:relative;left:auto;bottom:auto;transform:none;display:inline-block;font-size:10.5px;padding:0 8px;top:-1px}
+/* お正月: 金と朱の枠・生成りの地に金の粒。印は門松 */
+.card.sea-newyear .frame{background:linear-gradient(135deg,#f1d77e,#fff3c0 18%,#b8222c 36%,#fff6d6 52%,#1d1b1a 68%,#e8c45a 84%,#b8222c)}
+.card.sea-newyear .in{background:radial-gradient(circle at 12% 30%,rgba(217,171,60,.8) 0 2px,transparent 2.5px),radial-gradient(circle at 88% 62%,rgba(217,171,60,.8) 0 2px,transparent 2.5px),radial-gradient(circle at 70% 20%,rgba(184,34,44,.45) 0 1.5px,transparent 2px),linear-gradient(180deg,#fffaf0,#f7ecd2 60%,#fffaf0)}
+.card.sea-newyear .seaf{border-color:#b8222c;box-shadow:inset 0 0 0 2px rgba(255,236,170,.9),inset 0 0 16px rgba(217,171,60,.45)}
+.card.sea-newyear .sfl{background:radial-gradient(circle,#ffe58a 0 30%,rgba(255,214,90,.55) 45%,transparent 70%)}
+.card.sea-newyear .sfl::before,.card.sea-newyear .sfl::after{background:rgba(217,171,60,.85)}
+.card.sea-newyear .seak::before{content:"🎍"}
+.card.sea-newyear .seam{background:linear-gradient(90deg,#1d1b1a,#8a1b1b 50%,#1d1b1a);border-color:#ffd95a;color:#ffe58a}
+/* まだ持っていない限定カード: 季節の枠だけ見せる（「？」の代わりに季節の印） */
+.card.unk.sea .in{filter:saturate(.55) brightness(.78)}
+.card.unk.sea .q{color:#2a2c33;z-index:3}
+.card.unk.sea .q small{color:#2a2c33}
+.card.unk.sea .q .sq2{font-size:14px;font-weight:800;color:#fff;background:rgba(40,30,30,.7);border-radius:999px;padding:1px 10px}
+/* 小さい札（盤・デッキの一覧） */
+.mini.sea{background:linear-gradient(135deg,#e8c45a,#2e7d4a 35%,#fff6d6 52%,#b8222c 72%,#e8c45a)}
+.mini.sea-newyear{background:linear-gradient(135deg,#f1d77e,#b8222c 35%,#fff6d6 52%,#1d1b1a 72%,#e8c45a)}
+.mini .msea{position:absolute;right:-5px;top:-7px;z-index:3;font-size:15px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+@media (prefers-reduced-motion:reduce){.card.sea .sfl{animation:none}}
+body.still .card.sea .sfl{animation:none}

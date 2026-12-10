@@ -16,7 +16,8 @@
   // ================= パック =================
   // いま選んでいるパック（記録に無い・準備中の時は、最初の出せるパック）
   // ミックスパック（ぜんぶの年代から出る。当たりが少し出やすい）。data.js は道具が作るファイルなので、ここで足す
-  if (!PACKS.some(function (p) { return p.id === 'mix'; })) PACKS.push({ id: 'mix', name: 'ミックス（ぜんぶの年代）', short: 'ミックス', ready: true, mix: true, count: CARDS.filter(function (c) { return !c.fabas; }).length, col: ['#3a2400', '#b8860b', '#ffd95a'] });
+  //   12/10: 数はぜんぶの札（Fabas の札も、毎週の新カードもふくむ）＝図鑑の「〜／2064」と同じ数（前は Fabas の3枚を引いた 2061 で、図鑑の数と合わなかった）
+  if (!PACKS.some(function (p) { return p.id === 'mix'; })) PACKS.push({ id: 'mix', name: 'ミックス（ぜんぶの年代）', short: 'ミックス', ready: true, mix: true, count: CARDS.length, col: ['#3a2400', '#b8860b', '#ffd95a'] });
   function curPack() {
     var id = ({ '80b': '80a', '90b': '90a', '00b': '00a', 'wwb': 'ww' })[S.data.pack] || S.data.pack, r = PACKS.filter(function (p) { return p.ready && p.id === id; })[0];
     return r || PACKS.filter(function (p) { return p.ready && p.id === '80a'; })[0] || PACKS.filter(function (p) { return p.ready; })[0];
@@ -37,6 +38,71 @@
   }
   function wkThis(d) { return wkOn(d) && !!WK[0] && WK[0].ids.indexOf(d.id) >= 0; }       // いちばん新しい週の札か（「今週の」と書くか）
   function wkBadge(d) { return wkOn(d) ? '<span class="wkn">NEW</span>' : ''; }            // 図鑑・デッキ・一覧の札の上のまん中に付ける小さい印
+  function wkWhy(w, id) { return (w && w.why && w.why[id]) || ''; }        // その札を今週入れたわけ（data/weekly の why。札の面には出さない）
+  // ---- 新カードの出やすい期間（2026-12-10 夕方 内田さん了承）----
+  //   NEW の14日の間は、どのパック（年代のパックもミックスも）からも出やすい: 1パックに R.wkPull の合計 %（SR・SSR・SSSR ごとの % は R.wkPull）。
+  //   14日を過ぎたら、ほかの札と同じ（その年代のパックとミックスだけ・ふつうの確率）。ずっと持てる。時間で取れなくなるのは季節の限定カードだけ
+  function wkCur() { return CARDS.filter(wkOn); }      // いま NEW の期間の札（2週ぶん重なることもある）
+  function wkTot() { return R.wkPull.SR + R.wkPull.SSR + R.wkPull.SSSR; }
+  function wkRateTxt() { return '1パックに' + wkTot() + '%（SR ' + R.wkPull.SR + '%・SSR ' + R.wkPull.SSR + '%・SSSR ' + R.wkPull.SSSR + '%）'; }
+  function wkDay(ms) { return new Date(ms + 9 * 3600e3).toISOString().slice(0, 10); }      // 日本の時間の日付（'2026-12-10'）
+  function wkAddDay(d, n) { return wkDay(Date.parse(d + 'T12:00:00+09:00') + n * 864e5); }
+  // その札の「ふつうの」1パックの確率（1枚以上出る割合のおよそ）: 1〜4枚目＝rate（ミックスは rateMix）、5枚目＝rateLast（rateMixLast）を、
+  //   そのパックの同じレア度の札の数（Fabas の札は fabasWeight で数える）で割る。推しの歌手・プレゼント・季節の札は入れない（だいたいの目安）
+  function normPct(d, setId) {
+    var mix = setId === 'mix', tb = mix ? R.rateMix : R.rate, tl = mix ? R.rateMixLast : R.rateLast, n = 0;
+    CARDS.forEach(function (c) { if (c.rar === d.rar && inPack(c, setId)) n += c.fabas ? R.fabasWeight : 1; });
+    if (!n) return 0;
+    var p1 = tb[d.rar] / 100 / n, p5 = tl[d.rar] / 100 / n;
+    return (1 - Math.pow(1 - p1, R.packSize - 1) * (1 - p5)) * 100;
+  }
+  function pctTxt(x) { return '約' + (x >= 1 ? x.toFixed(1) : (x >= 0.1 ? x.toFixed(2) : x.toFixed(3))) + '%'; }
+  // 出やすい期間の新カードを1枚（レア度は R.wkPull で決める。その週に無いレア度なら1つ下、それも無ければ上の札）。出さない時は null
+  function rollWk(taken) {
+    var cur = wkCur(); if (!cur.length) return null;
+    var x = Math.random() * 100, P = R.wkPull, want = x < P.SSSR ? 'SSSR' : (x < P.SSSR + P.SSR ? 'SSR' : (x < wkTot() ? 'SR' : null));
+    if (!want) return null;
+    var i = ORDER.indexOf(want), ord = [], k;
+    for (k = i; k >= 0; k--) ord.push(ORDER[k]);
+    for (k = i + 1; k < ORDER.length; k++) ord.push(ORDER[k]);
+    for (k = 0; k < ord.length; k++) {
+      var cand = cur.filter(function (c) { return c.rar === ord[k] && S.stack(c.id) < 3 && taken.indexOf(c.id) < 0; });
+      if (cand.length) return cand[Math.floor(Math.random() * cand.length)].id;
+    }
+    return null;
+  }
+  // ---- 季節の限定カード（2026-12-10 内田さん「その期間しか取れない限定カード…面白い」「人がやりたくなるような感じに」・表は data/seasons.json）----
+  //   季節の間（日本の時間で start〜end の日）だけ、パックの3枚目が RULES.seasonPull % で限定カードに替わる。
+  //   季節が終わると新しくは出ない。持っている札はずっと使える（デッキ・対戦・ランキングのアルバムも同じ）
+  var SEAS = window.SEASONS || [], SEAC = window.SEASON_CARDS || [];
+  var ALLC = CARDS.concat(SEAC);      // 絆の一覧など「言葉で札をさがす」所だけ、限定カードもふくめる（CARDS は図鑑の数・パック・コンピューターが使うので混ぜない）
+  function seaDay() {      // 今日（日本の時間・'2026-12-10' の形）。確かめ用: ?test=1&date=2026-12-27 でその日のつもりにする（公開の画面では効かない）
+    var m = isTest() && /[?&]date=(\d{4}-\d\d-\d\d)/.exec(location.search);
+    return m ? m[1] : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  }
+  function seaById(id) { return SEAS.filter(function (s) { return s.id === id; })[0] || null; }
+  function seaCur() { var t = seaDay(); return SEAS.filter(function (s) { return s.start <= t && t <= s.end; })[0] || null; }
+  function seaLeft(s) { return Math.round((Date.parse(s.end + 'T00:00:00Z') - Date.parse(seaDay() + 'T00:00:00Z')) / 864e5); }      // 終わりの日まで何日（終わりの日は 0）
+  function seaLeftTxt(s) { return leftTxt(seaLeft(s) + 1); }
+  // 「あと N 日」は今日をふくめて数える（12/10〜12/23 の14日間の初日＝「あと 14 日」。新カードの窓と季節の帯で同じ数え方）。最後の日は「今日まで！」
+  function leftTxt(n) { return n > 1 ? 'あと ' + n + ' 日' : '今日まで！'; }
+  function seaMD(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
+  function seaDefs(s) { return s.ids.map(defOf).filter(Boolean); }
+  function seaState(s) { var t = seaDay(); return t < s.start ? 'before' : (t > s.end ? 'after' : 'on'); }
+  // 限定カードを1枚（最大まで重ねた札と、このパックでもう出た札は出さない）。重み R.seasonW（N が出やすく、SSR 版は出にくい＝そろえる楽しみを残す）
+  function rollSea(s, taken) {
+    var cand = seaDefs(s).filter(function (c) { return S.stack(c.id) < 3 && taken.indexOf(c.id) < 0; });
+    if (!cand.length) return null;
+    var tot = 0, ws = cand.map(function (c) { var w = R.seasonW[c.rar] || 1; tot += w; return w; }), x = Math.random() * tot;
+    for (var k = 0; k < cand.length; k++) { x -= ws[k]; if (x <= 0) return cand[k].id; }
+    return cand[cand.length - 1].id;
+  }
+  // 雪（お正月は金の粒）がふる飾り。限定カードが出た時と、限定カードの窓・左の欄に使う。押した所は横取りしない
+  function snowHtml(n, kind) {
+    var h = '<div class="snowfx sea-' + kind + '" aria-hidden="true">';
+    for (var i = 0; i < n; i++) { var w = 4 + Math.random() * 7; h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;width:' + w.toFixed(0) + 'px;height:' + w.toFixed(0) + 'px;animation-delay:-' + (Math.random() * 8).toFixed(2) + 's;animation-duration:' + (5 + Math.random() * 5).toFixed(2) + 's;--x:' + Math.round(Math.random() * 80 - 40) + 'px"></i>'; }
+    return h + '</div>';
+  }
   // ---- ゲームのロゴ（字をそのまま置かず、絵として組む。12/04 内田さん「一番大事な所だから、フォントではなく絵で」）----
   // ペンライト・星・音符の上に、ふち取りした「推しフェス」と、金のリボンの「おはこカードバトル」。置き場所を変える時は、この1つを差し替える
   function logoSvg() {
@@ -149,6 +215,11 @@
       if (last) { ROLLG = packGift(); if (ROLLG) tb = ROLLG.tb; }      // 5枚目のプレゼント（10パックごと・はじめての日・遊んだ日数・初めて開けるパック）
       ids.push(rollCard(rollRar(tb), ids, setId));
     }
+    // 新カードの出やすい期間（NEW の14日）は、どのパックでも2枚目が R.wkPull の合計 % で新カードに替わる
+    var wid = rollWk(ids); if (wid) ids[1] = wid;
+    // 季節の間は、3枚目が R.seasonPull % で限定カード（4枚目＝推し・5枚目＝プレゼントの約束は替えない）
+    var sea = seaCur();
+    if (sea && ids.length >= 3 && Math.random() * 100 < R.seasonPull) { var xid = rollSea(sea, ids); if (xid) ids[2] = xid; }
     return ids;
   }
   function artistPairs() { var m = {}; S.ownedList().forEach(function (c) { m[E.act(c.def)] = (m[E.act(c.def)] || 0) + 1; }); return m; }
@@ -156,7 +227,7 @@
   var OP = null;       // パックを開けている間の状態
   // 次に開けるパックの中身（先に決めておく）。パック・推しの歌手・開けた数・持っている種類の数が変わったら、決め直す
   var NEXT = null;
-  function nextKey() { var d = S.data; return curPack().id + '|' + (d.oshiAct || '') + '|' + d.opened + '|' + S.count() + '|' + (d.gift || '') + '|' + (d.setDay || ''); }
+  function nextKey() { var d = S.data; return curPack().id + '|' + (d.oshiAct || '') + '|' + d.opened + '|' + S.count() + '|' + (d.gift || '') + '|' + (d.setDay || '') + '|' + ((seaCur() || {}).id || '') + '|' + wkCur().length; }      // 季節が替わった・新カードの期間が終わったら決め直す
   function preRoll() {
     if (S.data.packs.left <= 0) { NEXT = null; return; }
     var k = nextKey(); if (NEXT && NEXT.key === k) return;
@@ -240,7 +311,7 @@
   function rarLv(r, sf) { return ORDER.indexOf(r.def.rar); }
   function showPull() {
     var r0 = OP.res[OP.i], sf0 = stackFx(r0), lv0 = rarLv(r0, sf0);
-    var wk0 = wkOn(r0.def);
+    var wk0 = wkOn(r0.def) || !!r0.def.sea;      // 限定カードも、R でも当たりの音を鳴らす
     if (lv0 >= 3) buzz([40, 50, 90]); else if (lv0 === 2 || sf0.max || wk0) buzz(30);
     // 今週の新カードは、R でも当たりの音を鳴らす（12/10 内田さん「たくさん持っている人でも『新しいのが出た！』と喜べるように」）
     Snd.play('card'); if (lv0 >= 2 || wk0) Snd.play('rare', Math.max(lv0, 2), 140); else if (!r0.isNew && !r0.over) Snd.play('stack', r0.stack, 160);
@@ -250,8 +321,11 @@
     var z = Math.round((zs >= 0.9 ? Math.min(zs, zfit) : Math.min(1.3, zfit)) * 1000) / 1000;
     var halo = r.def.rar === 'SR' ? ' h-sr' : (r.def.rar === 'SSR' || r.def.rar === 'SSSR' ? ' h-ssr' : '');
     var wkh = wkOn(r.def) ? '<div class="rbn wkbn">NEW!<small>' + (wkThis(r.def) ? '今週の新カード' : '新カード') + '</small></div>' : '';
-    ov.innerHTML = '<div class="open-stage' + (wkh ? ' wkst' : '') + '" data-a="next">' + (sf.max ? maxBanner(r) : '') + wkh + '<div class="rv' + halo + (sf.cls ? sf.cls + ' late' : '') + '"><div class="halo"></div>' + fxHtml(sf.fxRar, 'rays') + C.flip(r.def, { stack: r.stack, first: ownOf(r.def.id).first }, 'front', { zoom: z }) + '</div>' +
-      '<div class="rvinfo">' + (wkh ? '<span class="badge wkb"><b>NEW！</b>' + (wkThis(r.def) ? '今週の新カード' : '新カード') + '</span>' : '') + (r.oshi ? '<span class="badge osh">💗 推しの歌手</span>' : '') + (r.gift ? '<span class="badge gft">🎁 ' + r.gift + '</span>' : '') + badge(r) + '<span class="cnt">' + (OP.i + 1) + '／' + OP.res.length + '　画面を押すと次へ</span></div></div>' +
+    // 季節の限定カード: 大きい「🎄 クリスマス限定！」＋雪（NEW と同じくらい目立たせる）
+    var sea = C.sea(r.def), seah = sea ? '<div class="rbn seabn sea-' + sea.kind + '">' + sea.icon + ' ' + esc(sea.label) + '！<small>' + esc(sea.year + ' ' + sea.short) + '</small></div>' : '';
+    if (seah) wkh = seah;
+    ov.innerHTML = '<div class="open-stage' + (wkh ? ' wkst' : '') + (sea ? ' seast' : '') + '" data-a="next">' + (sea ? snowHtml(46, sea.kind) : '') + (sf.max ? maxBanner(r) : '') + wkh + '<div class="rv' + halo + (sf.cls ? sf.cls + ' late' : '') + '"><div class="halo"></div>' + fxHtml(sf.fxRar, 'rays') + C.flip(r.def, { stack: r.stack, first: ownOf(r.def.id).first }, 'front', { zoom: z }) + '</div>' +
+      '<div class="rvinfo">' + (sea ? '<span class="badge seab sea-' + sea.kind + '">' + sea.icon + ' ' + esc(sea.label) + '！ 人気+' + (r.def.sp || 0) + '</span>' : (wkh ? '<span class="badge wkb"><b>NEW！</b>' + (wkThis(r.def) ? '今週の新カード' : '新カード') + '</span>' : '')) + (r.oshi ? '<span class="badge osh">💗 推しの歌手</span>' : '') + (r.gift ? '<span class="badge gft">🎁 ' + r.gift + '</span>' : '') + badge(r) + '<span class="cnt">' + (OP.i + 1) + '／' + OP.res.length + '　画面を押すと次へ</span></div></div>' +
       '<button class="btn sm" data-a="skip">まとめて見る</button>' + fxHtml(sf.fxRar, 'over');
   }
   // 確かめ用: 決めたレア度の5枚で、まとめの面だけを出す（tools/fx_check.py が使う）
@@ -263,7 +337,7 @@
   // まとめて見る面の、札の大きさと並べ方（横5枚・3枚+2枚・2枚ずつ のうち、札がいちばん大きくなる形）。1枚ずつ見る面も、この大きさにそろえる
   function sumFit() {
     var vw = window.innerWidth - 24, vh = window.innerHeight - 186 - (OP ? OP.bonds.length : 0) * 62, GAP = 12, best = null, n = OP ? OP.res.length : 5;
-    var wkx = OP && OP.res.some(function (r) { return wkOn(r.def); }) ? 34 : 0;      // 今週の新カードの札（札の下の1行ぶん）
+    var wkx = OP && OP.res.some(function (r) { return wkOn(r.def) || r.def.sea; }) ? 34 : 0;      // 今週の新カード・限定カードの札（札の下の1行ぶん）
     [5, 3, 2].forEach(function (cols) {
       var rows = Math.ceil(n / cols);
       var z1 = Math.min((vw - (cols - 1) * GAP) / cols / 260, (vh - rows * (34 + wkx) - (rows - 1) * 88) / rows / 372, 1.3);      // 段の間は広め（下の段の「SR!」の見出しが、上の段の札の下の字に重ならないように。12/05 夕方 内田さん）
@@ -284,11 +358,11 @@
     var GAP = 12, best = sumFit(), z = Math.round(best.z * 1000) / 1000;
     var h = '<div class="sum" style="max-width:' + Math.ceil(best.cols * 260 * z + (best.cols - 1) * GAP + 2) + 'px">' + OP.res.map(function (r) {
       var sf = stackFx(r), lv = ORDER.indexOf(r.def.rar), flv = ORDER.indexOf(sf.fxRar), hot = lv >= 2 || sf.max;       // SR 以上と、最大まで重なった札: 上に見出し・後ろに光の筋・ふちが光る
-      var wk = wkOn(r.def);          // 今週の新カード: 札の後ろに虹の光（字の上にはかけない）＋下に「NEW！今週の新カード」
-      return '<div class="it' + (lv >= 2 ? ' rv hot lv' + lv : (hot ? ' rv' : '')) + (wk ? ' wkit' : '') + '">' +
+      var wk = wkOn(r.def), sea = C.sea(r.def);          // 今週の新カード: 札の後ろに虹の光（字の上にはかけない）＋下に「NEW！今週の新カード」／限定カード: 金と緑の光＋「🎄 クリスマス限定！」
+      return '<div class="it' + (lv >= 2 ? ' rv hot lv' + lv : (hot ? ' rv' : '')) + (wk ? ' wkit' : '') + (sea ? ' seait sea-' + sea.kind : '') + '">' +
         (hot ? '<div class="stag">' + (sf.max ? maxBanner(r) : '<div class="rbn lv' + lv + '">' + (lv === 4 ? 'SSSR!!!' : (lv === 3 ? 'SSR!!' : 'SR!')) + '</div>') + '</div>' + (lv >= 2 ? '<div class="rays lv' + lv + '"></div>' : '') : '') +
-        '<div class="cw' + sf.cls + '" data-a="card" data-v="' + r.def.id + '">' + (wk ? '<i class="wkglow"></i>' : '') + '<div class="two' + (OP.side === 'back' ? ' bk' : '') + '">' + (C.front(r.def, { stack: r.stack }, { pile: false }) + C.back(r.def, { stack: r.stack, first: ownOf(r.def.id).first }, { player: true })).replace(/class="card /g, 'style="zoom:' + z + '" class="card ') + '</div></div>' +
-        (wk ? '<span class="wkp"><b>NEW！</b>' + (wkThis(r.def) ? '今週の新カード' : '新カード') + '</span>' : '') +
+        '<div class="cw' + sf.cls + '" data-a="card" data-v="' + r.def.id + '">' + (wk ? '<i class="wkglow"></i>' : '') + (sea ? '<i class="seaglow"></i>' : '') + '<div class="two' + (OP.side === 'back' ? ' bk' : '') + '">' + (C.front(r.def, { stack: r.stack }, { pile: false }) + C.back(r.def, { stack: r.stack, first: ownOf(r.def.id).first }, { player: true })).replace(/class="card /g, 'style="zoom:' + z + '" class="card ') + '</div></div>' +
+        (wk ? '<span class="wkp"><b>NEW！</b>' + (wkThis(r.def) ? '今週の新カード' : '新カード') + '</span>' : '') + (sea ? '<span class="seap">' + sea.icon + ' ' + esc(sea.label) + '！</span>' : '') +
         '<span class="mu">' + (r.gift ? '🎁 ' : '') + (r.oshi ? '💗 ' : '') + (r.isNew ? '<b style="color:#ff9bbd">NEW</b>' : (r.over ? '最大' : '<b class="stk2">' + (sf.max ? '最大まで重なった！' : '重なった！ 重ね ' + r.stack) + '</b>')) + '</span></div>';
     }).join('') + '</div>';
     OP.bonds.forEach(function (a) { h += '<p class="note" style="margin:12px 0 0">絆ができました：同じ歌手「' + esc(a) + '」<br><span style="font-weight:600;font-size:13px">同じステージに出すと人気+' + R.bond.artist2 + '</span></p>'; });
@@ -325,7 +399,7 @@
     var d = S.data, n = S.count(), h = '<button class="mebar" data-a="prof">' + meHtml(42) + '</button>';
     var cp = curPack(), inSet = CARDS.filter(function (c) { return cp.mix ? !c.fabas : c.set === cp.id; }), fabN = CARDS.filter(function (c) { return c.fabas; }).length;
     h += '<p class="pkh">🎴 パックの種類をえらぶ<small>（押すと下の袋が変わります。くわしくは「遊び方」）</small></p><div class="packsel">' + PACKS.map(function (p) {
-      var own = CARDS.filter(function (c) { return (p.mix ? !c.fabas : c.set === p.id) && S.has(c.id); }).length;
+      var own = p.mix ? S.count() : CARDS.filter(function (c) { return c.set === p.id && S.has(c.id); }).length;
       return '<button data-a="psel" data-v="' + p.id + '" class="' + (p.id === cp.id ? 'on' : '') + (p.mix ? ' mixb' : '') + '"' + (p.ready ? '' : ' disabled') + '>' + (p.mix ? '<i class="hot">当たりUP</i>' : '') + esc(p.short) + '<small>' + (p.ready ? own + '／' + p.count : '準備中') + '</small></button>';
     }).join('') + '</div><p class="pcap">下の数字＝持っている札の数／そのパックの札の数（集めるほど左の数がふえます）</p>';
     // 12/05 夕方: PC の横長では袋を左・言葉とボタンを右に並べる（「パックを開ける」が下に隠れていた）。スマホは今までどおり縦（.phs は display:contents）
@@ -335,15 +409,21 @@
     //   出すのは、束を作る時に QR を入れた時（index.html に window.HAS_QR）か、手元で ?qr=1 を付けた時だけ（絵の無い所を読みに行かない＝読めないファイルのエラーを出さない）
     var qrH = !(window.HAS_QR || /[?&]qr=1/.test(location.search)) ? '' : '<div class="qrbox"><img src="img/qr.png" alt="このゲームのアドレスのQRコード" onerror="this.parentNode.remove()"><p><b>📱 スマホでも遊べます</b><span>スマホのカメラで<br>読み取ってください</span><small>記録はパソコンとは別々です</small></p></div>';
     // 12/10 内田さん「パックの隣あたりに『NEW 今週の新カード』のボタン」「毎週木曜に足すと分かるように」→ 袋の右上に貼ったシールの形（スマホでも袋の横にはみ出さない大きさ）
-    var wkB = WK.length ? '<button class="wkbtn" data-a="wkOpen" title="今週の新カード"><b>NEW</b><span>' + (WK[0].ids.some(function (id) { return wkOn(defOf(id)); }) ? '今週の新カード' : '最近の新カード') + '</span><small>毎週木曜に追加</small></button>' : '';
-    h += '<div class="packhero"><div class="glow"></div><div class="phk" data-a="open">' + pk() + wkB + '</div><div class="phs">' + qrH +
+    // 12/10 夕方 内田さん: 「NEW 今週の新カード」は袋の上に貼らない。PC の横長（900以上）は、袋の左の空いた所に小さい欄（3枚が見える・「くわしく見る」）。
+    //   その下に季節の限定カードの欄。スマホ（左に空きが無い）は、袋の上に1行の帯（押すと窓）。どちらも css の .sidep／.pbars で出し分ける
+    var sea = seaCur(), side = sidePanel(sea), bars = phoneBars(sea);
+    if (bars) h += '<div class="pbars">' + bars + '</div>';
+    h += '<div class="packhero' + (side ? ' has-side' : '') + '"><div class="glow"></div>' + (side ? '<div class="sidep">' + side + '</div>' : '') + '<div class="phk" data-a="open">' + pk() + '</div><div class="phs">' + qrH +
       (cp.mix ? '<p class="mixn">✨ <b>ミックスは、SR・SSR・SSSR が ほかのパックより出やすい！</b><br><span>ぜんぶの年代から出ます（SSR 以上が出る割合は、ほかのパックの約1.25倍）</span></p>' : '') + '<p class="left">今日はあと <b>' + d.packs.left + '</b> パック<small>（1パック5枚）</small></p>' + giftLine() +
       '<button class="btn pri" data-a="open"' + (d.packs.left > 0 ? '' : ' disabled') + '>パックを開ける</button>' +
+      (wkCur().length ? '<p class="wkrl" data-a="wkOpen">🆕 今週の新カードが出る確率：' + wkRateTxt() + '</p>' : '') +      // 12/10 夕方: どのパックでも同じ（NEW の14日だけ）
       '<button class="btn sm" data-a="lineup" style="margin-top:10px">このパックで出るカードを見る（' + (inSet.length + fabN) + '枚）</button><button class="btn sm cdb" data-a="codeOpen">🎁 プレゼントコードを入れる</button></div></div>';
     h += oshiRow() + misPanel();
     h += '<details class="pn rates"><summary>🎴 カードの出現率（N・R・SR・SSR・SSSR が、それぞれ何%で出るか）<small class="mu">　押すと開きます</small></summary><table class="rt"><tr><th>レア度</th><th>重さ</th><th>人気</th><th>1〜4枚目</th><th>5枚目</th></tr>' +
       ORDER.slice().reverse().map(function (r) { return '<tr><td><b>' + r + '</b></td><td>' + R.weight[r] + '</td><td>' + R.pop[r] + '</td><td>' + R.rate[r] + '%</td><td>' + R.rateLast[r] + '%</td></tr>'; }).join('') +
-      '</table><p class="mu" style="margin:8px 0 0">5枚目は R 以上。「推しの歌手」を決めると、4枚目が ' + R.oshiPull + '% でその歌手の札。10パックごとに SSR 以上が1枚。同じ札は3回まで重なって少し強くなります。</p></details>';
+      '</table><p class="mu" style="margin:8px 0 0">5枚目は R 以上。「推しの歌手」を決めると、4枚目が ' + R.oshiPull + '% でその歌手の札。10パックごとに SSR 以上が1枚。同じ札は3回まで重なって少し強くなります。</p>' +
+      (wkCur().length ? '<p class="mu" style="margin:6px 0 0">🆕 今週の新カードが出る確率：' + wkRateTxt() + '。NEW の14日の間は、どのパックでも2枚目が替わります（その週に無いレア度の時は、1つ下の札）。</p>' : '') +
+      (sea ? '<p class="mu" style="margin:6px 0 0">' + sea.icon + ' ' + esc(sea.name) + 'の間（' + seaMD(sea.end) + 'まで）は、どのパックでも3枚目が ' + R.seasonPull + '% で限定カードに替わります（約3パックに1回）。</p>' : '') + '</details>';
     // 12/05 夜 内田さん「いちばん下に注意書きを。非公認のファンの物・みんなに音楽を聴いてほしい・Apple Music で聴いて買ってほしい・完全無料、を強く大きく」
     // 12/06 昼 内田さん「毎日やる人には邪魔になる。枠の右上に ON／OFF を。はじめは ON。自分で OFF にできるように」→ OFF の時は、枠を細い1行だけにする
     var abOn = S.data.aboutOff !== true;
@@ -364,6 +444,35 @@
       // 試作用のボタンと、手元専用の「音を選ぶページ」への道は、アドレスに ?test=1 を付けた時（と、確かめの道具）だけ出す。公開した物には出さない
       (!isTest() ? '</div>' : '<br>試作用： <button data-a="tPacks">パックを5つ足す</button>　<button data-a="tAll">全部の札を1枚ずつもらう</button>　<button data-a="tReward">ごほうびの回数を戻す</button>　<button data-a="tFans">ファン+250</button>　<a class="sndlink" href="sim/sound_picker.html" data-act="link">🔊 音を選ぶページ</a>　<button data-a="tReset">最初からやり直す</button></div>');
     main.innerHTML = h;
+  }
+
+  // パックの面の左の欄（PC の横長だけ。12/10 夕方 内田さん）: 今週の新カード3枚（押すとその札の裏）＋「くわしく見る」／その下に季節の限定カード
+  function sideRow(d, act, why) {
+    //   画面の高さ（768）に、新カードの欄と限定カードの欄の両方が入るよう、1行ずつを低くしている（小さい札・曲名1行・わけ2行まで）
+    return '<div class="sdr" data-a="' + act + '" data-v="' + d.id + '"><span class="sdt">' + C.front(d, { stack: Math.max(0, S.stack(d.id)) }, { pile: false }).replace('class="card ', 'style="zoom:.152" class="card ') + '</span>' +
+      '<span class="sdn"><b>' + esc(d.title) + '</b><small>' + esc(d.artist) + '</small>' + (why ? '<em>' + esc(why) + '</em>' : '') + (S.has(d.id) ? '<u>✓ 持っている</u>' : '') + '</span></div>';
+  }
+  function sidePanel(sea) {
+    var h = '';
+    if (WK.length) {
+      var w = WK[0], cur = w.ids.some(function (id) { return wkOn(defOf(id)); });
+      h += '<div class="sdp sdwk"><p class="sdh"><b>NEW</b><span>' + (cur ? '今週の新カード' : '最近の新カード') + '</span></p><p class="sds">毎週木曜に追加</p>' +
+        '<div class="sdl">' + w.ids.map(defOf).filter(Boolean).map(function (d) { return sideRow(d, 'wkCard', wkWhy(w, d.id)); }).join('') + '</div>' +
+        '<button class="btn sm" data-a="wkOpen">くわしく見る</button></div>';
+    }
+    if (sea) {
+      var n = S.countOf(sea.ids);
+      h += '<div class="sdp sdsea sea-' + sea.kind + '" data-a="seaOpen" data-v="' + sea.id + '">' + snowHtml(14, sea.kind) + '<p class="sdh"><b>' + sea.icon + '</b><span>' + esc(sea.label) + 'カード</span></p>' +
+        '<p class="sds">出現中（' + seaMD(sea.end) + 'まで）<em>' + seaLeftTxt(sea) + '</em></p>' +
+        '<div class="sdcr"><p class="sdc">' + esc(sea.short) + ' <b>' + n + '</b>／' + sea.ids.length + '</p><button class="btn sm" data-a="seaOpen" data-v="' + sea.id + '">ぜんぶ見る</button></div></div>';
+    }
+    return h;
+  }
+  function phoneBars(sea) {
+    var h = '';
+    if (WK.length) h += '<button class="pbar pwk" data-a="wkOpen"><b>NEW</b><span>' + (WK[0].ids.some(function (id) { return wkOn(defOf(id)); }) ? '今週の新カード' : '最近の新カード') + '</span><i>›</i></button>';
+    if (sea) h += '<button class="pbar psea sea-' + sea.kind + '" data-a="seaOpen" data-v="' + sea.id + '"><span><b>' + esc(sea.icon + ' ' + sea.label + 'カード') + '</b> <em>出現中（' + seaMD(sea.end) + 'まで）</em></span><small>' + seaLeftTxt(sea) + '</small><i>›</i></button>';
+    return h;
   }
 
   // ================= 推しの歌手 =================
@@ -426,7 +535,7 @@
     var h = '<button class="x" data-a="close2">✕</button><div style="zoom:' + z.toFixed(3) + '">' + (side === 'back' ? C.back(d, { stack: st }, { player: true }) : C.front(d, { stack: st }, { pile: false })) + '</div>' +
       '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" data-a="infoFlip" data-v="' + id + '|' + (side === 'back' ? 'front' : 'back') + '">' + (side === 'back' ? '表を見る' : '裏返す（ジャケットと試聴）') + '</button><button class="btn" data-a="close2">✕ とじる</button></div><div class="bd" style="margin-top:14px">' +
       '<h3>' + esc(d.title) + (d.sub ? '<small class="mu">　' + esc(d.sub) + '</small>' : '') + '</h3><p class="mu" style="margin:0 0 6px">' + esc(d.artist) + (d.year ? ' ・ ' + d.year + '年' : '') + '</p>' +
-      '<div class="ln"><span class="n">レア度 <b style="font-size:15px">' + d.rar + '</b>　重さ ' + R.weight[d.rar] + '　人気 ' + R.pop[d.rar] + '　印 ' + C.kindIcon(d.kind) + '</span></div>' +
+      '<div class="ln"><span class="n">レア度 <b style="font-size:15px">' + d.rar + '</b>　重さ ' + R.weight[d.rar] + '　人気 ' + R.pop[d.rar] + (d.sp ? '<b class="spx">（限定 +' + d.sp + '）</b>' : '') + '　印 ' + C.kindIcon(d.kind) + '</span></div>' +
       '<div class="ln"><span class="n"><small>' + (tt.oh ? '十八番（このカードだけの技）' : '特性') + '</small>「' + esc(tt.name) + '」 ' + tt.text + '</span></div>' +
       '<div class="ln"><span class="n"><small>言葉（ステージのお題と合うと人気が上がる）</small>' + d.words.map(esc).join('・') + '</span></div>' +
       '<div class="ln"><span class="n"><small>絆の相手（同じステージに出すと人気が上がる）</small>' +
@@ -452,17 +561,36 @@
       '</div><button class="btn wide" data-a="close2" style="margin-top:10px">✕ とじる</button></div>';
     ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
   }
+  // 図鑑のパックの段の「限定」ボタン（季節の限定カードの欄へ）。季節の印は、いまの季節（無ければ最後の季節）のもの
+  function zSeaBtn() { if (!SEAS.length) return ''; var s = seaCur() || SEAS[SEAS.length - 1]; return '<button data-a="zset" data-v="sea" class="zsea' + (ZK.set === 'sea' ? ' on' : '') + '">' + s.icon + ' 限定</button>'; }
+  // 図鑑の「限定」の欄: 季節ごとに「🎄 2026 クリスマス版 3／12」の見出しと札。持っていない札は季節の印だけ
+  function renderSeaZukan(z) {
+    var h = '<h1 class="t">図鑑　<small class="mu">季節の限定カード</small></h1><div class="fl" style="align-items:center"><span class="flb">パック</span><button data-a="zset" data-v="">ぜんぶ</button>' + PACKS.filter(function (p) { return p.ready && !p.mix; }).map(function (p) { return '<button data-a="zset" data-v="' + p.id + '">' + esc(p.short) + '</button>'; }).join('') + zSeaBtn() + '</div>' +
+      '<div class="zbar"><span class="chip">集めた数 <b>' + S.countOf(SEAC.map(function (c) { return c.id; })) + '</b>／' + SEAC.length + '</span><span class="sp"></span><button class="btn sm pri" data-a="zside">' + (ZK.side === 'back' ? 'ぜんぶ表にする' : 'ぜんぶ裏にする') + '</button></div>' +
+      '<p class="mu" style="margin:0 0 10px">季節の間だけ、パックから出る特別な札です（元の札より人気が少し高い）。季節が終わると出なくなりますが、持っている札はずっと使えます。</p>';
+    var all = [];
+    SEAS.forEach(function (s) {
+      var defs = seaDefs(s), st = seaState(s);
+      all = all.concat(defs);
+      h += '<div class="zseah sea-' + s.kind + '"><b>' + s.icon + ' ' + esc(s.year + ' ' + s.short) + ' <i>' + S.countOf(s.ids) + '</i>／' + s.ids.length + '</b><span>' + (st === 'on' ? '出現中（' + seaMD(s.end) + 'まで・' + seaLeftTxt(s) + '）' : (st === 'before' ? seaMD(s.start) + 'から出現' : 'もう出ません（' + seaMD(s.start) + '〜' + seaMD(s.end) + '）')) + '</span>' +
+        '<button class="btn sm" data-a="seaOpen" data-v="' + s.id + '">ぜんぶ見る</button></div><div class="grid">' + defs.map(zCard).join('') + '</div>';
+    });
+    ZK.list = all; ZK.n = all.length;
+    main.innerHTML = h;
+    lazyAmp();
+  }
   function renderZukan(keep) {
     var cols = W() >= 520 ? 4 : 3, z = ((W() - 24 - (cols - 1) * 8) / cols - 2) / 260;
     if (ZK.set === null) ZK.set = curPack().mix ? '' : curPack().id;      // ミックスの時は「ぜんぶ」
+    if (ZK.set === 'sea') { ZK.z = z; renderSeaZukan(z); return; }
     var inSet = CARDS.filter(function (c) { return inPack(c, ZK.set); });
     var list = inSet.filter(function (c) { return (!ZK.kind || c.kind === ZK.kind) && (!ZK.rar || c.rar === ZK.rar) && (!ZK.act || E.act(c) === ZK.act); });
     // 今週の新カード（入って14日まで）は、図鑑のいちばん前に出す（札の並びのいちばん後ろに足すので、そのままだと最後まで見ないと出会えない）
     list = list.filter(wkOn).concat(list.filter(function (c) { return !wkOn(c); }));
     var zp = PACKS.filter(function (p) { return p.id === ZK.set; })[0];
     var h = '<h1 class="t">図鑑　<small class="mu">' + (zp ? esc(zp.name) : 'ぜんぶのパック') + '</small></h1>' +
-      '<div class="fl" style="align-items:center"><span class="flb">パック</span><button data-a="zset" data-v=""' + (ZK.set ? '' : ' class="on"') + '>ぜんぶ</button>' + PACKS.filter(function (p) { return p.ready && !p.mix; }).map(function (p) { return '<button data-a="zset" data-v="' + p.id + '"' + (ZK.set === p.id ? ' class="on"' : '') + '>' + esc(p.short) + '</button>'; }).join('') + '</div>' +
-      '<div class="zbar"><span class="chip">集めた数 <b>' + inSet.filter(function (c) { return S.has(c.id); }).length + '</b>／' + inSet.length + '</span><span class="sp"></span>' +
+      '<div class="fl" style="align-items:center"><span class="flb">パック</span><button data-a="zset" data-v=""' + (ZK.set ? '' : ' class="on"') + '>ぜんぶ</button>' + PACKS.filter(function (p) { return p.ready && !p.mix; }).map(function (p) { return '<button data-a="zset" data-v="' + p.id + '"' + (ZK.set === p.id ? ' class="on"' : '') + '>' + esc(p.short) + '</button>'; }).join('') + zSeaBtn() + '</div>' +
+      '<div class="zbar"><span class="chip">集めた数 <b>' + inSet.filter(function (c) { return S.has(c.id); }).length + '</b>／' + inSet.length + '</span>' + (SEAC.length ? '<button class="chip zseac" data-a="zset" data-v="sea">' + (seaCur() || SEAS[SEAS.length - 1]).icon + ' 限定 <b>' + S.countOf(SEAC.map(function (c) { return c.id; })) + '</b>／' + SEAC.length + '</button>' : '') + '<span class="sp"></span>' +
       '<button class="btn sm pri" data-a="zside">' + (ZK.side === 'back' ? 'ぜんぶ表にする' : 'ぜんぶ裏にする') + '</button></div>';
     var act = (ZK.kind ? '印 ' + C.kindIcon(ZK.kind) : '') + (ZK.kind && ZK.rar ? '・' : '') + (ZK.rar ? 'レア度 ' + ZK.rar : '');
     if (ZK.act) act = '歌手「' + esc(ZK.act) + '」 ' + list.filter(function (c) { return S.has(c.id); }).length + '／' + list.length + (act ? '・' + act : '');
@@ -535,6 +663,7 @@
     for (var j = 0; j < fr.length; j++) ampIO.observe(fr[j]);
   }
   function zside() {
+    if (ZK.set === 'sea') { ZK.side = ZK.side === 'back' ? 'front' : 'back'; var y0 = window.scrollY; renderZukan(true); window.scrollTo(0, y0); return; }      // 限定の欄（札が少ないので、そのまま描き直す）
     var g = $('zgrid'); if (!g) return;
     g.classList.add('turning');
     setTimeout(function () { ZK.side = ZK.side === 'back' ? 'front' : 'back'; var y = window.scrollY; renderZukan(true); $('zgrid').classList.add('turning'); window.scrollTo(0, y); }, 180);
@@ -545,10 +674,11 @@
     var def = defOf(id); if (!def) return;
     mission('song');
     var z = Math.min(1.7, (W() - 36) / 260, (window.innerHeight - 190) / 372), h = '<i class="cardov" hidden></i><button class="x" data-a="close2">✕</button>';      // cardov: 「札を大きく開いた画面」の目じるし（とじた時の戻り先を決めるのに使う）
-    if (!S.has(id) && !(B && B.st) && !peek) h += '<div style="zoom:' + z + '">' + C.unknown(def) + '</div><p class="cap">まだ持っていない札です。パックから出ます。</p><button class="btn" data-a="close2" style="margin-top:12px">✕ とじる</button>';
+    var sea = C.sea(def), seaNote = !sea ? 'パックから出ます。' : (seaState(sea) === 'on' ? sea.name + 'の間（' + seaMD(sea.end) + 'まで）、パックから出ます。' : (seaState(sea) === 'before' ? seaMD(sea.start) + 'から、パックから出ます。' : 'この季節は終わったので、もう出ません。'));
+    if (!S.has(id) && !(B && B.st) && !peek) h += '<div style="zoom:' + z + '">' + C.unknown(def) + '</div><p class="cap">まだ持っていない札です。' + seaNote + '</p><button class="btn" data-a="close2" style="margin-top:12px">✕ とじる</button>';
     else {
       var own = S.has(id) ? ownOf(id) : {};
-      h += (wkOn(def) ? '<p class="wkcap"><span class="wkn">NEW</span>' + (wkThis(def) ? '今週の新カード' : '新カード') + '</p>' : '') + '<div data-a="flip" id="bigflip">' + C.flip(def, own, side || (view === 'zukan' ? ZK.side : 'front'), { zoom: z, player: true }) + '</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-a="flipBtn">裏返す</button><button class="btn" data-a="close2">✕ とじる</button></div>' + (S.has(id) ? '' : '<p class="cap">まだ持っていない札です。パックから出ます。</p>') + '<p class="cap" style="margin-top:8px">表＝ゲームで使う面／裏＝曲を紹介する面（本物のジャケットと試聴は Apple Music のプレーヤーが出します）</p>';
+      h += (wkOn(def) ? '<p class="wkcap"><span class="wkn">NEW</span>' + (wkThis(def) ? '今週の新カード' : '新カード') + '</p>' : '') + (sea ? '<p class="wkcap seacap sea-' + sea.kind + '">' + sea.icon + ' ' + esc(sea.year + ' ' + sea.label) + '</p>' : '') + '<div data-a="flip" id="bigflip">' + C.flip(def, own, side || (view === 'zukan' ? ZK.side : 'front'), { zoom: z, player: true }) + '</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-a="flipBtn">裏返す</button><button class="btn" data-a="close2">✕ とじる</button></div>' + (S.has(id) ? '' : '<p class="cap">まだ持っていない札です。' + seaNote + '</p>') + '<p class="cap" style="margin-top:8px">表＝ゲームで使う面／裏＝曲を紹介する面（本物のジャケットと試聴は Apple Music のプレーヤーが出します）</p>';
     }
     if (S.data.seenNew[id]) { delete S.data.seenNew[id]; S.save(); }
     ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
@@ -571,7 +701,7 @@
   function showWeekly() {
     var w = WK[0]; if (!w) return;
     var defs = w.ids.map(defOf).filter(Boolean); if (!defs.length) return;
-    var cur = defs.some(wkOn), vw = Math.min(window.innerWidth, 1060);
+    var cur = defs.some(wkOn), vw = Math.min(window.innerWidth, 1060), bk = WKV.side === 'back';
     var z = Math.max(0.3, Math.min(1, (vw - 40 - 2 * 12) / 3 / 260, (window.innerHeight - 330) / 372));
     var sets = [], md = w.added.slice(5).replace(/^0/, '').replace('-0', '/').replace('-', '/');
     defs.forEach(function (d) { if (sets.indexOf(d.set) < 0) sets.push(d.set); });
@@ -579,16 +709,69 @@
     var h = '<button class="x" data-a="close2">✕</button><div class="wkm"><i class="wkrays"></i>' +
       '<h2 class="wkt"><b>NEW</b><span>' + (cur ? '今週の新カード' : '最近の新カード') + '</span></h2>' +
       '<p class="wks"><span class="wkev">毎週木曜に新カード追加</span><span class="wkd"><i>追加した日</i> <b>' + md + '</b></span></p>' +
+      (w.weekNote ? '<p class="wkwn">' + esc(w.weekNote) + '</p>' : '') +      // 12/10 内田さん「この画面だけ見る人もいる」→ なぜ今週この3枚かを1文で
+      wkRateBox(w, defs) +
+      '<div class="row" style="justify-content:center;margin:0 0 10px"><button class="btn sm pri wkflip" data-a="wkSide">' + (bk ? 'ぜんぶ表にする' : 'ぜんぶ裏にする') + '</button></div>' +
       '<div class="wkr">' + defs.map(function (d, k) {
-        return '<div class="wki" style="animation-delay:' + (0.12 + k * 0.26).toFixed(2) + 's"><div class="wkc" data-a="wkCard" data-v="' + d.id + '">' +
-          C.front(d, { stack: Math.max(0, S.stack(d.id)) }, { pile: false }).replace('class="card ', 'style="zoom:' + z.toFixed(3) + '" class="card ') + '</div>' +
+        var own = { stack: Math.max(0, S.stack(d.id)), first: ownOf(d.id).first }, why = wkWhy(w, d.id);
+        return '<div class="wki" style="animation-delay:' + (0.12 + k * 0.26).toFixed(2) + 's"><div class="wkc" data-a="wkCard" data-v="' + d.id + '"><div class="two' + (bk ? ' bk' : '') + '">' +
+          (C.front(d, own, { pile: false }) + C.back(d, own, { player: true, lazy: true })).replace(/class="card /g, 'style="zoom:' + z.toFixed(3) + '" class="card ') + '</div></div>' +
+          (why ? '<p class="wkwhy">' + esc(why) + '</p>' : '') + wkOdds(w, d) +
           '<p class="wkh">' + (S.has(d.id) ? '<b>✓ 持っている</b>' : '<span>まだ持っていない</span>') + '</p></div>';
       }).join('') + '</div>' +
       '<p class="wkn2">カードを押すと、裏（曲の説明・Apple Music）が見られます</p>' +
       '<p class="wkp2"><i>出るパック</i> ' + pn.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join('') + '</p>' +
       '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn pri" data-a="wkGo" data-v="' + sets[0] + '">出るパックを選ぶ</button><button class="btn" data-a="close2">✕ とじる</button></div></div>';
     ov2.className = 'ov wkov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
-    Snd.play('card'); Snd.play('rare', 3, 420); buzz([30, 60, 30]);
+    lazyAmp(ov2);
+    Snd.play('flip');      // 12/10 内田さん「パックを引いたと勘違いした」→ 当たりの音（rare）は鳴らさない。窓を開く音だけ
+  }
+  // 窓の確率の箱（12/10 夕方 内田さん「この画面だけ見る人にも分かるように」）: いつまで出やすいか／いつから・どのパックで ふつうに戻るか
+  function wkRateBox(w, defs) {
+    var end = wkAddDay(w.added, 13), back = wkAddDay(w.added, 14), today = wkDay(wkNow()), on = today <= end && today >= w.added;
+    var left = Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5);
+    var names = [];
+    defs.forEach(function (d) { var p = PACKS.filter(function (x) { return x.id === d.set; })[0]; if (p && names.indexOf(p.short) < 0) names.push(p.short); });
+    return '<div class="wkrate">' +
+      '<p class="' + (on ? 'on' : 'off') + '"><b>📅 ' + seaMD(w.added) + '〜' + seaMD(end) + '（14日間）</b>' + (on ? '<em>' + leftTxt(left + 1) + '</em>' : '<em class="dn">おわり</em>') +
+      '<span>どのパックからも出やすい：' + wkRateTxt() + '</span></p>' +
+      '<p class="' + (on ? 'off' : 'on') + '"><b>📅 ' + seaMD(back) + 'から</b><span>ふつうの確率にもどる：' + names.join('・') + 'のパックとミックスだけ（1枚ごとの確率は、札の下）</span></p>' +
+      '<small>その週に無いレア度の時は、1つ下の札が出ます。どちらの時も、持っている札はずっと使えます。</small></div>';
+  }
+  // 札の下の小さい2行: 「12/24から 1パック約2.3%」「ミックス 約0.27%」（rules.js の確率から計算）
+  function wkOdds(w, d) {
+    return '<p class="wkodd"><span>' + seaMD(wkAddDay(w.added, 14)) + 'から 1パック' + pctTxt(normPct(d, d.set)) + '</span><span>ミックス ' + pctTxt(normPct(d, 'mix')) + '</span></p>';
+  }
+  var WKV = { side: 'front' }, SEAV = { side: 'front' };      // 窓の「ぜんぶ裏にする」の向き（開き直しても覚えている）
+  // 窓の中の札をまとめて裏返す（パックのまとめの面の「ぜんぶ裏にする」と同じ形: 表と裏を重ねて置き、.bk で入れ替える）
+  function flipAll(stt, sel, btnSel) {
+    stt.side = stt.side === 'back' ? 'front' : 'back';
+    var tw = ov2.querySelectorAll(sel), b = ov2.querySelector(btnSel);
+    for (var i = 0; i < tw.length; i++) tw[i].classList.toggle('bk', stt.side === 'back');
+    if (b) b.textContent = stt.side === 'back' ? 'ぜんぶ表にする' : 'ぜんぶ裏にする';
+  }
+  // 季節の限定カードの窓（パックの面の帯・左の欄・図鑑から）。ぜんぶの限定カードを見せる（持っていなくても表は見える＝集めたくなるように）
+  function showSeason(id) {
+    var s = seaById(id) || seaCur() || SEAS[0]; if (!s) return;
+    var defs = seaDefs(s), st = seaState(s), bk = SEAV.side === 'back', vw = Math.min(window.innerWidth, 1060);
+    var cols = vw >= 900 ? 6 : (vw >= 520 ? 4 : 3), z = Math.max(0.28, Math.min(0.62, (vw - 36 - (cols - 1) * 8) / cols / 262));
+    var h = '<button class="x" data-a="close2">✕</button><div class="wkm seam2 sea-' + s.kind + '">' + snowHtml(40, s.kind) +
+      '<h2 class="wkt seat"><b>' + s.icon + '</b><span>' + esc(s.year + ' ' + s.label) + 'カード</span></h2>' +
+      '<p class="wks"><span class="wkev">' + (st === 'on' ? '出現中（' + seaMD(s.end) + 'まで）' : (st === 'before' ? seaMD(s.start) + 'から出現' : 'この季節は終わりました')) + '</span>' + (st === 'on' ? '<span class="wkd"><b>' + seaLeftTxt(s) + '</b></span>' : '') + '</p>' +
+      '<p class="seacnt">' + esc(s.short) + ' <b>' + S.countOf(s.ids) + '</b>／' + defs.length + '</p>' +
+      '<ul class="seanote"><li>元の札より人気が少し高い特別仕様（重さは同じ）</li><li>同じステージに2枚出すと、絆<b>「' + esc(s.bond) + '」</b></li><li>' + (st === 'after' ? '期間中だけパックから出ました。持っている札はずっと使えます' : '期間中は、どのパックでも約3パックに1回、3枚目が限定カードに。期間がすぎると出なくなります（持っている札はずっと使えます）') + '</li></ul>' +
+      '<div class="row" style="justify-content:center;margin:0 0 10px"><button class="btn sm pri seaflip" data-a="seaSide">' + (bk ? 'ぜんぶ表にする' : 'ぜんぶ裏にする') + '</button></div>' +
+      '<div class="sear" style="grid-template-columns:repeat(' + cols + ',auto)">' + defs.map(function (d) {
+        var own = { stack: Math.max(0, S.stack(d.id)), first: ownOf(d.id).first };
+        return '<div class="seai' + (S.has(d.id) ? ' got' : '') + '"><div class="wkc" data-a="seaCard" data-v="' + d.id + '"><div class="two' + (bk ? ' bk' : '') + '">' +
+          (C.front(d, own, { pile: false }) + C.back(d, own, { player: true, lazy: true })).replace(/class="card /g, 'style="zoom:' + z.toFixed(3) + '" class="card ') + '</div></div>' +
+          '<p class="wkh">' + (S.has(d.id) ? '<b>✓ 持っている</b>' : '<span>まだ持っていない</span>') + '</p></div>';
+      }).join('') + '</div>' +
+      '<p class="wkn2">カードを押すと、裏（曲の説明・Apple Music）が見られます</p>' +
+      '<div class="row" style="justify-content:center;margin-top:10px">' + (st === 'on' ? '<button class="btn pri" data-a="seaGo">パックを開けに行く</button>' : '') + '<button class="btn" data-a="close2">✕ とじる</button></div></div>';
+    ov2.className = 'ov wkov seaov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
+    lazyAmp(ov2);
+    Snd.play('flip');
   }
   // 1つの絆だけの一覧（大きく開いた札の、言葉の札を押した時）。key = 言葉そのもの／'*' = その札の絆ぜんぶ
   function showBondOf(v) {
@@ -601,7 +784,7 @@
     var parts = [], act = E.act(def);
     var doArtist = function () { parts.push(sec('同じ歌手「' + esc(act) + '」', [B2.artist2, B2.artist3], CARDS.filter(function (c) { return !c.fabas && E.act(c) === act; }), 'グループの仲間のソロ曲も、同じ歌手に数えます。')); };
     var doYear = function () { if (def.year) parts.push(sec('同じ年「' + def.year + '年」', [B2.year2, B2.year3], CARDS.filter(function (c) { return String(c.year) === String(def.year); }))); };
-    var doWord = function (w) { parts.push(sec('称号「' + esc(R.bondWords[w]) + '」', [B2.word2, B2.word3], CARDS.filter(function (c) { return c.words.indexOf(w) >= 0; }))); };
+    var doWord = function (w) { parts.push(sec('称号「' + esc(R.bondWords[w]) + '」', [B2.word2, B2.word3], ALLC.filter(function (c) { return c.words.indexOf(w) >= 0; }))); };
     // 裏の言葉が、この札の表の言葉（絆・お題）と同じ意味なら、表と同じ一覧を開く（12/06 昼 内田さん「表でも絆を確認できるし、裏でもその絆があるなら、その絆が見えないとまずい。マニアックな人は裏で組み合わせを考える」）
     //   例: 裏「グラミー受賞」→ 表「グラミー」の絆／裏「ダブルミリオン」→「ミリオン」の絆／裏「ドラマ主題歌」→「主題歌」の札／裏「1985年」→ 同じ年の絆
     //   表にその言葉が無い札は、ゲームでも絆にならないので、つなげない（裏の言葉だけの一覧のまま）
@@ -622,7 +805,7 @@
     else if (/^\d{4}年$/.test(key)) doYear();
     else if (R.bondWords[key]) doWord(key);
     else {      // 絆にならない言葉（主題歌・紅白など、お題で効く言葉）も、同じ言葉の札を並べる（12/06 昼 内田さん「表も裏も反応しないと、お題に合うカードを探す時に大変」）
-      var wl = CARDS.filter(function (c) { return c.words.indexOf(key) >= 0; }), wo = wl.filter(function (c) { return S.has(c.id); }).length;
+      var wl = ALLC.filter(function (c) { return c.words.indexOf(key) >= 0; }), wo = wl.filter(function (c) { return S.has(c.id); }).length;
       parts.push('<div class="bo1"><h4>「' + esc(key) + '」の札</h4><p class="mu">この言葉は<b>絆にはなりません</b>。ステージの<b>お題</b>で効く言葉です（お題が「' + esc(key) + '」のステージに出すと、点数が上がります）。</p>' +
         '<p class="bs">' + wl.map(function (c) { return '<span class="' + (S.has(c.id) ? 'has' : 'no') + (c.id === id ? ' me' : '') + '" data-a="card" data-v="' + c.id + '">' + (S.has(c.id) ? '● ' : '○ ') + esc(c.title) + '<small>' + esc(c.artist) + '</small></span>'; }).join('') + '</p><p class="btot">持っている ' + wo + ' 枚／合計 ' + wl.length + ' 枚</p></div>');
     }
@@ -750,7 +933,7 @@
       '<tr><td>デッキの5枚ぜんぶ同じ年（ベストヒット）</td><td>出したステージぜんぶに +' + B2.year5 + '</td></tr>' +
       '<tr><td>Fabas の札がデッキに3枚（嘘から出たまこと）</td><td>Fabas を出したステージに +' + B2.fabas3 + '</td></tr></table>' +
       '<p class="mu" style="margin:8px 0 0">お題が「きずなの広場」のステージでは、絆の点が' + R.fx.bond2x + '倍になります。</p></details>' +
-      '<h3 style="margin-top:18px">称号（世代をまたいでそろう・' + Object.keys(R.bondWords).length + '種）</h3>' + Object.keys(R.bondWords).map(function (w) { return line(R.bondWords[w], CARDS.filter(function (c) { return c.words.indexOf(w) >= 0; }), 'word'); }).join('') +
+      '<h3 style="margin-top:18px">称号（世代をまたいでそろう・' + Object.keys(R.bondWords).length + '種）</h3>' + Object.keys(R.bondWords).map(function (w) { return line(R.bondWords[w], ALLC.filter(function (c) { return c.words.indexOf(w) >= 0; }), 'word'); }).join('') +
       '<details class="sec"><summary>同じ歌手（' + rowsA.length + '組のうち、絆ができる ' + rowsA.filter(function (a) { return own(gA[a]) >= 2; }).length + '組）</summary>' + rowsA.map(function (a) { return line(a, gA[a], 'artist'); }).join('') + '</details>' +
       '<details class="sec"><summary>同じ年（' + rowsY.length + '組のうち、絆ができる ' + rowsY.filter(function (y) { return own(gY[y]) >= 2; }).length + '組）</summary>' + rowsY.map(function (y) { return line(y + '年', gY[y], 'year'); }).join('') + '</details>' +
       '<button class="btn wide" data-a="close2" style="margin-top:14px">✕ とじる</button></div>';
@@ -2533,6 +2716,11 @@
     card: function (v) { cardOver(); showCard(v); },
     wkOpen: function () { showWeekly(); },
     wkCard: function (v) { cardOver(); showCard(v, 'back', true); },      // 新カードの窓から: まだ持っていなくても裏を見せる。とじると窓へ戻る
+    wkSide: function () { flipAll(WKV, '.wkr .two', '.wkflip'); },
+    seaOpen: function (v) { showSeason(v); },
+    seaCard: function (v) { cardOver(); showCard(v, 'back', true); },     // 限定カードの窓から: 持っていなくても裏を見せる
+    seaSide: function () { flipAll(SEAV, '.sear .two', '.seaflip'); },
+    seaGo: function () { close2(); nav('pack'); window.scrollTo(0, 0); },
     wkGo: function (v) { if (v) { S.data.pack = v; S.save(); } close2(); nav('pack'); window.scrollTo(0, 0); setTimeout(preRoll, 300); },
     song: function (v) { cardOver(); showCard(v, 'back'); },
     cardBack: function (v) { showCard(v); },      // 絆の一覧の「← カードに戻る」: 戻る先は増やさない（とじると、札を開く前の画面へ）
@@ -2661,7 +2849,10 @@
   };
   // 押した時に鳴らす音（'' = ここでは鳴らさない＝動きの中で別の音を鳴らす）
   var SND = { nav: 'tab', hand: 'pick', stage: 'pick', go: '', open: 'tap', tear: 'tear', next: '', skip: '', flip: 'flip', sumside: 'flip', luside: 'flip', zside: 'flip', infoFlip: 'flip', deckBacks: 'flip',
-    close: 'back', close2: 'back', closeTo: 'back', quit: 'back', snd: '', card: 'card', wkOpen: '', wkCard: 'card', info: 'card', song: 'card', fight: 'tab', omakase: 'pick' };
+    close: 'back', close2: 'back', closeTo: 'back', quit: 'back', snd: '', card: 'card', wkOpen: '', wkCard: 'flip', info: 'card', song: 'card', fight: 'tab', omakase: 'pick',
+    // 内田さん 12/10「パックを選ぶと音が鳴って、引いたと勘違いした・音はいらない」→ パックの種類を選ぶ時は鳴らさない。
+    //   左の欄・帯・窓のボタンも、パックを開ける音（tap・rare）に聞こえないよう、窓を開く音（flip）だけにする
+    psel: '', seaOpen: '', seaCard: 'flip', wkSide: 'flip', seaSide: 'flip', seaGo: 'back' };
   function sndBtn() { var b = $('sndB'); if (b) { b.textContent = Snd.on ? '🔊 音 ' + Snd.vol : '🔇 音'; b.classList.toggle('off', !Snd.on); } }
   // 音の大きさを選ぶ小さい箱（上の「音」を押すと出る。1〜10 を押して選ぶ。選んだ大きさは覚える）
   function volPanel(show) {
@@ -2688,6 +2879,8 @@
 
   // 最初の画面（ロゴと「はじめる」）。自動の確かめ（navigator.webdriver）の時は出さない。?title=1 を付けると必ず出る
   function isTest() { return /[?&]test=1/.test(location.search) || !!navigator.webdriver; }      // 試作用の物を出すか（公開の物では出さない）
+  // 確かめ用: ?test=1&seapull=100 で、季節の間はパックの3枚目が必ず限定カードになる（公開の画面では効かない）
+  (function () { var m = isTest() && /[?&]seapull=(\d+)/.exec(location.search); if (m) R.seasonPull = Math.min(100, +m[1]); })();
   function titleScreen() {
     var force = location.search.indexOf('title=1') >= 0;
     if ((navigator.webdriver && !force) || location.search.indexOf('still') >= 0) return;
@@ -2721,6 +2914,22 @@
   }
   window.App = { toast: toast, vsOpps: function () { if (!VS.opps) makeOpps(); return VS.opps; }, myDeck: function () { return S.deck(); }, crown: crownSvg, logo: logoSvg, pack: packSvg, nav: nav, S: S, battle: function () { return B; }, init: init, demoReward: demoReward, demoStackReward: function (rar, k) { var c = CARDS.filter(function (x) { return x.rar === rar; })[0]; ov.innerHTML = '<div class="result"><div class="big w">勝ち！</div>' + rewardHtml(c.id, { stack: k, isNew: false, over: false }, true, 2) + '</div>'; ov.hidden = false; }, demoSum: demoSum, opps: function () { return VS.opps; },
     // 確かめ用（tools/weekly_check.py）: 次に開けるパックの5枚を決める（今週の新カードが出た時の表示を見るため）。遊ぶ人の画面からは呼ばれない
-    forceNext: function (ids) { NEXT = { key: nextKey(), ids: ids.slice(0, R.packSize), g: null }; } };
+    forceNext: function (ids) { NEXT = { key: nextKey(), ids: ids.slice(0, R.packSize), g: null }; },
+    // 確かめ用（tools/wk_sim.py）: 新カードの出やすい期間に packs パック開けた時、各レア度の新カードを1枚以上持てる割合。
+    //   2枚目の入れかえ（rollWk）は本物をそのまま回す。setId を渡すと、そのパックの「ふつうの確率」（normPct）でも出る分を足す。札はもらわない（記録は変えない）
+    wkSim: function (runs, packs, setId) {
+      var cur = wkCur(), out = { SR: 0, SSR: 0, SSSR: 0, any: 0, cards: cur.map(function (c) { return c.id + ':' + c.rar; }) };
+      for (var r = 0; r < runs; r++) {
+        var have = {};
+        for (var p = 0; p < packs; p++) {
+          var id = rollWk([]); if (id) have[defOf(id).rar] = 1;
+          if (setId) cur.forEach(function (c) { if ((setId === 'mix' || setId === c.set) && Math.random() * 100 < normPct(c, setId)) have[c.rar] = 1; });
+        }
+        ['SR', 'SSR', 'SSSR'].forEach(function (k) { if (have[k]) out[k]++; });
+        if (have.SR || have.SSR || have.SSSR) out.any++;
+      }
+      ['SR', 'SSR', 'SSSR', 'any'].forEach(function (k) { out[k] = Math.round(out[k] / runs * 1000) / 10; });
+      return out;
+    } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

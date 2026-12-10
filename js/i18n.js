@@ -57,6 +57,20 @@
     '最大': 'MAX', '最大まで重なった！': 'Stacked to max!', '重なった！ 重ね': 'Stacked! Stack',
     // ---- 毎週の新カード（12/10）----
     '今週の新カード': 'This week’s new cards', '最近の新カード': 'Recent new cards', '新カード': 'New card', 'NEW！': 'NEW!',
+    // ---- パックの面の左の欄・スマホの帯（12/10 夕方）----
+    'くわしく見る': 'See details', 'おわり': 'Ended', 'その週に無いレア度の時は、1つ下の札が出ます。どちらの時も、持っている札はずっと使えます。': 'If the week has no card of that rarity, you get the next lower one. Either way, cards you own are yours forever.', 'ぜんぶ見る': 'See all', '今日まで！': 'Last day!',
+    // ---- 季節の限定カード（12/10・data/seasons.json）。季節を足したら、ここにも足す ----
+    'クリスマス': 'Christmas', 'お正月': 'New Year', '聖夜': 'Holy Night', '初春': 'New Spring', '「聖夜」': '“Holy Night”', '「初春」': '“New Spring”',
+    'クリスマス限定': 'Christmas Limited', 'お正月限定': 'New Year Limited', 'クリスマス版': 'Christmas edition', 'お正月版': 'New Year edition',
+    'クリスマス限定カード': 'Christmas Limited Cards', '🎄 クリスマス限定カード': '🎄 Christmas Limited Cards', '🎍 お正月限定カード': '🎍 New Year Limited Cards', 'お正月限定カード': 'New Year Limited Cards', '限定': 'Ltd',
+    '🎄 クリスマス限定！': '🎄 Christmas Limited!', '🎍 お正月限定！': '🎍 New Year Limited!', '🎄 限定': '🎄 Limited', '🎍 限定': '🎍 Limited',
+    '季節の限定カード': 'Season limited cards', 'この季節は終わりました': 'This season has ended', 'パックを開けに行く': 'Go open packs',
+    '元の札より人気が少し高い特別仕様（重さは同じ）': 'A special version with a little more Pop than the original (same weight)',
+    '同じステージに2枚出すと、絆': 'Play 2 on the same stage for the bond',
+    '期間中だけパックから出ました。持っている札はずっと使えます': 'These came from packs only during the season. Cards you own are yours forever',
+    '期間中は、どのパックでも約3パックに1回、3枚目が限定カードに。期間がすぎると出なくなります（持っている札はずっと使えます）': 'During the season, about 1 in 3 packs (any pack) gets a limited card as its 3rd card. After the season they stop dropping (cards you own are yours forever)',
+    '季節の間だけ、パックから出る特別な札です（元の札より人気が少し高い）。季節が終わると出なくなりますが、持っている札はずっと使えます。': 'Special cards that drop from packs only during the season (a little more Pop than the original). They stop dropping when the season ends, but cards you own are yours forever.',
+    'まだ持っていない札です。この季節は終わったので、もう出ません。': 'You don’t own this card yet. This season is over, so it no longer drops.',
     '毎週木曜に新カード追加': 'New cards every Thursday', '毎週木曜に追加': 'New every Thursday', '追加した日': 'Added', '出るパック': 'Found in', '出るパックを選ぶ': 'Choose that pack',
     '✓ 持っている': '✓ Owned', 'カードを押すと、裏（曲の説明・Apple Music）が見られます': 'Tap a card to see its back (song notes and Apple Music)',
     'ぜんぶ表にする': 'Show all fronts', 'ぜんぶ裏にする': 'Show all backs', 'おまかせでデッキを組んで対戦へ': 'Auto-build a deck and battle',
@@ -92,6 +106,7 @@
     '札の裏の Apple Music の試聴は、配信や動画には入れないでください（曲の権利は歌手・レコード会社のものです）。': 'Please keep the Apple Music previews on the back of the cards out of your streams and videos (the songs belong to the artists and labels).',
     '📺 実況・配信OK': '📺 Streaming OK',
     'ご意見': 'Feedback', '✉ ご意見・バグ報告': '✉ Feedback / bug report',
+    'ご意見・バグ報告': 'Feedback / bug report',      // 右上の ✉ の説明（title）。前は部分の置きかえで「Feedback ・バグ報告」と日本語が残っていた
     '「うまく動かない」「こうしたら面白い」など、なんでも送ってください。読むのは作った人だけです（ほかの人には見えません）。': 'Tell us anything: something that doesn’t work, or an idea to make it more fun. Only the creator reads it (no one else can see it).',
     '🐞 バグ・うまく動かない': '🐞 Bug / something doesn’t work', '💡 こうしたら面白い': '💡 Idea to make it more fun', '✉ そのほか・感想': '✉ Other / comments',
     'どの画面で・何をしたら・どうなったか、を書いてもらえると助かります': 'Which screen, what you did, and what happened',
@@ -608,6 +623,26 @@
     // 絆の名前・内訳（engine.js / ai.js）
     ['絆 同期 {n}', 'Bond: Same Class {n}'], ['絆 同じ年 {n}', 'Bond: Same Year {n}'], ['絆 ベストヒット{n}', 'Bond: Best Hits {n}'],
     ['ベストヒット{n}', 'Best Hits {n}'], ['絆 {w}', 'Bond: {w}'],
+    // 新カードの出る確率（12/10 夕方）
+    ['🆕 今週の新カードが出る確率：1パックに{n}%（SR {m}%・SSR {k}%・SSSR {v}%）', '🆕 Chance of this week’s new cards: {n}% per pack (SR {m}% · SSR {k}% · SSSR {v}%)'],
+    ['🆕 今週の新カードが出る確率：1パックに{n}%（SR {m}%・SSR {k}%・SSSR {v}%）。NEW の14日の間は、どのパックでも2枚目が替わります（その週に無いレア度の時は、1つ下の札）。', '🆕 Chance of this week’s new cards: {n}% per pack (SR {m}% · SSR {k}% · SSSR {v}%). For the 14 NEW days, the 2nd card of any pack can be swapped (if the week has no card of that rarity, you get the next lower one).'],
+    ['どのパックからも出やすい：1パックに{n}%（SR {m}%・SSR {k}%・SSSR {v}%）', 'Boosted in every pack: {n}% per pack (SR {m}% · SSR {k}% · SSSR {v}%)'],
+    ['📅 {x}〜{y}（14日間）', '📅 {x}–{y} (14 days)'], ['📅 {x}から', '📅 From {x}'],
+    ['ふつうの確率にもどる：{x}のパックとミックスだけ（1枚ごとの確率は、札の下）', 'Back to normal rates: only the {x} pack and Mix (per-card chance below each card)'],
+    ['{x}から 1パック約{n}%', 'From {x}: ~{n}% per pack'], ['ミックス 約{n}%', 'Mix: ~{n}%'],
+    // 季節の限定カード（12/10）
+    ['🎄 {n} クリスマス限定', '🎄 {n} Christmas Limited'], ['🎍 {n} お正月限定', '🎍 {n} New Year Limited'],
+    ['🎄 {n} クリスマス版', '🎄 {n} Christmas edition'], ['🎍 {n} お正月版', '🎍 {n} New Year edition'],
+    ['{n} クリスマス版', '{n} Christmas edition'], ['{n} お正月版', '{n} New Year edition'],
+    ['{n} クリスマス限定カード', '{n} Christmas Limited Cards'], ['{n} お正月限定カード', '{n} New Year Limited Cards'],
+    ['🎄 クリスマス限定！ 人気+{n}', '🎄 Christmas Limited! Pop +{n}'], ['🎍 お正月限定！ 人気+{n}', '🎍 New Year Limited! Pop +{n}'],
+    ['🎄 クリスマス限定カード 出現中（{x}まで）', '🎄 Christmas limited cards — until {x}'], ['🎍 お正月限定カード 出現中（{x}まで）', '🎍 New Year limited cards — until {x}'],
+    ['出現中（{x}まで・あと {n} 日）', 'Available until {x} · {n} days left'], ['出現中（{x}まで・今日まで！）', 'Available until {x} · last day!'],
+    ['出現中（{x}まで）', 'Available until {x}'], ['{x}から出現', 'From {x}'], ['もう出ません（{x}〜{y}）', 'No longer drops ({x}–{y})'],
+    ['あと {n} 日', '{n} days left'], ['（限定 +{n}）', '(Limited +{n})'],
+    ['まだ持っていない札です。{x}の間（{y}まで）、パックから出ます。', 'You don’t own this card yet. It drops from packs during {x} (until {y}).'],
+    ['まだ持っていない札です。{x}から、パックから出ます。', 'You don’t own this card yet. It drops from packs from {x}.'],
+    ['{a} {b}の間（{c}まで）は、どのパックでも3枚目が {n}% で限定カードに替わります（約3パックに1回）。', '{a} During {b} (until {c}), the 3rd card of any pack becomes a limited card {n}% of the time (about 1 in 3 packs).'],
     ['同じ歌手「{x}」', 'Same artist: {x}'], ['同じ年「{n}年」', 'Same year: {n}'], ['称号「{w}」', 'Honor: {w}'], ['歌手「{x}」', 'Artist “{x}”'],
     // パック・プレゼント
     ['遊んだ日 {n}日目のプレゼント', 'Day {n} gift'], ['第{n}弾', 'VOL.{n}'], ['{n}弾', '{n}'],
@@ -741,6 +776,11 @@
 
   // ---------- 置きかえのしくみ ----------
   var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  // 毎週の新カードの「わけ」と「週のひとこと」（data/weekly の why_en・weekNote_en・12/10）。無い物は日本語のまま
+  (root.WEEKLY || []).forEach(function (w) {
+    Object.keys(w.why || {}).forEach(function (id) { if (w.why_en && w.why_en[id]) EN[w.why[id]] = w.why_en[id]; });
+    if (w.weekNote && w.weekNote_en) EN[w.weekNote] = w.weekNote_en;
+  });
   var TPLC = [];
   TPL.forEach(function (p) {
     var names = [], src = '^' + esc(p[0]).replace(/\\\{(\w)\\\}/g, function (m, k) { names.push(k); return /[nmkv]/.test(k) ? '([-+−]?[\\d,.]+%?)' : '([\\s\\S]+?)'; }) + '$';

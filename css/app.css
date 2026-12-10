@@ -2292,3 +2292,129 @@ body.still .wki,body.still .wkt b{animation:none}
 /* 英語の時は「Collection」「Feedback」の字が長く、まん中の箱に重なるので、900以上ではいつも印だけにする（押せる所と働きは同じ）。900〜1099 は名前の箱も少し細く */
 @media (min-width:900px){html[lang=en] .hd #hdZ .zkw{display:none}html[lang=en] .hd .fbb span{display:none}html[lang=en] .hd .fbb{padding-left:10px;padding-right:10px}}
 @media (min-width:900px) and (max-width:1099px){.hd .hme{max-width:300px}}
+
+/* ===== パックの面: 今週の新カード・季節の限定カードの置き場（12/10 夕方 内田さん「NEW を袋の上に置かない」）=====
+   PC の横長（900以上・横長）: 袋の左の空いた所に小さい欄（.sidep）。袋・右の欄と横に並べる（重ならない）。
+     左右に広げるため、この時だけ .packhero を本文の幅（720）より広くする（パックの種類の段と同じやり方）。
+   スマホ・縦長: 左に空きが無いので、袋の上に1行の帯（.pbars）。押すと窓。 */
+.sidep{display:none}
+.pbars{display:flex;flex-direction:column;gap:6px;margin:8px auto 2px;max-width:520px}
+.pbar{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 12px;border-radius:12px;border:1.5px solid #fff;color:#fff;font:inherit;font-weight:900;font-size:14.5px;line-height:1.25;text-align:left;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.pbar>span{flex:1;min-width:0}
+.pbar>i{font-style:normal;font-size:22px;line-height:1;opacity:.9}
+.pbar small{flex:none;font-size:12px;font-weight:800;background:rgba(0,0,0,.32);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.pbar.pwk{background:linear-gradient(90deg,#ff3d8b,#ff6a4a 55%,#ffb13c)}
+.pbar.pwk b{font-family:"Mochiy Pop One","M PLUS Rounded 1c","Yu Gothic UI",sans-serif;font-weight:400;font-size:19px;letter-spacing:.05em;text-shadow:0 2px 0 #a8124f}
+.pbar.psea{position:relative;overflow:hidden;background:linear-gradient(90deg,#1f5d36,#2e7d4a 40%,#9e1b24);border-color:#ffe58a}
+.pbar.psea.sea-newyear{background:linear-gradient(90deg,#1d1b1a,#8a1b1b 55%,#b8860b)}
+@media (max-width:380px){.pbar{font-size:13px;padding:6px 9px;gap:6px}.pbar small{font-size:11px;padding:2px 6px}}
+@media (min-width:900px) and (min-aspect-ratio:5/4){
+  .pbars{display:none}
+  .packhero.has-side{width:min(1060px,calc(100vw - 24px));margin-left:50%;transform:translateX(-50%);gap:clamp(18px,2.6vw,40px)}
+  .packhero.has-side .glow{display:none}
+  .packhero.has-side .phk::before{content:"";position:absolute;inset:-30px -70px;z-index:-1;background:radial-gradient(ellipse at center,rgba(246,223,154,.28),transparent 65%);pointer-events:none}
+  .packhero.has-side .phs{width:clamp(340px,36vw,460px);max-width:none;flex:none}
+  .packhero.has-side .pk{flex:none}
+  .sidep{display:flex;flex-direction:column;gap:10px;width:clamp(170px,18vw,236px);flex:none;align-self:center}
+}
+.sdp{position:relative;overflow:hidden;border-radius:14px;padding:7px 8px 8px;background:rgba(12,11,22,.72);border:1.5px solid rgba(255,120,180,.75);box-shadow:0 0 14px rgba(255,80,150,.35);text-align:center}
+.sdp .sdh{margin:0;display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;line-height:1.15}
+.sdp .sdh b{font-family:"Mochiy Pop One","M PLUS Rounded 1c","Yu Gothic UI",sans-serif;font-weight:400;font-size:19px;letter-spacing:.05em;background:linear-gradient(90deg,#ff5aa0,#ffd250,#5af0aa,#50aaff,#be78ff,#ff5aa0);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wkshine 3s linear infinite}
+.sdp .sdh span{font-size:14px;font-weight:900;color:#fff}
+.sdp .sds{margin:2px 0 5px;font-size:11px;font-weight:800;color:#2a1400;display:inline-block;background:linear-gradient(135deg,#ffe58a,#ffbf3c);border-radius:999px;padding:1px 10px}
+.sdp .sdl{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.sdr{display:flex;align-items:center;gap:6px;padding:3px 4px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);cursor:pointer;text-align:left;transition:background .15s}
+.sdr:hover{background:rgba(255,255,255,.14)}
+.sdr .sdt{flex:none;width:40px;height:57px;overflow:hidden;border-radius:4px}
+.sdr .sdt .card{box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.sdr .sdn{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.sdr .sdn b{font-size:12px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdr .sdn small{font-size:10.5px;color:#d9d2ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sdr .sdn em{font-style:normal;font-size:10px;font-weight:800;color:#ffe58a;line-height:1.22;margin-top:1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sdr .sdn u{text-decoration:none;color:#7dffb0;font-size:10px;font-weight:700}
+.sdp .btn.sm{width:100%;padding:5px 8px;font-size:12.5px;min-height:0}
+.sdp.sdsea{border-color:#ffe58a;background:linear-gradient(160deg,rgba(31,93,54,.92),rgba(18,40,30,.92) 55%,rgba(110,20,28,.92));box-shadow:0 0 14px rgba(255,214,90,.35);cursor:pointer}
+.sdp.sdsea.sea-newyear{background:linear-gradient(160deg,rgba(40,20,10,.94),rgba(120,24,24,.92) 60%,rgba(140,100,20,.9))}
+.sdp.sdsea .sdh b{background:none;color:inherit;-webkit-text-fill-color:initial;font-size:18px;animation:none}
+.sdp.sdsea .sds{display:block;margin:3px auto 5px;max-width:max-content}
+.sdp.sdsea .sds em{font-style:normal;margin-left:5px;color:#9e1b24}
+.sdcr{display:flex;align-items:center;gap:6px}.sdcr .btn.sm{width:auto;flex:1}
+.sdp.sdsea .sdc{margin:0;flex:none;font-size:12px;font-weight:800;color:#fff;white-space:nowrap}
+.sdp.sdsea .sdc b{font-size:18px;color:#ffe58a}
+.sdp>*:not(.snowfx){position:relative;z-index:1}
+
+/* 雪（お正月は金の粒）。.snowfx の中を上から下へ。押した所は横取りしない */
+.snowfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.snowfx i{position:absolute;top:-12px;border-radius:50%;background:radial-gradient(circle,#fff 0 40%,rgba(255,255,255,.4) 60%,transparent 72%);animation:snowfall linear infinite;opacity:.9}
+.snowfx.sea-newyear i{background:radial-gradient(circle,#ffe58a 0 40%,rgba(255,214,90,.45) 60%,transparent 72%)}
+@keyframes snowfall{0%{transform:translate(0,0)}100%{transform:translate(var(--x,0),110vh)}}
+.sdp .snowfx i{animation-name:snowfall2}
+@keyframes snowfall2{0%{transform:translate(0,0)}100%{transform:translate(var(--x,0),420px)}}
+.open-stage .snowfx{position:fixed;z-index:0}
+.open-stage.seast>*:not(.snowfx){position:relative;z-index:1}
+
+/* パックの結果: 限定カードが出た時（1枚ずつの面＝大きい「🎄 クリスマス限定！」／まとめの面＝札の後ろに金と緑の光＋下に札） */
+.rbn.seabn{font-size:40px;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 0 12px rgba(255,214,90,.95),0 0 26px rgba(46,200,110,.75),0 3px 0 #9e1b24;animation:rbn-in .7s cubic-bezier(.2,1.7,.4,1) .5s both,seapulse 1.6s ease-in-out 1.2s infinite}
+.rbn.seabn.sea-newyear{text-shadow:0 0 12px rgba(255,214,90,.95),0 0 26px rgba(255,80,60,.7),0 3px 0 #1d1b1a}
+.rbn.seabn small{color:#ffe58a;-webkit-text-fill-color:#ffe58a;letter-spacing:.15em;text-shadow:0 2px 6px #000}
+@keyframes seapulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.badge.seab{color:#fff;border:2px solid #ffe58a;background:linear-gradient(90deg,#1f5d36,#2e7d4a,#9e1b24,#2e7d4a,#1f5d36);background-size:200% 100%;text-shadow:0 1px 2px rgba(0,0,0,.7);box-shadow:0 0 14px rgba(255,214,90,.8);animation:wkshine 2.6s linear infinite}
+.badge.seab.sea-newyear{background:linear-gradient(90deg,#1d1b1a,#8a1b1b,#b8860b,#8a1b1b,#1d1b1a);background-size:200% 100%}
+.sum .it .cw .seaglow{position:absolute;inset:-9px;border-radius:24px;z-index:-1;background:conic-gradient(from 0deg,#2e7d4a,#ffd250,#d6343c,#fff6d6,#2e7d4a);filter:blur(10px);opacity:.95;animation:seaspin 3s linear infinite;pointer-events:none}
+.sum .it.sea-newyear .cw .seaglow{background:conic-gradient(from 0deg,#b8222c,#ffd250,#1d1b1a,#fff6d6,#b8222c)}
+@keyframes seaspin{to{filter:blur(10px) hue-rotate(40deg)}}
+.sum .it .seap{position:relative;z-index:3;display:inline-block;max-width:100%;font-size:14px;font-weight:900;line-height:1.3;color:#fff;padding:3px 12px;border-radius:999px;border:2px solid #ffe58a;background:linear-gradient(90deg,#1f5d36,#2e7d4a 45%,#9e1b24);text-shadow:0 1px 2px rgba(0,0,0,.7);box-shadow:0 0 12px rgba(255,214,90,.8);animation:wkpulse 1.2s ease-in-out infinite;text-align:center}
+.sum .it.sea-newyear .seap{background:linear-gradient(90deg,#1d1b1a,#8a1b1b 55%,#b8860b)}
+@media (max-width:520px){.rbn.seabn{font-size:30px}.sum .it .seap{font-size:12.5px;padding:2px 8px}}
+
+/* 窓（今週の新カード・限定カード）: ぜんぶ裏にする／わけ／週のひとこと */
+.wkc .two{position:relative}
+.wkwn{margin:0 auto 10px;max-width:560px;font-size:15px;font-weight:800;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,214,90,.45);border-radius:12px;padding:6px 12px}
+.wkwhy{margin:2px 0 0;max-width:260px;font-size:12.5px;font-weight:800;line-height:1.35;color:#2a1400;background:linear-gradient(135deg,#fff3c0,#ffd250);border-radius:9px;padding:3px 8px;box-shadow:0 0 8px rgba(255,214,90,.45)}
+@media (max-width:520px){.wkwhy{font-size:11px;padding:2px 5px}.wkwn{font-size:13.5px}}
+.seam2 .wkt.seat b{background:none;color:inherit;-webkit-text-fill-color:initial;filter:drop-shadow(0 0 12px rgba(255,214,90,.7))}
+.seam2 .wkt.seat span{font-size:24px}
+.seam2>*:not(.snowfx){position:relative;z-index:1}
+.seacnt{margin:2px 0 8px;font-size:17px;font-weight:900;color:#fff}.seacnt b{font-size:26px;color:#ffe58a}
+.seanote{margin:0 auto 10px;padding:8px 12px 8px 26px;max-width:560px;text-align:left;font-size:13px;line-height:1.55;color:#e9e4f7;background:rgba(0,0,0,.35);border-radius:10px}
+.seanote b{color:#ffe58a}
+.sear{display:grid;justify-content:center;gap:12px 8px}
+.seai{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.seai:not(.got) .wkc{filter:saturate(.75)}
+.seai .wkc::before{background:conic-gradient(from 0deg,#2e7d4a,#ffd250,#d6343c,#fff6d6,#2e7d4a);opacity:.7}
+.seam2.sea-newyear .seai .wkc::before{background:conic-gradient(from 0deg,#b8222c,#ffd250,#1d1b1a,#fff6d6,#b8222c)}
+@media (max-width:520px){.seam2 .wkt.seat span{font-size:19px}.seanote{font-size:12px}.sear .wkh{font-size:11px}}
+.seacap{color:#ffe58a}
+.spx{color:#a8770f;margin-left:3px}
+
+/* 図鑑: 限定カードの欄 */
+.fl .zsea{border-color:#ffe58a;color:#ffe58a}
+.zbar .zseac{cursor:pointer;border:1px solid #ffe58a;color:#ffe58a;background:rgba(46,125,74,.35);font:inherit;font-weight:700;margin-left:6px}
+.zseah{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:14px 0 8px;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(31,93,54,.85),rgba(110,20,28,.75));border:1px solid #ffe58a}
+.zseah.sea-newyear{background:linear-gradient(90deg,rgba(29,27,26,.9),rgba(138,27,27,.8))}
+.zseah b{font-size:17px;color:#fff}.zseah b i{font-style:normal;font-size:22px;color:#ffe58a}
+.zseah span{flex:1;font-size:12.5px;color:#f3ecd6;font-weight:700}
+@media (prefers-reduced-motion:reduce){.snowfx i,.rbn.seabn,.sum .it .seap{animation:none}}
+body.still .snowfx i{animation:none}
+
+/* 幅 360 の画面で、上の帯が少しはみ出していた（12/10）: ロゴと右の3つを少し小さく */
+@media (max-width:370px){.hd{gap:4px;padding-left:6px;padding-right:6px}.hd .logo img{max-width:104px}.hd .sndb,.hd #hdZ,.hd .fbb{padding-left:7px;padding-right:7px;font-size:13px}.hd .sndb{margin-right:0}}
+/* 左の欄が細い時（幅 900〜1150）: 限定カードの欄の「あと N 日」と「ぜんぶ見る」を下の行へ（つぶれないように） */
+@media (min-width:900px) and (max-width:1150px){.sdp.sdsea .sds{border-radius:10px}.sdp.sdsea .sds em{display:block;margin:0}.sdcr{flex-direction:column;gap:4px}.sdcr .btn.sm{width:100%}}
+.sdp.sdsea .sds em{white-space:nowrap}
+.pbar.psea b{font-weight:900}.pbar.psea em{font-style:normal;font-weight:800;color:#ffe58a}
+@media (max-width:420px){.pbar.psea em{display:block;font-size:11.5px;line-height:1.2}}
+
+/* 新カードの出る確率（12/10 夕方）: パックの面の1行／窓の日付つきの箱／札の下の小さい2行 */
+.wkrl{margin:8px 0 0;font-size:12.5px;font-weight:800;line-height:1.35;color:#fff;background:linear-gradient(90deg,rgba(255,61,139,.28),rgba(255,177,60,.22));border:1px solid rgba(255,120,180,.6);border-radius:10px;padding:5px 9px;cursor:pointer;text-align:center}
+.wkrate{margin:0 auto 10px;max-width:560px;text-align:left;background:rgba(0,0,0,.38);border:1px solid rgba(255,214,90,.45);border-radius:12px;padding:7px 10px}
+.wkrate p{margin:0 0 5px;font-size:12.5px;line-height:1.4;color:#e9e4f7}
+.wkrate p b{color:#fff;margin-right:6px}
+.wkrate p em{font-style:normal;font-weight:900;font-size:11.5px;color:#2a1400;background:linear-gradient(135deg,#ffe58a,#ffbf3c);border-radius:999px;padding:0 8px;white-space:nowrap}
+.wkrate p em.dn{background:#555;color:#ddd}
+.wkrate p span{display:block}
+.wkrate p.on{color:#fff}.wkrate p.on span{font-weight:800;color:#ffe58a}
+.wkrate p.off{opacity:.8}
+.wkrate small{display:block;font-size:11px;color:#bdb6d2;line-height:1.35}
+.wkodd{margin:2px 0 0;font-size:10.5px;line-height:1.3;color:#cfc8e6;display:flex;flex-direction:column;align-items:center}
+@media (max-width:520px){.wkrate p{font-size:11.5px}.wkodd{font-size:9.5px}}
