@@ -984,6 +984,7 @@
   //   新しいコードを足す時: 下の CODES に ハッシュ（fnv('oshifes:' + 大文字のコード)）・パックの数・期限 を1行足す
   var CODES = {
     '9ca9be91': { n: 3, give: { SSR: 2, SSSR: 1 }, until: '2027-03-31', lab: '推しフェス スタート特典' }      // OSHIFES。12/06 夕方 内田さん「パックの券を3つ。ゲームスタート特典みたいな感じで、ページ＋その番号で」
+    ,'b41516f7': { n: 2, give: { SSR: 1 }, until: '2027-03-31', lab: '感想・バグ報告のお礼' }      // KANSOU。12/10 内田さん「バグ報告や改善点を書いてくれたら、プレゼント番号がもらえる」（5ちゃんねる等で配る・書いた人を確かめる手段はないので、だれでも使える）
   };
   function codeNorm(t) { t = String(t || ''); try { t = t.normalize('NFKC'); } catch (e) { /* 古い端末はそのまま */ } return t.toUpperCase().replace(/[\s\-ー_・.]/g, ''); }
   function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
