@@ -2468,3 +2468,38 @@ body.still .snowfx i{animation:none}
 }
 @media (prefers-reduced-motion:reduce){.wknow .wknr,.sdp .btn.sdgo,.pbar .pgo,.wknow .wn4 em{animation:none}}
 @media (max-width:520px){.wkm .wkt.wkt2{flex-wrap:wrap;column-gap:8px;row-gap:0;padding:0 46px}.wkm .wkt.wkt2 span{font-size:18px}}      /* 右上の ✕ と重ならない */
+
+/* ===== 留守番デッキ（12/10 夜）: 青緑の色でほかの置き場と分ける ===== */
+:root{--awy:#2ec4b6;--awy2:#0f4f4a;--awy3:#b8fff6}
+.sltb button.awy{border-color:var(--awy);background:linear-gradient(160deg,rgba(46,196,182,.22),rgba(15,79,74,.55));color:#e8fffb}
+.sltb button.awy b{color:var(--awy3)}
+.sltb button.awy.on{border-color:var(--awy3);background:linear-gradient(160deg,#2ec4b6,#0f6b63);color:#fff;box-shadow:0 0 0 2px rgba(46,196,182,.45),0 0 14px rgba(46,196,182,.55)}
+.sltb button.awy.on b{color:#fff}.sltb button.awy.on small,.sltb button.awy.on small i{color:#e8fffb}
+.awn{margin:8px 0 6px;padding:8px 12px;border-radius:12px;background:rgba(15,79,74,.6);border:1.5px solid var(--awy);color:#e8fffb;font-size:14px;font-weight:800;line-height:1.45}
+.awn b{display:block;color:#ffe58a;font-size:13px;margin-top:2px}
+.awn small{display:block;color:#c8f3ee;font-size:12px;font-weight:700;margin-top:3px}
+.pn.dkl.awy{border-color:var(--awy);background:linear-gradient(180deg,rgba(15,79,74,.55),rgba(0,0,0,0) 70px),var(--pn)}
+.pn.dkl.awy .dkh>b{color:var(--awy3)}
+.slot.dc{position:relative}
+.slot .hdb{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);z-index:4;font:inherit;font-size:12px;font-weight:900;padding:3px 9px;border-radius:999px;border:1.5px solid var(--awy);background:rgba(10,30,28,.88);color:var(--awy3);white-space:nowrap;cursor:pointer}
+.slot .hdb.on{background:var(--awy);color:#06201d;border-color:#e8fffb}
+@media (max-width:420px){.slot .hdb{font-size:10.5px;padding:2px 6px;bottom:-11px}}
+.slot.dc:has(.hdb){margin-bottom:12px}      /* 隠すボタンは札の下のふちに半分出す（札の特性の字を隠さない） */
+.awv{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.awv .see.awh .alf{width:120px;height:132px;border-radius:9px;background:repeating-linear-gradient(45deg,#174a46,#174a46 8px,#1f5c57 8px,#1f5c57 16px);border:2px solid var(--awy);display:flex;align-items:center;justify-content:center}
+.awbk{display:flex;flex-direction:column;align-items:center;color:var(--awy3)}
+.awbk b{font-size:58px;line-height:1;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.awbk small{font-size:15px;font-weight:800}
+.pn.pawy{margin:10px 0;text-align:center;border:1.5px solid var(--awy);background:linear-gradient(180deg,rgba(15,79,74,.6),rgba(15,79,74,.15))}
+.pn.pawy>b{display:block;color:var(--awy3);font-size:16px}
+.pn.pawy>small{display:block;color:#c8f3ee;font-size:12.5px;margin:2px 0 8px}
+.pn.pawy .awv .see{zoom:.7}
+@media (max-width:520px){.pn.pawy .awv .see{zoom:.45}}
+@media (max-width:380px){.pn.pawy .awv .see{zoom:.41}}      /* 5枚を1列に（360 で約270px） */
+.pn.pawy .btn.awgo{margin-top:8px;border-color:var(--awy);color:var(--awy3)}
+.bd.awnote{max-width:420px;text-align:center;border:2px solid var(--awy)}
+.bd.awnote h3{color:var(--awy3)}
+.rdk.rdkg{border-color:var(--awy)}
+.rdk .odw{position:relative;display:flex;flex-direction:column;align-items:center}
+.rdk .odw.was>div{outline:2px solid var(--awy);border-radius:6px}
+.rdk .odw i{font-style:normal;font-size:11px;font-weight:800;color:var(--awy3);margin-top:2px;white-space:nowrap}

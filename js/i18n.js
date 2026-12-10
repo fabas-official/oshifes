@@ -58,7 +58,19 @@
     // ---- 毎週の新カード（12/10）----
     '今週の新カード': 'This week’s new cards', '最近の新カード': 'Recent new cards', '新カード': 'New card', 'NEW！': 'NEW!',
     // ---- パックの面の左の欄・スマホの帯（12/10 夕方）----
-    'くわしく見る': 'See details', '▶ 今週の3枚を見る': '▶ See this week’s 3 cards', '▶ 3枚を見る': '▶ See 3', 'どのパックからも': 'From ANY pack', 'いまは ふつうの確率': 'Normal rate now', 'おわり': 'Ended', 'その週に無いレア度の時は、1つ下の札が出ます。どちらの時も、持っている札はずっと使えます。': 'If the week has no card of that rarity, you get the next lower one. Either way, cards you own are yours forever.', 'ぜんぶ見る': 'See all', '今日まで！': 'Last day!',
+    'くわしく見る': 'See details',
+    // 留守番デッキ（12/10 夜）
+    '🏠 留守番': '🏠 Away', '🏠 留守番デッキ': '🏠 Away deck', '🏠 あなたの留守番デッキ': '🏠 Your away deck', '隠す': 'Hide', '🙈 隠し中': '🙈 Hidden', '隠し札': 'Hidden', 'わかった': 'Got it',
+    '🏠 ここに組んだデッキが、ほかの人の対戦相手として置かれます（留守番デッキ）': '🏠 The deck you build here is set as an opponent for other players (your away deck)',
+    '5枚そろうまでは、いちばん強いデッキを置いています': 'Until it has 5 cards, your strongest deck is used instead',
+    '🙈 ほかの人には、推しと2枚が見えて、2枚は「？」に見えます。札の下の「隠す」を押すと、隠す札が入れかわります（推しは隠せません）': '🙈 Others see your Oshi and 2 more cards; 2 cards show as “?”. Tap “Hide” under a card to swap which ones are hidden (the Oshi can’t be hidden)',
+    '作戦3は『留守番デッキ』になりました。ここに組んだデッキが、ほかの人の対戦相手として置かれます。': 'Plan 3 is now your “Away deck”. The deck you build there is set as an opponent for other players.',
+    'デッキの「3 🏠 留守番」に組んだデッキです。ほかの人にはこう見えます': 'The deck in slot “3 🏠 Away”. This is how others see it',
+    '「3 🏠 留守番」が5枚そろうまでは、いちばん強いデッキを置いています。ほかの人にはこう見えます': 'Until slot “3 🏠 Away” has 5 cards, your strongest deck is used. This is how others see it',
+    'デッキが5枚そろうと、ここに出ます。': 'It appears here once a deck has 5 cards.', 'デッキの画面で変える ›': 'Change it on the Deck screen ›',
+    '5枚のうち2枚は、戦うまで分かりません': '2 of the 5 cards stay hidden until you battle', '隠す札は2枚です': 'You hide exactly 2 cards',
+    'ほかの札の「隠す」を押すと、入れかわります': 'Tap “Hide” on another card to swap',
+    '🔓 隠れていた2枚も見せます': '🔓 Showing the 2 hidden cards too', '▼ くわしく見る（ステージごとの点数）': '▼ More (points per stage)', '▶ 今週の3枚を見る': '▶ See this week’s 3 cards', '▶ 3枚を見る': '▶ See 3', 'どのパックからも': 'From ANY pack', 'いまは ふつうの確率': 'Normal rate now', 'おわり': 'Ended', 'その週に無いレア度の時は、1つ下の札が出ます。どちらの時も、持っている札はずっと使えます。': 'If the week has no card of that rarity, you get the next lower one. Either way, cards you own are yours forever.', 'ぜんぶ見る': 'See all', '今日まで！': 'Last day!',
     // ---- 季節の限定カード（12/10・data/seasons.json）。季節を足したら、ここにも足す ----
     'クリスマス': 'Christmas', 'お正月': 'New Year', '聖夜': 'Holy Night', '初春': 'New Spring', '「聖夜」': '“Holy Night”', '「初春」': '“New Spring”',
     'クリスマス限定': 'Christmas Limited', 'お正月限定': 'New Year Limited', 'クリスマス版': 'Christmas edition', 'お正月版': 'New Year edition',
@@ -317,7 +329,7 @@
     'のデッキ': '’s deck', '🎁 勝つと、その場でカードが1枚': '🎁 Win to get a card right away',
     '今日のごほうび（1日3回）は、もうもらい終わりました。対戦はできますが、カードは出ません。明日になると、また3回もらえます。': 'You’ve used today’s rewards (3 per day). You can still battle, but no cards drop. You get 3 more tomorrow.',
     '試作用：ごほうびの回数を戻す': 'Test: reset rewards',
-    '上の「1 おはこ・2 作戦2・3 作戦3」でデッキを持ちかえても、相手は変わりません。相手に合わせて、デッキを選んでください。': 'Switching decks with “1 Main · 2 Plan 2 · 3 Plan 3” above keeps the same opponents. Pick the deck that fits.',
+    '上の「1 おはこ・2 作戦2・3 🏠 留守番」でデッキを持ちかえても、相手は変わりません。相手に合わせて、デッキを選んでください。': 'Switching decks with “1 Main · 2 Plan 2 · 3 🏠 Away” above keeps the same opponents. Pick the deck that fits.',
     '相手を入れ替える': 'New opponents', 'デッキを直す': 'Edit deck', '戦績': 'Record', '分': 'D',
     '👍 おすすめ': '👍 Recommended', '🎁 勝つと': '🎁 Win:', 'SSR・SSSR が出やすい': 'SSR/SSSR more likely', 'ファン +': 'Fans +',
     '🎯 練習': '🎯 Practice', 'カードは出ません': 'no card drop', '（今日の分はもらい終わり）': ' (today’s rewards used)',
@@ -623,6 +635,8 @@
     // 絆の名前・内訳（engine.js / ai.js）
     ['絆 同期 {n}', 'Bond: Same Class {n}'], ['絆 同じ年 {n}', 'Bond: Same Year {n}'], ['絆 ベストヒット{n}', 'Bond: Best Hits {n}'],
     ['ベストヒット{n}', 'Best Hits {n}'], ['絆 {w}', 'Bond: {w}'],
+    ['相手（{x}）のデッキ　🔓 隠れていた2枚も見せます', 'Opponent ({x})’s deck — 🔓 showing the 2 hidden cards too'],
+    ['🏠 あなたの留守番デッキ（デッキの「3 🏠 留守番」・5枚そろうまでは、いちばん強いデッキ）の成績　', '🏠 Your away deck (slot “3 🏠 Away”; your strongest deck until it has 5 cards) record: '],
     // 新カードの出る確率（12/10 夕方）
     ['🆕 今週の新カードが出る確率：1パックに{n}%（SR {m}%・SSR {k}%・SSSR {v}%）', '🆕 Chance of this week’s new cards: {n}% per pack (SR {m}% · SSR {k}% · SSSR {v}%)'],
     ['🆕 今週の新カードが出る確率：1パックに{n}%（SR {m}%・SSR {k}%・SSSR {v}%）。NEW の14日の間は、どのパックでも2枚目が替わります（その週に無いレア度の時は、1つ下の札）。', '🆕 Chance of this week’s new cards: {n}% per pack (SR {m}% · SSR {k}% · SSSR {v}%). For the 14 NEW days, the 2nd card of any pack can be swapped (if the week has no card of that rarity, you get the next lower one).'],
@@ -693,7 +707,7 @@
     ['持っている札（{n}）', 'Your cards ({n})'], ['持っている札 {n}／{m}', 'Owned {n}/{m}'],
     ['推し＝デッキの主役に決める1枚（1枚だけ）。①デッキが上限 {n} より軽い分だけ、その1枚の人気が上がります（いまなら +{m}）。②「おまかせで組む」を押しても外れません。', 'Oshi = your deck’s star (just 1 card). ① It gains Pop for every point your deck is under the {n} limit (now +{m}). ② It stays when you use “Auto build”.'],
     ['あと {n} 枚　／　重さは あと {m} まで', '{n} more cards · {m} weight left'], ['重くて入らない札（{n}）', 'Too heavy to add ({n})'],
-    ['{n} おはこ', '{n} Main'], ['{n} 作戦{m}', '{n} Plan {m}'],
+    ['{n} おはこ', '{n} Main'], ['{n} 🏠 留守番', '{n} 🏠 Away'], ['{n} 作戦{m}', '{n} Plan {m}'],
     // 自分のページ・王冠・会場
     ['会場ランク {n}／{m}　{x}　{k}勝', 'Venue rank {n}/{m} · {x} · {k} W'], ['会場ランク {n}／{m}　ファン {k} 人　{w}勝', 'Venue rank {n}/{m} · {k} fans · {w} W'],
     ['会場ランク {n}／{m}', 'Venue rank {n}/{m}'], ['集めた札 {n} 種類／{m}', 'Collected {n} kinds / {m}'],

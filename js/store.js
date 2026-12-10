@@ -84,7 +84,8 @@
   };
   S.setDeck = function (deck) {
     var ids = deck.cards.map(function (c) { return c.def.id; });
-    S.data.deck = { ids: ids, oshi: deck.oshi >= 0 && deck.cards[deck.oshi] ? deck.cards[deck.oshi].def.id : null, keep: S.keep().filter(function (id) { return ids.indexOf(id) >= 0; }) };
+    S.data.deck = { ids: ids, oshi: deck.oshi >= 0 && deck.cards[deck.oshi] ? deck.cards[deck.oshi].def.id : null, keep: S.keep().filter(function (id) { return ids.indexOf(id) >= 0; }),
+      hide: (S.data.deck.hide || []).filter(function (id) { return ids.indexOf(id) >= 0; }) };      // 留守番デッキの隠す札（組み直しても、残った札の分は覚えておく）
     S.save();
   };
 

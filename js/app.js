@@ -950,14 +950,21 @@
     ov2.hidden = false; ov2.scrollTop = 0;
   }
   // デッキの面の札（縦長）。小さい札では足りない情報（歌手・言葉・年・特性の中身）をぜんぶ載せる（12/04 内田さん）
-  function deckTile(c, isO, isK, slack) {
+  // 留守番の置き場の時だけ、推し以外の札に「隠す」を出す（hid = true 隠している／false 表／null 出さない）
+  function awayNote() {
+    if ((S.data.deckNo || 0) !== AWAY) return '';
+    return '<p class="awn">🏠 ここに組んだデッキが、ほかの人の対戦相手として置かれます（留守番デッキ）' + (slotOk(AWAY) ? '' : '<b>5枚そろうまでは、いちばん強いデッキを置いています</b>') +
+      '<small>🙈 ほかの人には、推しと2枚が見えて、2枚は「？」に見えます。札の下の「隠す」を押すと、隠す札が入れかわります（推しは隠せません）</small></p>';
+  }
+  function deckTile(c, isO, isK, slack, hid) {
     var d = c.def, t = C.traitText(d, c.stack), lv = ORDER.indexOf(d.rar), pop = E.popOf(d, c.stack) + (isO ? slack * R.oshiPerSlack : 0), tw = '';
     if (lv >= 3) [[8, 6], [92, 14], [5, 46], [95, 58], [10, 90], [88, 94], [50, 3]].forEach(function (q, x) { tw += '<i class="tw" style="left:' + q[0] + '%;top:' + q[1] + '%;animation-delay:-' + (x * 0.41).toFixed(2) + 's"></i>'; });
     return '<div class="slot dc r-' + d.rar.toLowerCase() + '" data-a="slot" data-v="' + d.id + '">' + wkBadge(d) + (isO ? '<span class="ob">推し</span>' : '') + (c.stack ? '<span class="sb">重ね' + c.stack + '</span>' : '') + (isK ? '<span class="kp">固定</span>' : '') +
       '<div class="di"><div class="dt"><span class="wt">' + R.weight[d.rar] + '</span><span class="rr">' + d.rar + '</span><span class="pp' + (pop > R.pop[d.rar] ? ' up' : '') + '">' + pop + '</span>' + C.kindIcon(d.kind) + '</div>' +
       '<div class="da">' + C.miniArt(d, c.stack) + '</div><p class="tt">' + esc(d.title) + '</p><p class="ta">' + esc(d.artist) + '</p>' +
       '<p class="tg2">' + (d.year && (d.words || []).indexOf(d.year + '年') < 0 ? '<span>' + d.year + '年</span>' : '') + (d.words || []).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + '</p>' +
-      (t.name ? '<div class="tr"><b>' + (t.oh ? '★ ' : '') + esc(t.name) + '</b><span>' + t.text + '</span></div>' : '') + '</div>' + tw + '</div>';
+      (t.name ? '<div class="tr"><b>' + (t.oh ? '★ ' : '') + esc(t.name) + '</b><span>' + t.text + '</span></div>' : '') + '</div>' + tw +
+      (hid === null || hid === undefined || isO ? '' : '<button class="hdb' + (hid ? ' on' : '') + '" data-a="hideTog" data-v="' + d.id + '">' + (hid ? '🙈 隠し中' : '隠す') + '</button>') + '</div>';
   }
   // デッキの5枚の裏（ジャケットと試聴・曲の紹介）を、いちどに並べて見せる
   function showDeckBacks() {
@@ -990,10 +997,10 @@
   function renderDeck() {
     var deck = S.deck(), ids = deckIds(), n = ids.length, w = E.deckWeight(deck), slack = E.deckSlack(deck), pw = n ? E.deckPower(deck) : 0;
     warmAmp(ids);
-    var keepIds = S.keep();
-    var zs = ((W() - 24 - 4 * 6) / 5) / 120, h = '<div class="dkt"><h1 class="t">デッキ　<b class="dcap">5枚・重さの合計は <i>' + R.cap + '</i> まで</b></h1>' + (n ? '<button class="btn sm pri" data-a="deckBacks">カードの裏も見る</button>' : '') + '</div>' + capNote() + slotBar() + '<p class="mu" style="margin:0 0 8px">デッキは3つ覚えておけます。相手に合わせて持ちかえられます。</p>' + quickRef() + '<div class="slots">';
+    var keepIds = S.keep(), isAw = (S.data.deckNo || 0) === AWAY, hd = isAw ? hideIds(deck, S.data.deck.hide) : [];
+    var zs = ((W() - 24 - 4 * 6) / 5) / 120, h = '<div class="dkt"><h1 class="t">デッキ　<b class="dcap">5枚・重さの合計は <i>' + R.cap + '</i> まで</b></h1>' + (n ? '<button class="btn sm pri" data-a="deckBacks">カードの裏も見る</button>' : '') + '</div>' + capNote() + slotBar() + awayNote() + '<p class="mu" style="margin:0 0 8px">デッキは3つ覚えておけます。相手に合わせて持ちかえられます。</p>' + quickRef() + '<div class="slots">';
     for (var i = 0; i < R.deckSize; i++) {
-      if (i < n) h += deckTile(deck.cards[i], deck.oshi === i, keepIds.indexOf(ids[i]) >= 0, slack);
+      if (i < n) h += deckTile(deck.cards[i], deck.oshi === i, keepIds.indexOf(ids[i]) >= 0, slack, isAw && n >= 3 ? hd.indexOf(ids[i]) >= 0 : null);
       else h += '<div class="slot empty" data-a="pick"><b>＋</b><small>押して選ぶ</small></div>';
     }
     h += '</div>';
@@ -1002,7 +1009,7 @@
       '<button class="btn go" data-a="nav" data-v="vs"' + (n === R.deckSize && w <= R.cap ? '' : ' disabled') + '>⚔ このデッキで対戦へ</button></div>';      // 12/05 夜 内田さん「字を大きく。対戦へ、は赤い枠で」→ .dkb .btn.go
     // ---- このデッキの中身（ボタンの下）。12/04 内田さん「押したデッキの特性だけ、上の段に。下だと見づらい」----
     var bonds = n ? E.deckBonds(deck) : [], B2 = R.bond, k = C.kindIcon;
-    h += '<div class="pn dkl' + (S.data.noEx ? ' noex' : '') + '"><div class="dkh"><b>' + (REC.label ? REC.label : 'このデッキ') + '</b><span class="dv">総合力 <b class="pv">' + pw + '</b>　重さ <b class="wv' + (w > R.cap ? ' ng' : '') + '">' + w + '</b>／' + R.cap + '</span>' +
+    h += '<div class="pn dkl' + (S.data.noEx ? ' noex' : '') + (isAw ? ' awy' : '') + '"><div class="dkh"><b>' + (REC.label ? REC.label : (isAw ? '🏠 留守番デッキ' : 'このデッキ')) + '</b><span class="dv">総合力 <b class="pv">' + pw + '</b>　重さ <b class="wv' + (w > R.cap ? ' ng' : '') + '">' + w + '</b>／' + R.cap + '</span>' +
       // 説明のスイッチ（12/05 夜 内田さん「右が空いているから、そこにスイッチを作ってオンオフを。そうすれば、やる人が自分で変えられる」）。切ると、絆・推しの説明の行と、下の小さい案内をしまう
       '<button class="exsw' + (S.data.noEx ? '' : ' on') + '" data-a="exTog" aria-pressed="' + (S.data.noEx ? 'false' : 'true') + '">説明 <b>' + (S.data.noEx ? 'OFF' : 'ON') + '</b></button></div>';
     if (!n) h += '<p class="dn">まだ札が入っていません。上の「おまかせで組む」か、「＋」を押してください。</p>';
@@ -1107,13 +1114,14 @@
     return best;
   }
   // ===== デッキの置き場（3つ）・王冠・名前 =====
-  var SLOT = ['おはこ', '作戦2', '作戦3'];
+  // 12/10 夜 内田さん了承: 3つ目の置き場は「留守番」。ここに組んだデッキが、ほかの人の対戦相手として置かれる（自分の対戦にも、ほかの置き場と同じに使える）
+  var SLOT = ['おはこ', '作戦2', '🏠 留守番'], AWAY = 2;
   function slotOk(i) { var d = S.deckOf(i); return d.cards.length === R.deckSize && E.deckWeight(d) <= R.cap; }
   function slotBar() {
     var a = S.slots(), no = S.data.deckNo || 0;
     return '<div class="sltb">' + SLOT.map(function (nm, i) {
       var n = a[i] ? a[i].ids.filter(function (id) { return S.has(id); }).length : 0;
-      return '<button data-a="dslot" data-v="' + i + '"' + (i === no ? ' class="on"' : '') + '><b>' + (i + 1) + ' ' + nm + '</b><small>' + (slotOk(i) ? '総合力 <i>' + E.deckPower(S.deckOf(i)) + '</i>' :(n ? n + '／' + R.deckSize + '枚' : 'から')) + '</small></button>';
+      return '<button data-a="dslot" data-v="' + i + '" class="' + (i === no ? 'on' : '') + (i === AWAY ? ' awy' : '') + '"><b>' + (i + 1) + ' ' + nm + '</b><small>' + (slotOk(i) ? '総合力 <i>' + E.deckPower(S.deckOf(i)) + '</i>' :(n ? n + '／' + R.deckSize + '枚' : 'から')) + '</small></button>';
     }).join('') + '</div>';
   }
   // 3つのうち、いちばん強いデッキ（相手は、これを基準に作る。弱いデッキに持ちかえても相手は弱くならない）
@@ -1121,6 +1129,28 @@
     var best = S.deck(), bp = deckOk() ? E.deckPower(best) : -1;
     for (var i = 0; i < 3; i++) if (slotOk(i)) { var d = S.deckOf(i), p = E.deckPower(d); if (p > bp) { bp = p; best = d; } }
     return best;
+  }
+  // 留守番に置くデッキ: 3つ目の置き場が5枚そろって重さの上限内ならそれ。そうでなければ、今までどおり いちばん強いデッキ
+  function awayDeck() { return slotOk(AWAY) ? S.deckOf(AWAY) : bestDeck(); }
+  // 隠す2枚（ほかの人には裏で「？」に見える）。raw = 本人が選んだ札の id。足りない分・おかしな物は、推し以外でいちばん強い札から自動で埋める
+  //   （置き場のデッキに h が無い古い形のデッキも、見る側でこの決まりで2枚を隠す）
+  function hideIds(d, raw) {
+    if (!d || !d.cards || d.cards.length < 3) return [];
+    var oid = d.oshi >= 0 && d.cards[d.oshi] ? d.cards[d.oshi].def.id : null, ids = d.cards.map(function (c) { return c.def.id; }), out = [];
+    (Array.isArray(raw) ? raw : []).forEach(function (x) { x = String(x); if (out.length < 2 && ids.indexOf(x) >= 0 && x !== oid && out.indexOf(x) < 0) out.push(x); });
+    d.cards.slice().sort(function (a, b) { return E.popOf(b.def, b.stack) - E.popOf(a.def, a.stack); }).forEach(function (c) { if (out.length < 2 && c.def.id !== oid && out.indexOf(c.def.id) < 0) out.push(c.def.id); });
+    return out;
+  }
+  function awayHide(d) { return hideIds(d, slotOk(AWAY) ? (S.slots()[AWAY] || {}).hide : null); }
+  // ほかの人に見える形（推し＋2枚が表・隠す2枚は裏の「？」）。z = 札の大きさ。act = 表の札を押した時の動き
+  function awayView(d, hd, z, act) {
+    var o = d.oshi >= 0 && d.cards[d.oshi] ? [d.cards[d.oshi]] : [], vis = o.concat(d.cards.filter(function (c, k) { return k !== d.oshi && hd.indexOf(c.def.id) < 0; }));
+    return '<div class="rkcs alw awv">' + vis.map(function (c) { return alTile(c.def, c.stack, act || 'card', z).replace('<div class="see"', '<div class="see' + (c === o[0] ? ' awo' : '') + '"'); }).join('') +
+      hd.map(function () { return '<div class="see awh"' + (z ? ' style="zoom:' + z + '"' : '') + '><div class="alf"><div class="awbk"><b>？</b><small>隠し札</small></div></div></div>'; }).join('') + '</div>';
+  }
+  function showAwayNote() {
+    ov2.className = 'ov'; ov2.hidden = false; ov2.scrollTop = 0;
+    ov2.innerHTML = '<div class="bd awnote"><h3>🏠 留守番デッキ</h3><p>作戦3は『留守番デッキ』になりました。ここに組んだデッキが、ほかの人の対戦相手として置かれます。</p><button class="btn pri wide" data-a="close2">わかった</button></div>';
   }
   function myName() { return S.data.name || 'あなた'; }
   // コレクターの王冠（集めた種類の数で上がる。見た目だけで、強さは変わらない）
@@ -1147,7 +1177,7 @@
       '<div class="row" style="justify-content:center;margin-bottom:12px"><input id="nmIn" maxlength="12" value="' + esc(S.data.name || '') + '" placeholder="名前（12文字まで）" style="font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:inherit;width:190px"><button class="btn pri" data-a="nameSave">名前を決める</button></div>' +
       '<div class="pbio"><textarea id="bioIn" maxlength="40" rows="2" placeholder="ひとこと紹介（40文字まで）　例: 80年代アイドルが大好き！ 推しは…">' + esc(S.data.bio || '') + '</textarea><button class="btn pri" data-a="bioSave">紹介文を決める</button>' +
       '<small>ランキングで、あなたのページを開いた人に見えます。リンク・メールアドレス・電話番号は入れられません。</small></div>' +
-      '<p class="mu ghm" id="ghProf"></p>' +
+
       (function () {      // 12/06 夜: 自分のベストアルバム（ランキングでほかの人が見る12曲）をここで見て、選び直せる
         var al = bestAlbum(), set = albumSet(), emp = '';
         if (set) for (var i = al.length; i < 12; i++) emp += '<div class="pemp" data-a="albSlot"><span>空き<br>＋ 押して選ぶ</span></div>';      // 自分で決めた後は、空いた所を「空き」で見せる（押すとその場で札を選べる）
@@ -1155,6 +1185,12 @@
           (al.length ? '<div class="row apsd">' + alSideBtn() + '</div>' : '') +
           (al.length || set ? '<div class="rkcs alw' + (ALS === 'back' ? ' bk' : '') + '">' + al.map(function (d) { return alTile(d, S.stack(d.id), 'albCard'); }).join('') + emp + '</div>' : '<p class="mu">札を持つと、ここに並びます。</p>') +
           (S.count() ? '<button class="btn wide pri" data-a="albumOpen">🎵 12曲を自分で選ぶ</button>' : '') + '</div>';
+      })() +
+      (function () {      // 12/10 夜: 自分の留守番デッキ（ほかの人に見える形のまま）と成績
+        var d = awayDeck(); if (d.cards.length !== R.deckSize || E.deckWeight(d) > R.cap) d = null;
+        return '<div class="pn pawy"><b>🏠 あなたの留守番デッキ</b><small>' + (slotOk(AWAY) ? 'デッキの「3 🏠 留守番」に組んだデッキです。' : '「3 🏠 留守番」が5枚そろうまでは、いちばん強いデッキを置いています。') + 'ほかの人にはこう見えます</small>' +
+          (d ? awayView(d, awayHide(d), 0) + '<p class="mu" style="margin:6px 0 0">総合力 <b>' + E.deckPower(d) + '</b></p>' : '<p class="mu">デッキが5枚そろうと、ここに出ます。</p>') +
+          '<p class="mu ghm" id="ghProf"></p><button class="btn wide awgo" data-a="awayEdit">デッキの画面で変える ›</button></div>';
       })() +
       (netOn() ? '<button class="btn wide rkb3" data-a="rankOpen" data-v="' + ((S.data.rkBest && S.data.rkBest.best && S.data.rkBest.best.k) || 'f') + '">🏆 みんなのランキングを見る' + (rankBadge() ? '<small>' + rankBadge().replace(/<[^>]+>/g, '') + '</small>' : '') + '</button>' : '') +      // 12/06 夕方 内田さん「上の名前の中からも見られるように」
       '<button class="btn wide syb" data-a="syncOpen">📱💻 ほかの端末と記録をそろえる' + (window.Sync && Sync.on ? '<small>そろえています ✓</small>' : '<small>パソコンとスマホで同じ記録で遊べます</small>') + '</button>' +
@@ -1167,7 +1203,7 @@
       '<div class="cwl">' + CROWN.map(function (c, i) { return '<div class="cw' + (i < lv ? ' got' : '') + '">' + crownSvg(i + 1, 54) + '<b>' + c[1] + '</b><small>' + c[0] + ' 種類' + (i < lv ? ' ✓' : '') + '</small></div>'; }).join('') + '</div>' +
       '<button class="btn wide" data-a="close2" style="margin-top:12px">✕ とじる</button></div>';
     ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
-    if (netOn()) Online.myRec().then(function (r) { var e = $('ghProf'); if (e && r.shared) e.innerHTML = '🏠 留守番デッキの成績　<b>' + r.w + '勝 ' + r.l + '敗</b>（あなたのデッキと、ほかの人が戦った結果）'; }).catch(function () { /* 出さない */ });
+    if (netOn()) Online.myRec().then(function (r) { var e = $('ghProf'); if (e && r.shared) e.innerHTML = '留守番の成績　<b>' + r.w + '勝 ' + r.l + '敗</b>（あなたのデッキと、ほかの人が戦った結果）'; }).catch(function () { /* 出さない */ });
   }
   // ===== 結果を画像にして出す（12/06 夕方 内田さん「みんながこのゲームをしてくれないと対人も増えない」→ 遊んだ人が SNS に出せる1枚）=====
   //   歌のジャケットは使わない（札は色と文字だけ）。画像は手元で描くだけで、どこにも送らない。出すかどうかは遊んだ人が決める
@@ -1467,7 +1503,11 @@
   // いちばん新しく開けたパックの5枚か（図鑑とデッキの面で、うすい赤のわくを付ける。12/05 夜 内田さん「当てた札を探しに行くのが大変」）
   function isRecent(id) { return (S.data.hist || []).slice(0, R.packSize).indexOf(id) >= 0; }
   function oppSorted(o) { return o.deck.cards.slice().sort(function (x, y) { return E.popOf(y.def, y.stack) - E.popOf(x.def, x.stack); }); }
-  function oppSeen(o) { return o.seen || (o.seen = oppSorted(o).filter(function (c, k) { return k % 2 === 0; }).map(function (c) { return c.def.id; })); }
+  function oppSeen(o) {
+    if (o.seen) return o.seen;
+    if (o.ghost || o.official || o.person || o.online) { var hd = hideIds(o.deck, o.hide); return (o.seen = o.deck.cards.map(function (c) { return c.def.id; }).filter(function (id) { return hd.indexOf(id) < 0; })); }      // 本人が選んだ2枚（無ければ推し以外でいちばん強い2枚）を隠す
+    return (o.seen = oppSorted(o).filter(function (c, k) { return k % 2 === 0; }).map(function (c) { return c.def.id; }));
+  }
   // 相手の番号 → 相手（"g0" などは留守番ライブの相手）
   // ほかの人と遊ぶ部品を使うか（自動の確かめの時は、?online=1 を付けた時だけ。確かめのデッキを置き場に置かないため）
   function netOn() { return !!window.Online && (!navigator.webdriver || /[?&]online=1/.test(location.search)); }
@@ -1477,7 +1517,7 @@
   // 相手のデッキをくわしく見る面（見えている3枚を大きく・特性の言葉・印の数・絆）。ここからも対戦を申し込める
   function showOppInfo(i) {
     var o = oppRef(i); if (!o) return;
-    var cs = oppSorted(o), seen = cs.filter(function (c, k) { return k % 2 === 0; }), bs = E.deckBonds(o.deck).map(function (b) { return b.name; }), P = E.deckPower(bestDeck()), z = Math.min(0.62, (W() - 56) / 3 / 260), kc = {};
+    var cs = oppSorted(o), sn = oppSeen(o), seen = cs.filter(function (c) { return sn.indexOf(c.def.id) >= 0; }), bs = E.deckBonds(o.deck).map(function (b) { return b.name; }), P = E.deckPower(bestDeck()), z = Math.min(0.62, (W() - 56) / 3 / 260), kc = {};
     seen.forEach(function (c) { kc[c.def.kind] = (kc[c.def.kind] || 0) + 1; });
     var h = '<button class="x" data-a="close2">✕</button><div class="bd oinf"><h3>相手のデッキ　' + esc(o.name) + '</h3>' +
       '<p class="op">総合力 <b>' + o.power + '</b>　（あなた <b>' + P + '</b>）　' + esc(o.label) + '</p>' +
@@ -1507,7 +1547,8 @@
     var cs = oppSorted(o), bs = E.deckBonds(o.deck).map(function (b) { return b.name; });
     var h = '<button class="od odb" data-a="oppInfo" data-v="' + i + '">';
     if (o.why) h += '<p class="why2">⚠ ' + C.marks(T('ぜんぶ [' + o.why.ck + '] の札。あなたのデッキに多い [' + o.why.mk + '] に強い')) + T('（同じステージでぶつかると、相手に +' + R.clash + '）') + '<br><b>' + C.marks(T('[' + beaterOf(o.why.ck) + '] を多くしたデッキなら、逆にこちらが有利')) + '</b></p>';
-    h += '<div class="ohr">' + cs.map(function (c, k) { return k % 2 === 0 ? '<div style="zoom:.36">' + C.mini({ def: c.def, stack: c.stack }, { noTrait: true }) + '</div>' : '<div class="hidc"><div style="zoom:.36;visibility:hidden">' + C.mini({ def: cs[0].def, stack: 0 }, { noTrait: true }) + '</div><i>？</i></div>'; }).join('') +
+    var sn = oppSeen(o);
+    h += '<div class="ohr">' + cs.map(function (c, k) { return sn.indexOf(c.def.id) >= 0 ? '<div style="zoom:.36">' + C.mini({ def: c.def, stack: c.stack }, { noTrait: true }) + '</div>' : '<div class="hidc"><div style="zoom:.36;visibility:hidden">' + C.mini({ def: cs[0].def, stack: 0 }, { noTrait: true }) + '</div><i>？</i></div>'; }).join('') +
       // 12/06 昼 内田さん「会場の名前と効き目が途中で2段に分かれている。会場は上の段、効き目はその下の段に。白い字で（下が黒いので映える）。会場の絵の印はいらない」「相手のデッキ…と絆…の行は黄色に（今の色は見づらい）」
       '<small><span class="ohd">相手のデッキ（5枚のうち3枚が見えます）</span><span class="obd">絆：' + (bs.length ? esc(bs.join('・')) : 'なし') + '</span><span class="vn"><b>会場：' + esc(o.place || Venue.names[o.venue || 'fes']) + '</b><span class="vx">' + C.marks(R.venue[o.venue || 'fes'].text) + '</span></span></small><span class="more">🔍 押すと、くわしく見られます</span></div>';
     return h + '</button>';
@@ -1629,7 +1670,7 @@
     h += (S.data.reward.left > 0 ? '<p class="rwl"><span>🎁 勝つと、その場でカードが1枚</span><b>今日はあと <i>' + S.data.reward.left + '</i> 回</b></p>'      /* 12/05 夜 内田さん「白い字で大きく・2段にしない・今日はあと◯回を目立たせる」→ 1行におさめるため「名前の下の数字が相手の強さです」は外した */ : '<div class="note" style="margin-top:10px">今日のごほうび（1日3回）は、もうもらい終わりました。対戦はできますが、カードは出ません。明日になると、また3回もらえます。' + (isTest() ? '<br><button class="btn sm" data-a="tReward" style="margin-top:8px">試作用：ごほうびの回数を戻す</button>' : '') + '</div>');      // 12/06 内田さん「ご褒美の回数を戻すボタンが残ってる・忘れ」→ 試作用の時だけ出す
     h += '<div id="oppList">' + oppList(P) + '</div>';
     h += netNote();      // 対人・留守番ライブの見方（12/06 内田さん）
-    h += '<p class="mu" style="margin:10px 0 0">上の「1 おはこ・2 作戦2・3 作戦3」でデッキを持ちかえても、相手は変わりません。相手に合わせて、デッキを選んでください。</p><div class="row" style="margin-top:12px"><button class="btn sm" data-a="reroll">相手を入れ替える</button><button class="btn sm" data-a="nav" data-v="deck">デッキを直す</button></div>';
+    h += '<p class="mu" style="margin:10px 0 0">上の「1 おはこ・2 作戦2・3 🏠 留守番」でデッキを持ちかえても、相手は変わりません。相手に合わせて、デッキを選んでください。</p><div class="row" style="margin-top:12px"><button class="btn sm" data-a="reroll">相手を入れ替える</button><button class="btn sm" data-a="nav" data-v="deck">デッキを直す</button></div>';
     h += '<p class="mu" style="margin-top:14px">戦績　' + S.data.rec.win + '勝 ' + S.data.rec.lose + '敗 ' + S.data.rec.draw + '分</p>';
     main.innerHTML = h;
     netAfterVs();
@@ -2059,12 +2100,14 @@
       '<div class="rkb"><i style="width:' + fpct + '%"></i></div>' +
       (fnx ? '<em class="rke">上がると ' + fpk.join('・') + '</em>' : '<p>いちばん上の会場です<button class="btn sm" data-a="ladder">道のり</button></p>') + '</div>';
     S.save();
-    var zo = (((Math.min(W(), 720) - 24 - 30 - 16) / 5) / 120 * 0.8).toFixed(3);
-    var od = '<div class="pn rdk"><small>相手（' + esc(B.opp.name) + '）のデッキ</small><div class="mr">' + B.opp.deck.cards.map(function (c, k) { return '<div style="zoom:' + zo + '">' + C.mini({ def: c.def, stack: c.stack, oshi: B.opp.deck.oshi === k }) + '</div>'; }).join('') + '</div></div>';
+    var zo = ((Math.min(W() - 24, 520) - 56 - 16) / 5 / 120).toFixed(3);      // 12/10 夜: 相手のデッキの5枚を、結果の枠（PC は約520）に1列でおさめる（前の式は PC で 9px はみ出していた）
+    var isG = !!(B.opp.ghost || B.opp.official || B.opp.person || B.opp.online), sn = isG ? oppSeen(B.opp) : [];
+    var od = '<div class="pn rdk' + (isG ? ' rdkg' : '') + '"><small>相手（' + esc(B.opp.name) + '）のデッキ' + (isG ? '　🔓 隠れていた2枚も見せます' : '') + '</small><div class="mr">' + B.opp.deck.cards.map(function (c, k) { var was = isG && sn.indexOf(c.def.id) < 0; return '<div class="odw' + (was ? ' was' : '') + '"><div style="zoom:' + zo + '">' + C.mini({ def: c.def, stack: c.stack, oshi: B.opp.deck.oshi === k }) + '</div>' + (was ? '<i>隠し札</i>' : '') + '</div>'; }).join('') + '</div></div>';
     h = h.replace('%%RW%%', function () { return '<div class="rgrid' + (rw ? '' : ' one') + '">' + (rw ? '<div class="rwtop">' + rw + '</div>' : '') + '<div class="rside">' + up + fh + '</div></div>'; });      // もらったカードと会場ランクアップは、勝ち負けのすぐ下
     RES = { w: w, a: st.wins[0], b: st.wins[1], opp: B.opp.name, kind: B.opp.online ? '対人' : (B.opp.ghost || B.opp.official ? '留守番' : 'コンピューター'), cards: B.me.cards.map(function (c) { return c.def; }), name: myName(), power: B.myPower, venue: vLab(B.venue, B.place) };
     h += '<p class="rmb"><button class="btn sm shb" data-a="shareRes">📸 結果を画像にして出す</button></p>';      // 12/06 夕方: 遊んだ人が広めてくれる入口
-    h += '<p class="rmb"><button class="btn sm" data-a="resMore">▼ くわしく見る（ステージごとの点数・相手のデッキ）</button></p><div class="rmore" hidden><div class="rs3">' + mid + '</div>' + od + '</div>';      // 12/05 夜 内田さん「見たい人は押して見ればいい。点数の内訳と相手のデッキは一緒に」
+    if (isG) h += od;      // 12/10 夜: 留守番・人の相手は、試合の後に5枚ぜんぶを（たたまずに）見せる
+    h += '<p class="rmb"><button class="btn sm" data-a="resMore">▼ くわしく見る（ステージごとの点数' + (isG ? '' : '・相手のデッキ') + '）</button></p><div class="rmore" hidden><div class="rs3">' + mid + '</div>' + (isG ? '' : od) + '</div>';      // 12/05 夜 内田さん「見たい人は押して見ればいい。点数の内訳と相手のデッキは一緒に」
     h += '<h2 class="t" style="margin-top:16px">この試合の曲</h2><p class="mu" style="margin:0">押すと、その曲を紹介する面が開きます。</p><div class="songs">' + B.cards.map(function (id) {
       return '<div class="sg" data-a="song" data-v="' + id + '">' + C.back(defOf(id), ownOf(id)).replace('class="card ', 'style="zoom:.36" class="card ') + '</div>';
     }).join('') + '</div>';
@@ -2112,7 +2155,7 @@
   // ================= ほかの人と対戦（留守番ライブ・人と対戦）=================
   // 12/06 内田さん「留守番ライブを進めてください。あと、対人も一緒に。リアルタイム対人ね。相手が退去した場合はそのまま勝ちに」
   // 置き場に置くデッキの形（名前・王冠の段・会場ランク・5枚の番号・重ね・推し）。カードの中身は番号から手元で作る（数字を書き換えられても効かない）
-  function deckPayload(d) { return { n: S.data.name || 'ななしのファン', c: crownLv(), k: curRank(), ids: d.cards.map(function (c) { return c.def.id; }), s: d.cards.map(function (c) { return c.stack || 0; }), o: d.oshi }; }
+  function deckPayload(d, hd) { var p = { n: S.data.name || 'ななしのファン', c: crownLv(), k: curRank(), ids: d.cards.map(function (c) { return c.def.id; }), s: d.cards.map(function (c) { return c.stack || 0; }), o: d.oshi }; if (hd && hd.length) p.h = hd; return p; }
   function deckFrom(p) {      // 置き場のデッキ → 盤で使う形。おかしな物は null
     if (!p || !Array.isArray(p.ids) || p.ids.length !== R.deckSize) return null;
     var cards = [], seen = {};
@@ -2123,8 +2166,9 @@
     }
     return { cards: cards, oshi: typeof p.o === 'number' && p.o >= -1 && p.o < cards.length ? p.o | 0 : -1 };
   }
-  // 留守番ライブ: 自分のいちばん強いデッキを置いておく（中身が同じなら6時間に1回だけ書く）
-  function shareDeck() { if (!netOn()) return; rankPush(); if (!deckOk()) return; try { Online.share(deckPayload(bestDeck())); } catch (e) { /* 置けなくても遊べる */ } }
+  // 留守番ライブ: 留守番デッキ（3つ目の置き場。そろっていなければ、いちばん強いデッキ）を置いておく（中身が同じなら6時間に1回だけ書く）
+  //   h = 隠す2枚（置き場の r/<uid>/d の文字の中なので、Firebase の決まりは変えなくてよい）
+  function shareDeck() { if (!netOn()) return; rankPush(); var d = awayDeck(); if (d.cards.length !== R.deckSize || E.deckWeight(d) > R.cap) return; try { Online.share(deckPayload(d, awayHide(d))); } catch (e) { /* 置けなくても遊べる */ } }
   // みんなのランキング（12/06 夕方）: 自分の数字を置く・上位50人を見る
   function rankPush(force) { try { Online.rankPut({ n: (S.data.name || 'ななしのファン').slice(0, 12), c: crownLv(), k: curRank(), f: S.data.fans || 0, w: S.data.rec.win || 0, z: S.count(), b: bestAlbum().map(function (c) { return c.id + ':' + Math.max(0, S.stack(c.id)); }).join(','), p: bio40(S.data.bio) }, force); } catch (e) { /* 置けなくても遊べる */ } }
   // ひとこと紹介（12/06 夜 内田さん「名前みたいに、何文字か限定して紹介文を入れられると面白い」）: 40文字まで。
@@ -2276,7 +2320,7 @@
     Online.deckOf(r.u).then(function (g) {
       var e = $('rkDeck'); if (!e) return;
       var d = g && deckFrom(g.p);
-      e.innerHTML = d ? cards(d.cards, 0.62) + '<p class="mu" style="margin:6px 0 0">総合力 <b>' + E.deckPower(d) + '</b>　留守番の成績 ' + g.w + '勝 ' + g.l + '敗</p>' : '<p class="mu">この人は、留守番デッキを置いていません。</p>';
+      e.innerHTML = d ? awayView(d, hideIds(d, g.p.h), 0.62) + '<p class="mu" style="margin:6px 0 0">総合力 <b>' + E.deckPower(d) + '</b>　留守番の成績 ' + g.w + '勝 ' + g.l + '敗<br>5枚のうち2枚は、戦うまで分かりません</p>' : '<p class="mu">この人は、留守番デッキを置いていません。</p>';
     }, function () { var e = $('rkDeck'); if (e) e.innerHTML = '<p class="mu">いまは読めません。</p>'; });
   }
   // 自分のいちばん良い順位（3種類のうち）。上の名前の後ろに出す（12/06 夕方 内田さん「一番いい数字のやつを、名前の後ろに 何々1位 って見やすく」）
@@ -2310,7 +2354,7 @@
     var P = E.deckPower(S.deck());
     var os = list.map(function (g) {
       var d = deckFrom(g.p), p = E.deckPower(d), v = RK(+g.p.k || 0);
-      return { name: nm12(g.p.n), deck: d, power: p, label: p > P ? '自分より上' : (p < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: v.venue, place: v.place, ghost: g.uid, crown: +g.p.c || 0, gw: g.w, gl: g.l };
+      return { name: nm12(g.p.n), deck: d, power: p, label: p > P ? '自分より上' : (p < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: v.venue, place: v.place, ghost: g.uid, crown: +g.p.c || 0, gw: g.w, gl: g.l, hide: g.p.h };
     });
     var near = os.filter(function (o) { return Math.abs(o.power - P) <= 5; });
     for (var i = near.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = near[i]; near[i] = near[j]; near[j] = t; }      // 差5までの中は、毎回ちがう人に
@@ -2349,7 +2393,7 @@
         .then(function () { VS.gload = false; paintOpp(); });
     }
     Online.myRec().then(function (r) {
-      var e = $('ghMine'); if (e) e.innerHTML = r.shared ? '🏠 あなたの留守番デッキ（いちばん強いデッキが自動で置かれます）の成績　<b>' + r.w + '勝 ' + r.l + '敗</b>' : '';
+      var e = $('ghMine'); if (e) e.innerHTML = r.shared ? '🏠 あなたの留守番デッキ（デッキの「3 🏠 留守番」・5枚そろうまでは、いちばん強いデッキ）の成績　<b>' + r.w + '勝 ' + r.l + '敗</b>' : '';
       if (r.newW + r.newL > 0 && !B) toast('🏠 留守番のあいだに', 'あなたのデッキが ' + r.newW + '勝 ' + r.newL + '敗 しました');
       Online.markSeen(r);
     }).catch(function () { /* つながらない時は出さない */ });
@@ -2664,6 +2708,10 @@
   }
   function nav(v) {
     view = v;
+    if (!S.data.awayNote && (v === 'deck' || v === 'vs')) {      // 12/10 夜: 「作戦3は留守番デッキになりました」を1回だけ（札が入っていなかった人には出さない）
+      var a3 = S.slots()[AWAY]; S.data.awayNote = 1; S.save();
+      if (a3 && a3.ids && a3.ids.length) setTimeout(showAwayNote, 300);
+    }
     misNote();
     Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
     ({ pack: renderPack, zukan: renderZukan, deck: renderDeck, vs: renderVs, how: renderHow })[v]();
@@ -2770,6 +2818,13 @@
       if (d.scrollIntoView) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     },
     dslot: function (v) { S.useSlot(+v); REC.label = ''; nav(view); },
+    // 留守番デッキの「隠す」: 押した札を隠し、前から隠していた2枚のうち古い方を表に戻す（隠すのはいつも2枚・推しは隠せない）
+    hideTog: function (v) {
+      var d = S.data.deck, cur = hideIds(S.deck(), d.hide);
+      if (cur.indexOf(v) >= 0) { toast('隠す札は2枚です', 'ほかの札の「隠す」を押すと、入れかわります'); return; }
+      cur.shift(); cur.push(v); d.hide = cur; S.save(); renderDeck();
+    },
+    awayEdit: function () { close2(); S.useSlot(AWAY); REC.label = ''; nav('deck'); window.scrollTo(0, 0); },
     prof: function () { showProf(); },
     syncOpen: function () { showSync(); },
     syncMake: function () { syncGo(SYNC_NEW); },
@@ -2824,7 +2879,7 @@
     invite: function () { invite(); },
     invCopy: function () { invCopy(); },
     invShare: function () { invShare(); },      // "0"〜"3" = コンピューター／"g0" など = 留守番ライブ
-    oppInfo: function (v) { showOppInfo(+v); },
+    oppInfo: function (v) { showOppInfo(v); },      // 12/10 夜: 文字のまま渡す（"g0" など留守番・対人の相手を数に直すと開かなかった）
     reroll: function () { VS.opps = null; VS.ghosts = null; VS.offi = null; renderVs(); },
     hand: function (v) { pickHand(+v); },
     stage: function (v) { pickStage(+v); },
@@ -2862,7 +2917,7 @@
     close: 'back', close2: 'back', closeTo: 'back', quit: 'back', snd: '', card: 'card', wkOpen: '', wkCard: 'flip', info: 'card', song: 'card', fight: 'tab', omakase: 'pick',
     // 内田さん 12/10「パックを選ぶと音が鳴って、引いたと勘違いした・音はいらない」→ パックの種類を選ぶ時は鳴らさない。
     //   左の欄・帯・窓のボタンも、パックを開ける音（tap・rare）に聞こえないよう、窓を開く音（flip）だけにする
-    psel: '', seaOpen: '', seaCard: 'flip', wkSide: 'flip', seaSide: 'flip', seaGo: 'back' };
+    psel: '', seaOpen: '', hideTog: 'pick', seaCard: 'flip', wkSide: 'flip', seaSide: 'flip', seaGo: 'back' };
   function sndBtn() { var b = $('sndB'); if (b) { b.textContent = Snd.on ? '🔊 音 ' + Snd.vol : '🔇 音'; b.classList.toggle('off', !Snd.on); } }
   // 音の大きさを選ぶ小さい箱（上の「音」を押すと出る。1〜10 を押して選ぶ。選んだ大きさは覚える）
   function volPanel(show) {
@@ -2923,6 +2978,15 @@
     var rs; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(function () { if (B) renderBattle(); else if (ov.hidden) nav(view); }, 150); });
   }
   window.App = { toast: toast, vsOpps: function () { if (!VS.opps) makeOpps(); return VS.opps; }, myDeck: function () { return S.deck(); }, crown: crownSvg, logo: logoSvg, pack: packSvg, nav: nav, S: S, battle: function () { return B; }, init: init, demoReward: demoReward, demoStackReward: function (rar, k) { var c = CARDS.filter(function (x) { return x.rar === rar; })[0]; ov.innerHTML = '<div class="result"><div class="big w">勝ち！</div>' + rewardHtml(c.id, { stack: k, isNew: false, over: false }, true, 2) + '</div>'; ov.hidden = false; }, demoSum: demoSum, opps: function () { return VS.opps; },
+    // 確かめ用（留守番デッキの見え方）: 置き場を読まずに、留守番の相手を1人置く／試合をその場で終える。遊ぶ人の画面からは呼ばれない（?test=1 か自動の確かめの時だけ効く）
+    fakeGhost: function (p) {
+      if (!isTest()) return false; var d = deckFrom(p); if (!d) return false;
+      var P = E.deckPower(S.deck()), pw = E.deckPower(d), v = RK(+p.k || 0);
+      VS.ghosts = [{ name: nm12(p.n), deck: d, power: pw, label: pw > P ? '自分より上' : (pw < P ? '自分より下' : '同じ強さ'), ai: { k: 12, loose: 0.32 }, tier: pw > P ? 'up' : (pw < P ? 'down' : 'same'), venue: v.venue, place: v.place, ghost: 'TESTUID', crown: +p.c || 0, gw: 0, gl: 0, hide: p.h }];
+      VS.gt = Date.now(); return true;
+    },
+    endNow: function () { if (!isTest() || !B) return; var st = B.st; st.over = true; st.winner = 0; B.busy = false; showResult(); },
+    awayPayload: function () { var d = awayDeck(); return deckPayload(d, awayHide(d)); },
     // 確かめ用（tools/weekly_check.py）: 次に開けるパックの5枚を決める（今週の新カードが出た時の表示を見るため）。遊ぶ人の画面からは呼ばれない
     forceNext: function (ids) { NEXT = { key: nextKey(), ids: ids.slice(0, R.packSize), g: null }; },
     // 確かめ用（tools/wk_sim.py）: 新カードの出やすい期間に packs パック開けた時、各レア度の新カードを1枚以上持てる割合。
