@@ -55,6 +55,10 @@
     '限定盤になった': 'became a Limited Edition', 'NEW! はじめての札': 'NEW! First copy', 'もう最大まで重ねています': 'Already stacked to max',
     '特性が強くなった': 'Skill powered up', '💗 推しの歌手': '💗 Oshi artist', '画面を押すと次へ': 'Tap to continue', 'まとめて見る': 'Show all',
     '最大': 'MAX', '最大まで重なった！': 'Stacked to max!', '重なった！ 重ね': 'Stacked! Stack',
+    // ---- 毎週の新カード（12/10）----
+    '今週の新カード': 'This week’s new cards', '最近の新カード': 'Recent new cards', '新カード': 'New card', 'NEW！': 'NEW!',
+    '毎週木曜に新カード追加': 'New cards every Thursday', '毎週木曜に追加': 'New every Thursday', '追加した日': 'Added', '出るパック': 'Found in', '出るパックを選ぶ': 'Choose that pack',
+    '✓ 持っている': '✓ Owned', 'カードを押すと、裏（曲の説明・Apple Music）が見られます': 'Tap a card to see its back (song notes and Apple Music)',
     'ぜんぶ表にする': 'Show all fronts', 'ぜんぶ裏にする': 'Show all backs', 'おまかせでデッキを組んで対戦へ': 'Auto-build a deck and battle',
     'ほかのパックを選ぶ': 'Choose another pack', '最初の画面へ戻る': 'Back to start', '図鑑を見る': 'View collection',
     '🃏 デッキを組む': '🃏 Build deck', '⚔ 対戦へ': '⚔ Battle',

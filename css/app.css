@@ -2213,3 +2213,82 @@ body.still .tw,body.still .glint path{animation:none}
 .hd #hdZ i{font-style:normal}
 @media (max-width:520px){.hd .sndb,.hd #hdZ,.hd .fbb{height:32px;padding-left:9px;padding-right:9px}.hd #hdZ .zkw{display:none}.hd{gap:6px}}
 @media (max-width:420px){.hd{padding-left:8px;padding-right:8px}.hd .logo img{max-width:118px;height:auto}}
+
+/* ===== 毎週の新カード（2026-12-10 内田さん「毎週3枚ずつ話題の曲を」「パックの隣に NEW 今週の新カード」「出た時は目立つ表示」「ほかの所にも NEW の印・入って14日まで」） ===== */
+/* 袋の右上に貼ったシール。袋といっしょに浮かせず、少し傾けて「押せる物」に見せる。スマホ（390px）でも画面の右にはみ出さない幅 */
+.phk{position:relative}
+.wkbtn{position:absolute;top:-8px;right:-30px;z-index:3;width:114px;padding:7px 6px 7px;border-radius:16px;border:2px solid #fff;background:linear-gradient(135deg,#ff3d8b 0%,#ff6a4a 45%,#ffb13c 100%);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.55),0 0 18px rgba(255,80,150,.65);transform:rotate(8deg);animation:wkbob 2.4s ease-in-out infinite;overflow:hidden}
+.wkbtn::after{content:"";position:absolute;top:-40%;left:-60%;width:40%;height:180%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:rotate(20deg);animation:wksweep 3.2s ease-in-out infinite;pointer-events:none}
+.wkbtn b{font-family:"Mochiy Pop One","M PLUS Rounded 1c","Yu Gothic UI",sans-serif;font-weight:400;font-size:27px;line-height:1;letter-spacing:.05em;color:#fff;text-shadow:0 2px 0 #a8124f,0 0 10px rgba(255,255,255,.75)}
+.wkbtn span{font-size:13px;font-weight:900;line-height:1.2;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.wkbtn small{display:block;font-size:10.5px;font-weight:800;line-height:1.25;background:rgba(40,0,20,.35);border-radius:9px;padding:2px 6px;margin-top:3px}
+.wkbtn:hover{filter:brightness(1.08)}
+@keyframes wkbob{0%,100%{transform:rotate(8deg) scale(1)}50%{transform:rotate(4deg) scale(1.06)}}
+@keyframes wksweep{0%,55%{left:-60%}85%,100%{left:130%}}
+@media (max-width:520px){.wkbtn{right:-22px;width:104px;top:-10px}.wkbtn b{font-size:24px}.wkbtn span{font-size:12px}}
+@media (max-width:380px){.wkbtn{right:-12px;width:96px}}
+
+/* 札の上のまん中に付ける NEW の印（図鑑・パックの一覧・デッキ・選ぶ窓）。ピンクの「NEW」（はじめて引いた札）と見分けるため、虹と金にする */
+.wkn{position:absolute;top:-9px;left:50%;transform:translateX(-50%);z-index:5;font-size:11px;font-weight:900;letter-spacing:.06em;line-height:1.5;padding:0 9px;border-radius:999px;color:#2a1400;border:1.5px solid #fff;background:linear-gradient(90deg,#fff3a8,#ffd23a,#ff9ad5,#9fe2ff,#fff3a8);background-size:200% 100%;box-shadow:0 0 8px rgba(255,214,90,.85),0 1px 3px rgba(0,0,0,.5);animation:wkshine 2.6s linear infinite;pointer-events:none;white-space:nowrap}
+@keyframes wkshine{0%{background-position:0 0}100%{background-position:200% 0}}
+.dc .wkn{top:-11px}
+.wkcap{text-align:center;margin:0 0 10px;font-weight:900;font-size:16px;color:#fff2b0;display:flex;align-items:center;justify-content:center;gap:8px}
+.wkcap .wkn{position:static;transform:none;font-size:13px}
+
+/* 今週の新カードの窓: 後ろで光がゆっくり回り、札が裏返りながら1枚ずつ飛び出す */
+.wkm{position:relative;max-width:1000px;margin:0 auto;text-align:center;padding:6px 4px 18px;overflow:hidden;isolation:isolate}
+/* 光の筋は窓の中だけで回す（角度を変数で回す＝四角い板を回さないので、窓のふちに角が出ない）。ふちに向かって消える */
+@property --wka{syntax:"<angle>";inherits:false;initial-value:0deg}
+.wkrays{position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-conic-gradient(from var(--wka) at 50% 38%,rgba(255,214,90,.17) 0 9deg,transparent 9deg 22deg);-webkit-mask:radial-gradient(ellipse 62% 55% at 50% 38%,#000 25%,transparent 100%);mask:radial-gradient(ellipse 62% 55% at 50% 38%,#000 25%,transparent 100%);animation:wkrot 24s linear infinite}
+@keyframes wkrot{to{--wka:360deg}}
+.wkt{margin:6px 0 4px;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.wkt b{font-family:"Mochiy Pop One","M PLUS Rounded 1c","Yu Gothic UI",sans-serif;font-weight:400;font-size:54px;letter-spacing:.06em;background:linear-gradient(90deg,#ff5aa0,#ffd250,#5af0aa,#50aaff,#be78ff,#ff5aa0);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,170,220,.7));animation:wkshine 3s linear infinite,wkpop .6s cubic-bezier(.2,1.7,.4,1) both}
+.wkt span{font-size:24px;font-weight:900;color:#fff;text-shadow:0 2px 6px #000;margin-top:2px}
+@keyframes wkpop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+.wks{margin:6px 0 14px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px}
+.wks .wkev{font-weight:900;font-size:15px;color:#2a1400;background:linear-gradient(135deg,#ffe58a,#ffbf3c);border-radius:999px;padding:3px 14px;box-shadow:0 0 10px rgba(255,210,60,.5)}
+.wks .wkd{font-size:13.5px;color:#d9d2ee;font-weight:700}.wks .wkd i{font-style:normal}.wks .wkd b{color:#fff;font-size:15px}
+.wkr{display:flex;justify-content:center;align-items:flex-start;gap:12px;perspective:900px}
+.wki{display:flex;flex-direction:column;align-items:center;gap:6px;animation:wkin .8s cubic-bezier(.2,1.4,.4,1) both;min-width:0}
+@keyframes wkin{0%{opacity:0;transform:translateY(60px) rotateY(180deg) scale(.35)}55%{opacity:1}100%{opacity:1;transform:none}}
+.wkc{position:relative;cursor:pointer;border-radius:14px;transition:transform .15s}
+.wkc::before{content:"";position:absolute;inset:-7px;border-radius:20px;z-index:-1;background:linear-gradient(135deg,#ff5aa0,#ffd250,#5af0aa,#50aaff,#be78ff);filter:blur(9px);opacity:.85;animation:wkhue 3s linear infinite}
+@keyframes wkhue{to{filter:blur(9px) hue-rotate(360deg)}}
+.wkc:hover{transform:translateY(-5px)}
+.wkh{margin:2px 0 0;font-size:13px;font-weight:800;color:#cfc8e6}.wkh b{color:#7dffb0}
+.wkn2{margin:14px 0 4px;font-size:14px;font-weight:700;color:#fff}
+.wkp2{margin:0;font-size:13.5px;color:#d9d2ee}.wkp2 i{font-style:normal;margin-right:4px}.wkp2 b{color:#ffe58a;margin:0 4px}
+@media (max-width:520px){.wkt b{font-size:42px}.wkt span{font-size:20px}.wkr{gap:8px}.wkn2{font-size:13px}}
+
+/* パックの結果: 今週の新カードが出た時（1枚ずつの面＝大きい「NEW!」／まとめの面＝札の後ろに虹の光＋下に札）。光は札の字の下に敷く */
+.rbn.wkbn{font-size:50px;background:linear-gradient(90deg,#ff5aa0,#ffd250,#5af0aa,#50aaff,#be78ff,#ff5aa0);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(255,150,220,.85));animation:rbn-in .7s cubic-bezier(.2,1.7,.4,1) .5s both,wkshine 2.4s linear infinite}
+.rbn.wkbn small{color:#fff;-webkit-text-fill-color:#fff;letter-spacing:.2em;text-shadow:0 2px 6px #000}
+.open-stage.wkst .rbn.wkbn{margin:0 0 6px}
+.badge.wkb{color:#fff;border:2px solid #fff;background:linear-gradient(90deg,#ff3d8b,#ff8a3c,#e0b000,#22b07a,#2f8fe0,#9b5cf0,#ff3d8b);background-size:200% 100%;text-shadow:0 1px 2px rgba(0,0,0,.7);box-shadow:0 0 14px rgba(255,120,200,.75);animation:wkshine 2.4s linear infinite}
+.badge.wkb b{margin-right:4px}
+.sum .it .cw .wkglow{position:absolute;inset:-9px;border-radius:24px;z-index:-1;background:linear-gradient(135deg,#ff5aa0,#ffd250,#5af0aa,#50aaff,#be78ff);filter:blur(11px);opacity:.95;animation:wkhue2 2.6s linear infinite;pointer-events:none}
+@keyframes wkhue2{to{filter:blur(11px) hue-rotate(360deg)}}
+.sum .it .wkp{position:relative;z-index:3;display:inline-block;max-width:100%;font-size:14px;font-weight:900;line-height:1.3;color:#fff;padding:3px 12px;border-radius:999px;border:2px solid #fff;background:linear-gradient(90deg,#ff3d8b,#ff8a3c,#e0b000,#22b07a,#2f8fe0,#9b5cf0,#ff3d8b);background-size:200% 100%;text-shadow:0 1px 2px rgba(0,0,0,.7);box-shadow:0 0 12px rgba(255,120,200,.8);animation:wkshine 2.4s linear infinite,wkpulse 1.2s ease-in-out infinite;text-align:center}
+.sum .it .wkp b{margin-right:3px}
+@keyframes wkpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@media (max-width:520px){.rbn.wkbn{font-size:40px}.sum .it .wkp{font-size:12.5px;padding:2px 8px}}
+/* 写しを撮る時（?still=1）と、動きを減らす設定の人には、飛び出す動きをしない（止めると札が見えないまま残るため） */
+body.still .wki,body.still .wkt b{animation:none}
+@media (prefers-reduced-motion:reduce){.wki,.wkt b,.wkbtn,.wkp{animation:none}}
+
+/* ===== 上の帯（12/10 内田さん「パソコンでは自分の箱を上の帯のまん中に」）=====
+   左（.hdl＝ロゴ）と右（.hdr＝音・図鑑・ご意見）を箱にまとめた。スマホ（900未満）では箱の中の間も帯と同じ間（gap:inherit）にして、今までと同じ見た目のまま */
+.hdl,.hdr{display:flex;align-items:center;gap:inherit;min-width:0}
+@media (min-width:900px){
+  /* 左右の列を同じ幅（minmax(0,1fr)）にして、まん中の列＝自分の箱が帯のまん中に来るようにする。すき間の .sp は使わない */
+  .hd{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .hd .sp{display:none}
+  .hd .hdl{justify-self:start;grid-column:1}
+  .hd .hme{justify-self:center;grid-column:2;max-width:330px}      /* 長い名前でも右の3つに重ならない幅（名前は … で切れる） */
+  .hd .hdr{justify-self:end;grid-column:3;gap:10px}
+}
+/* 幅 900〜1099: 右の3つの幅が、まん中の箱の横に収まらないので、スマホと同じく「図鑑」の字とご意見の字を印だけにする */
+@media (min-width:900px) and (max-width:1099px){.hd #hdZ .zkw{display:none}.hd .fbb span{display:none}.hd .fbb{padding-left:10px;padding-right:10px}}
+/* 英語の時は「Collection」「Feedback」の字が長く、まん中の箱に重なるので、900以上ではいつも印だけにする（押せる所と働きは同じ）。900〜1099 は名前の箱も少し細く */
+@media (min-width:900px){html[lang=en] .hd #hdZ .zkw{display:none}html[lang=en] .hd .fbb span{display:none}html[lang=en] .hd .fbb{padding-left:10px;padding-right:10px}}
+@media (min-width:900px) and (max-width:1099px){.hd .hme{max-width:300px}}

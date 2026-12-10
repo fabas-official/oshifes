@@ -52161,6 +52161,84 @@ window.CARDS = [
   "apple": "",
   "art": "",
   "ok": true
+ },
+ {
+  "id": "wk2650-1",
+  "no": 2062,
+  "set": "20a",
+  "title": "Brand New",
+  "artist": "Mrs. GREEN APPLE",
+  "year": 2026,
+  "kind": "mega",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "主題歌",
+   "2026年"
+  ],
+  "trait": "ouen",
+  "trivia": "映画『スパイダーマン ブランド・ニュー・デイ』の日本版の主題歌。大森元貴が歌詞を書いた。2026年の日本レコード大賞で優秀作品賞に選ばれた。",
+  "tags": [
+   "スパイダーマン",
+   "レコ大 優秀作品賞"
+  ],
+  "apple": "https://music.apple.com/jp/album/brand-new/6788211807?i=6788211810&uo=4",
+  "yt": "",
+  "ok": true,
+  "wk": "2026-12-10"
+ },
+ {
+  "id": "wk2650-2",
+  "no": 2063,
+  "set": "20a",
+  "title": "恋、はじめました。",
+  "artist": "=LOVE",
+  "year": 2026,
+  "kind": "heart",
+  "rar": "R",
+  "box": "phone",
+  "words": [
+   "2026年",
+   "6人以上"
+  ],
+  "trait": "tori",
+  "trivia": "=LOVE の21枚目のシングル。作詞はプロデューサーの指原莉乃。2026年の日本レコード大賞で優秀作品賞に選ばれ、同じ年の紅白に初出場が決まった。",
+  "tags": [
+   "指原莉乃 作詞",
+   "紅白 初出場"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E6%81%8B-%E3%81%AF%E3%81%98%E3%82%81%E3%81%BE%E3%81%97%E3%81%9F/6792630528?i=6792630529&uo=4",
+  "yt": "",
+  "ok": true,
+  "wk": "2026-12-10"
+ },
+ {
+  "id": "wk2650-3",
+  "no": 2064,
+  "set": "20a",
+  "title": "ほんまやで☆なんでやねん☆しらんけど",
+  "artist": "モナキ",
+  "year": 2026,
+  "kind": "flame",
+  "rar": "R",
+  "box": "phone",
+  "words": [
+   "新人賞",
+   "2026年",
+   "デビュー曲",
+   "4人組"
+  ],
+  "trait": "hatsubutai",
+  "trivia": "純烈の酒井一圭がプロデュースする4人組・モナキのデビュー曲（4月8日）。日本レコード大賞の新人賞に選ばれ、デビューから8か月で紅白に初出場が決まった。",
+  "tags": [
+   "純烈の弟分",
+   "紅白 初出場"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E3%81%BB%E3%82%93%E3%81%BE%E3%82%84%E3%81%A7-%E3%81%AA%E3%82%93%E3%81%A7%E3%82%84%E3%81%AD%E3%82%93-%E3%81%97%E3%82%89%E3%82%93%E3%81%91%E3%81%A9/1878548879?i=1878548880&uo=4",
+  "yt": "",
+  "ok": true,
+  "wk": "2026-12-10"
  }
 ];
-window.PACKS = [{"id": "sho", "name": "昭和の名曲", "short": "〜70年代", "ready": true, "count": 295, "col": ["#5a1410", "#b3261e", "#e8a33d"]}, {"id": "80a", "name": "80年代", "short": "80年代", "ready": true, "count": 320, "col": ["#2a2350", "#7b2c63", "#d9771f"]}, {"id": "90a", "name": "90年代", "short": "90年代", "ready": true, "count": 318, "col": ["#0f3d4a", "#1f6f8b", "#6a3fa0"]}, {"id": "00a", "name": "2000年代", "short": "2000年代", "ready": true, "count": 200, "col": ["#4a1030", "#c2416e", "#e8a33d"]}, {"id": "10a", "name": "2010年代", "short": "2010年代", "ready": true, "count": 153, "col": ["#102a2a", "#2f8f8f", "#7dffcf"]}, {"id": "20a", "name": "2020年代", "short": "2020年代", "ready": true, "count": 202, "col": ["#1a1040", "#6a3fd0", "#ff7ad9"]}, {"id": "ww", "name": "洋楽ヒット 〜90年代", "short": "洋楽〜90s", "ready": true, "count": 338, "col": ["#10281c", "#1d5a44", "#31507a"]}, {"id": "ww2", "name": "洋楽ヒット 2000年〜", "short": "洋楽2000〜", "ready": true, "count": 232, "col": ["#2e0b0b", "#7a1b2a", "#ffd60a"]}];
+window.PACKS = [{"id": "sho", "name": "昭和の名曲", "short": "〜70年代", "ready": true, "count": 295, "col": ["#5a1410", "#b3261e", "#e8a33d"]}, {"id": "80a", "name": "80年代", "short": "80年代", "ready": true, "count": 320, "col": ["#2a2350", "#7b2c63", "#d9771f"]}, {"id": "90a", "name": "90年代", "short": "90年代", "ready": true, "count": 318, "col": ["#0f3d4a", "#1f6f8b", "#6a3fa0"]}, {"id": "00a", "name": "2000年代", "short": "2000年代", "ready": true, "count": 200, "col": ["#4a1030", "#c2416e", "#e8a33d"]}, {"id": "10a", "name": "2010年代", "short": "2010年代", "ready": true, "count": 153, "col": ["#102a2a", "#2f8f8f", "#7dffcf"]}, {"id": "20a", "name": "2020年代", "short": "2020年代", "ready": true, "count": 205, "col": ["#1a1040", "#6a3fd0", "#ff7ad9"]}, {"id": "ww", "name": "洋楽ヒット 〜90年代", "short": "洋楽〜90s", "ready": true, "count": 338, "col": ["#10281c", "#1d5a44", "#31507a"]}, {"id": "ww2", "name": "洋楽ヒット 2000年〜", "short": "洋楽2000〜", "ready": true, "count": 232, "col": ["#2e0b0b", "#7a1b2a", "#ffd60a"]}];
+window.WEEKLY = [{"week": "2026-W50", "added": "2026-12-10", "ids": ["wk2650-1", "wk2650-2", "wk2650-3"]}];
