@@ -2503,3 +2503,24 @@ body.still .snowfx i{animation:none}
 .rdk .odw{position:relative;display:flex;flex-direction:column;align-items:center}
 .rdk .odw.was>div{outline:2px solid var(--awy);border-radius:6px}
 .rdk .odw i{font-style:normal;font-size:11px;font-weight:800;color:var(--awy3);margin-top:2px;white-space:nowrap}
+
+/* ===== 12/17 キャラの戦い方（rivals.js）: 名前の前の絵文字・戦い方の札・くわしく見る面の説明・対戦の始まりのひとこと ===== */
+.rvi{margin-right:4px;font-style:normal}
+.rvs{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:800;line-height:1.55;vertical-align:1px;color:#15171d;background:#c9cfdb;white-space:nowrap}
+.rvs.s-rush{background:#ffb35c}.rvs.s-late{background:#9aa8ff}.rvs.s-wild{background:#ff8aa0}.rvs.s-focus{background:#5fd6c6}.rvs.s-bond{background:#f2d56b}.rvs.s-follow{background:#d1a2ff}.rvs.s-steady{background:#c9cfdb}
+.rvd{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid var(--ln)}
+.rvd p{margin:0 0 4px;font-size:14px;line-height:1.55}.rvd p:last-child{margin:0}
+.rvd .rvl{font-size:15.5px;font-weight:800;color:#fff}
+.rvd .rvh{display:inline-block;margin-right:6px;font-size:12px;font-weight:800;color:var(--gold2)}
+.rvd .rvs{margin:0 6px 0 0}
+.rvq i{font-style:normal}
+.toast .rvq{display:block;font-size:15px;color:#7a3b12}
+.toast .rvi{font-size:20px;vertical-align:-2px}
+@media (max-width:420px){.rvs{font-size:10.5px;padding:0 5px;margin-left:4px}}
+.rvs.s-edge{background:linear-gradient(135deg,#fff3c0,#d4a437);color:#3a2a05}.rvs.s-edge b{font-weight:900}
+.rvd .rve{color:var(--gold2)}
+/* 12/17: 名前の下の段に「戦い方」「貫禄」の札が増えたので、入りきらない時だけ2段に折り返す（前は1段のままで、スマホでは貫禄の札がわくの外へはみ出した）。
+   入りきる時は今までどおり1段。強さ・おすすめ・コンピューターの札は、折り返しても1つずつ切れない（それぞれ nowrap） */
+.opp .nm small,.opp.boss .nm small{flex-wrap:wrap}
+.opp .nm small .rvs{margin-left:0}
+.opp .nm .rvs b{display:inline;font-size:inherit;max-width:none;overflow:visible;vertical-align:baseline}      /* 名前の <b> の決まり（1段の大きい字）が、貫禄の「+2」にまで効いていたので外す */

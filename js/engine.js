@@ -96,7 +96,7 @@
 
   // 写し（先読みに使う）。置いた札の記録は後から変わらないので、配列だけ写す
   E.clone = function (st) {
-    var c = { turn: st.turn, done: st.done, over: st.over, winner: st.winner, wins: [st.wins[0], st.wins[1]], hands: [st.hands[0].slice(), st.hands[1].slice()], stages: [], year5: st.year5, fab3: st.fab3, art5: st.art5 || [null, null], venue: st.venue, star: st.star };
+    var c = { turn: st.turn, done: st.done, over: st.over, winner: st.winner, wins: [st.wins[0], st.wins[1]], hands: [st.hands[0].slice(), st.hands[1].slice()], stages: [], year5: st.year5, fab3: st.fab3, art5: st.art5 || [null, null], venue: st.venue, star: st.star, edge: st.edge };
     for (var s = 0; s < 3; s++) {
       var g = st.stages[s];
       c.stages.push({ fx: g.fx, close: g.close, closed: g.closed, winner: g.winner, tot: g.tot, cards: [g.cards[0].slice(), g.cards[1].slice()] });
@@ -168,6 +168,8 @@
         if (E.venueHit(st.venue, d)) { v += R.venue[st.venue].v; if (detail) m.push({ k: 'venue', label: '会場', v: R.venue[st.venue].v }); }
         // きょうの主役の歌手
         if (st.star && E.act(d) === st.star) { v += R.star; if (detail) m.push({ k: 'star', label: 'きょうの主役', v: R.star }); }
+        // 貫禄（12/17）: 総合力がいちばん上の方で、強敵・少し上の相手のデッキが作れる上限に届かない時だけ、相手の札1枚ごとに足す（st.edge = [自分, 相手]）
+        if (st.edge && st.edge[side]) { v += st.edge[side]; if (detail) m.push({ k: 'edge', label: '貫禄', v: st.edge[side] }); }
         // ぶつかり
         if (p.clash === 1) { v += R.clash; if (detail) m.push({ k: 'clash', label: 'ぶつかり', v: R.clash }); }
         if (p.loud) { v -= p.loud; if (detail) m.push({ k: 'loud', label: '大音量', v: -p.loud }); }

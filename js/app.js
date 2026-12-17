@@ -1098,17 +1098,28 @@
 
   // ================= 対戦（相手を選ぶ） =================
   var VS = { opps: null, key: '' };
-  var BOSS = ['紅白のトリ 大御所サブロー', '伝説のプロデューサー', 'ミリオンの女王 レイコ'];
-  var NAMES = [['フェスの常連 ミドリ', '夜ふかしDJ ケン', '歌番組の司会 タモツ'], ['カセット屋の店長', 'ラジオっ子 アキ', '放課後バンド部'], ['はじめてのお客さん', 'カラオケ係 ユウ', '鼻歌のおじさん']];
-  // 強いデッキを作る（全部の札から。総合力が target に届くまで、重ねを増やして作り直す）
+  // 相手の名前・戦い方・好きな札は js/rivals.js の名簿（2026-12-17 12人 → 22人。内田さん「最低でも10キャラぐらい」）
+  // 強いデッキを作る（総合力が target に届くまで、重ねを増やして作り直す）。
+  //   12/17: でたらめに選んだ36枚の中から探していたので、総合力70をこえると強敵でも63〜68にしかならなかった（内田さん「70を超えてくると相手が弱い時がある」）。
+  //   → AI.targetDeck（同じ歌手5枚の見本帳から近い物を選び、重ねを下げて合わせる）に変えた
   function strongDeck(target, minStack, from) {
     var best = null, bp = -1;
     for (var sk = Math.min(3, minStack); sk <= 3; sk++) {
-      for (var t = 0; t < 2; t++) {
-        var pool = (from || CARDS).slice().sort(function () { return Math.random() - 0.5; }).slice(0, 36).map(function (c) { return { def: c, stack: sk }; });
-        var d = AI.autoDeck(pool), p = E.deckPower(d);
-        if (p > bp) { bp = p; best = d; }
-        if (p >= target) return d;
+      var d = AI.targetDeck(from || CARDS, target, sk, Math.random), p = E.deckPower(d);
+      if (p > bp) { bp = p; best = d; }
+      if (p >= target) return d;
+    }
+    return best;
+  }
+  // キャラの好きな札でデッキを作る。好きな札の山で届かない時は、もとの山（全部の札・または印でそろえた山）で作る。
+  //   ms = 重ね / up = 届かない時は重ねを3まで上げてよい / ok = この数字なら良い（ぴったりの判定）
+  function rivalDeck(rv, base, baseKey, tg, ms, up, ok, rs) {
+    var tp = rv ? RIVALS.poolOf(rv, base, baseKey) : null, pools = tp ? [[tp, rv.id + '|' + baseKey], [base, baseKey]] : [[base, baseKey]], best = null, bp = 0;
+    for (var sk = ms; sk <= (up ? 3 : ms); sk++) {
+      for (var i = 0; i < pools.length; i++) {
+        var d = AI.targetDeck(pools[i][0], tg, sk, Math.random, { key: pools[i][1], rs: rs || 0 }), p = E.deckPower(d);      // rs = くじで強い5枚を探す回数（強敵・少し上だけ。重いので）
+        if (ok(p)) return d;
+        if (!best || Math.abs(p - tg) < Math.abs(bp - tg)) { best = d; bp = p; }
       }
     }
     return best;
@@ -1454,10 +1465,11 @@
   // 相手の並びは、会場ランクで変わる（12/05 内田さん「強くなったら、勝てる敵1に対して、かなり強い敵を2。おはこだけでは勝ち続けられないように」）
   //   1〜8段: 強敵1・いい勝負1・勝ちやすい2／9〜17段: 強敵1・強い1・いい勝負1・勝ちやすい1／18段（武道館）〜: 強敵1・かなり強い1・強い1・いい勝負1・勝てる1
   //   c=1 の相手は、こちらのいちばん強いデッキに多い印に「強い印」だけでデッキを組む（わけは相手の行に出す）。勝てる相手は必ず1人残す。
+  //   12/17 内田さん「敵が少ない」→ どの段も「いい勝負（同じ強さ）」を2人にして5人に（12/05 の「4人にする」を置き換え）
   var BAND = [
-    [{ t: 'boss' }, { t: 'same' }, { t: 'down' }, { t: 'down', m: 0.78, lab: '自分よりだいぶ下' }],
-    [{ t: 'boss', c: 1 }, { t: 'up', c: 1 }, { t: 'same' }, { t: 'down' }],
-    [{ t: 'boss', c: 1 }, { t: 'up', c: 1, m: 1.16, lab: '自分よりかなり上' }, { t: 'same' }, { t: 'down' }]      // 12/05 夕方 内田さん「4人にする。黄色を1人へらして、自分と同じ数字の相手を1人（白わく）。弱い相手は1人」
+    [{ t: 'boss' }, { t: 'same' }, { t: 'same' }, { t: 'down' }, { t: 'down', m: 0.78, lab: '自分よりだいぶ下' }],
+    [{ t: 'boss', c: 1 }, { t: 'up', c: 1 }, { t: 'same' }, { t: 'same' }, { t: 'down' }],
+    [{ t: 'boss', c: 1 }, { t: 'up', c: 1, g: 'up2', lab: '自分よりかなり上' }, { t: 'same' }, { t: 'same' }, { t: 'down' }]      // 12/05 夕方 内田さん「4人にする。黄色を1人へらして、自分と同じ数字の相手を1人（白わく）。弱い相手は1人」
   ];
   function makeOpps() {
     var me = bestDeck(), P = E.deckPower(me), maxStack = 0, rk = curRank(), band = rk < 8 ? 0 : (rk < 17 ? 1 : 2);
@@ -1467,36 +1479,48 @@
     var AIK = games < 3 ? { boss: { k: 80, loose: 0 }, up: { k: 20, loose: 0.15 }, same: { k: 12, loose: 0.35 }, down: { k: 8, loose: 0.55 } }      // はじめの3試合は、相手が少しうっかりする
                         : { boss: { k: 80, loose: 0 }, up: { k: 40, loose: 0 }, same: { k: 12, loose: 0.32 }, down: { k: 6, loose: 0.65 } };      // 同じ強さの相手: おまかせを5回押すだけでも6〜7割勝てるように（12/05 夕方 内田さん「おじいちゃんおばあちゃんでも、選ばずにポンポン押して勝てるように」）      // 12/05 夕方: ゲームの中で数えたら「勝ちやすい」が 72%（看板は10回に8回）だった → 下の相手を少し弱く・うっかりを多く（scratchpad/autowin.py）
     if (games >= 3 && rk < 17) AIK.same = { k: 10, loose: rk >= 10 ? 0.68 : 0.58 };      // 12/05 夜: 300試合ずつ数え直した。ホールの段（10〜16）は 57% 前後と低めだったので、もう少しゆるく      // 17段より下の会場は、同じ強さの相手がもう少しうっかりする（数えたら 43% だったので。ねらいは6〜7割）
-    var NM = { boss: BOSS.slice(), up: NAMES[0].slice(), same: NAMES[1].slice(), down: NAMES[2].slice() }, STEP = { boss: 2, up: 1, same: 0, down: -1 };
-    var pickName = function (t) { var a = NM[t]; return a.splice(Math.floor(Math.random() * a.length), 1)[0]; };
+    else if (games >= 3 && P >= 70) AIK.same = { k: 12, loose: 0.45 };      // 12/17: 総合力70より上は、同じ数字のデッキが強く組めるようになり、同じ強さの相手に 47〜57% しか勝てなかった（ねらいは6割前後）
+    var STEP = { boss: 2, up: 1, same: 0, down: -1 }, used = {}, recent = VS.recent || [];
+    // 印でそろえる相手（c=1）: その印の札だけでは自分より強くできない時（総合力が高い時）は、全部の札で組む（「おはこが通じない」わけも出さない）
+    //   12/17 数えた: 線を「自分−4」まで下げると、総合力72〜74で強敵に 56〜70% 勝ててしまった（印でそろえても数字が足りないデッキは弱い）→ 自分+1 のまま
+    var cOK = cpool.length >= R.deckSize && AI.ceiling(cpool, 3, { key: 'k' + ck }) >= P + 1;
     VS.opps = BAND[band].map(function (sp) {
-      var t = sp.t, pool = sp.c ? cpool : CARDS, tg = Math.round(P * (sp.m || MUL[t]) + ADD[t]), d = null, p = 0, a;
-      if (t === 'boss') { d = strongDeck(tg, maxStack, pool); p = E.deckPower(d); }
-      else {
-        for (a = 0; a < 6; a++) {          // 「上」は必ず自分より上、「下」は必ず自分より下になるまで作り直す
-          d = AI.cpuDeck(pool, tg, Math.random, maxStack); p = E.deckPower(d);
-          if ((t === 'up' && p > P) || (t === 'down' && p < P) || t === 'same') break;
-          tg += t === 'up' ? 1 : -1;
+      // ねらう総合力。強敵 = 自分 +10（総合力が低い時は 1.22倍+3 の方が小さい）・少し上 = +3（かなり上 = +5）・少し下 = 0.8倍−1
+      //   12/17: 前の作り方で実際に出ていた差（強敵 +6〜15・少し上 +1〜3）に合わせた。作れる数字が強くなった分、式のままだと中くらいの段が急に難しくなる
+      //   （数えた: 総合力56 で 1.22倍の強敵だと 人の勝ち 13% → 2%）
+      var GAP = { boss: Math.min(R.rivalGap.boss, Math.round(P * 0.22 + 3)), up: R.rivalGap[sp.g || 'up'] };      // 数字は rules.js の rivalGap
+      var t = sp.t, useC = sp.c && cOK, base = useC ? cpool : CARDS, bkey = useC ? 'k' + ck : 'all', tg = GAP[t] !== undefined ? P + GAP[t] : Math.round(P * (sp.m || MUL[t]) + ADD[t]), d = null, p = 0, a;
+      var rv = RIVALS.pick(t, used, recent, Math.random); if (rv) used[rv.id] = 1;
+      if (t === 'boss') { d = rivalDeck(rv, base, bkey, tg, Math.min(3, maxStack), true, function (x) { return x >= tg; }, 3); p = E.deckPower(d); }
+      else if (t === 'up') {
+        // 「上」は必ず自分より上。作れる上限が自分と同じくらいの時（総合力がいちばん上の方）は、同じ数字でも「腕前が上」の相手にする
+        d = rivalDeck(rv, base, bkey, tg, maxStack, true, function (x) { return x > P && Math.abs(x - tg) <= 1; }, 3); p = E.deckPower(d);
+      } else {
+        // 「同じ強さ」は総合力をぴったり同じに。そのうえで、会場の効き目（重さ2以下は+1 など）が相手にだけ多く乗らないデッキを選ぶ
+        //   （12/05 夕方: ゲームの中で数えたら、下の会場で「同じ強さ」に 37% しか勝てなかった。相手のデッキにだけ会場の効き目が乗っていたため。scratchpad/autowin.py）
+        var vS = RK(rk + STEP[t]).venue, hit = function (dk) { return dk.cards.filter(function (c) { return E.venueHit(vS, c.def); }).length; }, myHit = hit(me);
+        var want = t === 'same' ? P : Math.min(tg, P - 1), okW = function (x) { return t === 'same' ? x === P : (x < P && Math.abs(x - want) <= 1); };
+        var cost = function (dk, pw) { return Math.abs(pw - want) * 10 + Math.max(0, hit(dk) - myHit) * 4 + (t === 'down' && pw >= P ? 1000 : 0); }, bd = null, bc = 1e9;
+        for (a = 0; a < 8 && bc > 0; a++) {
+          var d2 = rivalDeck(a < 6 ? rv : null, base, bkey, want, maxStack, t === 'same', okW), c2 = cost(d2, E.deckPower(d2));      // 6回までは好きな札で。だめなら全部の札で
+          if (c2 < bc) { bd = d2; bc = c2; }
         }
-        if (t === 'up' && p <= P) { d = strongDeck(P + 1, maxStack, pool); p = E.deckPower(d); }           // 「上」が作れなかった時（自分が強い時）は、強いデッキの作り方で作る
-        if (t === 'same' || t === 'down') {
-          // 「同じ強さ」は総合力をぴったり同じに。そのうえで、会場の効き目（重さ2以下は+1 など）が相手にだけ多く乗らないデッキを選ぶ
-          //   （12/05 夕方: ゲームの中で数えたら、下の会場で「同じ強さ」に 37% しか勝てなかった。相手のデッキにだけ会場の効き目が乗っていたため。scratchpad/autowin.py）
-          var vS = RK(rk + STEP[t]).venue, hit = function (dk) { return dk.cards.filter(function (c) { return E.venueHit(vS, c.def); }).length; }, myHit = hit(me);
-          var want = t === 'same' ? P : p, cost = function (dk, pw) { return Math.abs(pw - want) * 10 + Math.max(0, hit(dk) - myHit) * 4; }, bd = d, bp = p, bc = cost(d, p);
-          for (a = 0; a < 30 && bc > 0; a++) {
-            var d2 = (a % 3 === 2 && t === 'same') ? strongDeck(want, maxStack, pool) : AI.cpuDeck(pool, want + (a % 2 ? 1 : 0) - (a % 4 === 3 ? 1 : 0), Math.random, maxStack), p2 = E.deckPower(d2), c2 = cost(d2, p2);
-            if (t === 'down' && p2 >= P) continue;
-            if (c2 < bc) { bd = d2; bp = p2; bc = c2; }
-          }
-          d = bd; p = bp;
-        }
+        d = bd; p = E.deckPower(d);
       }
       // 会場: その相手の段の会場。印でそろえた相手は、近くの段から、自分の印に効いてこちらの印に効かない会場を選ぶ（あれば）
       var v = RK(rk + STEP[t]), q;
-      if (sp.c) for (a = -2; a <= 3; a++) { q = RK(rk + STEP[t] + a); var f = R.venue[q.venue]; if (f.kinds && f.kinds.indexOf(ck) >= 0 && f.kinds.indexOf(mk) < 0) { v = q; break; } }
-      return { name: pickName(t), deck: d, power: p, label: sp.lab || LAB[t], ai: AIK[t], boss: t === 'boss', tier: t, venue: v.venue, place: v.place, why: sp.c ? { ck: ck, mk: mk } : null };
+      if (useC) for (a = -2; a <= 3; a++) { q = RK(rk + STEP[t] + a); var f = R.venue[q.venue]; if (f.kinds && f.kinds.indexOf(ck) >= 0 && f.kinds.indexOf(mk) < 0) { v = q; break; } }
+      // 貫禄: 総合力がいちばん上の方（77前後）では、強敵・少し上の相手のデッキがそれ以上強くできない。
+      //   ねらう数字（強敵 +10・少し上 +3）に足りない分を、札1枚ごとの人気（+1〜2）で足す。総合力の数字にも入れて見せる（隠れた強さにはしない）
+      //   12/17 数えた: 総合力76の時、貫禄なしでは強敵に46%・少し上に39%勝てた（ふだんの段では強敵2〜10%・少し上8%）
+      var edge = 0;
+      // 貫禄の数は四捨五入（切り上げにすると「少し上」が1〜2足りないだけで+5になり、総合力60で少し上に7%しか勝てなかった・12/17）
+      if (t === 'boss' || t === 'up') { if (p < tg) edge = Math.max(0, Math.min(R.edgeMax, Math.round((tg - p) / R.deckSize))); }
+      var shown = p + edge * R.deckSize, lab = sp.lab || LAB[t];
+      if (t === 'up' && shown <= P) lab = '同じ数字・腕前が上';
+      return { name: rv ? rv.name : 'コンピューター', rv: rv ? rv.id : '', icon: rv ? rv.icon : '', style: rv ? rv.style : 'steady', line: rv ? rv.line : '', edge: edge, deck: d, power: shown, label: lab, ai: AIK[t], boss: t === 'boss', tier: t, venue: v.venue, place: v.place, why: useC ? { ck: ck, mk: mk } : null };
     });
+    VS.recent = Object.keys(used);      // 「相手を入れ替える」と、なるべく ちがうキャラが出る
     VS.key = vsKey();
   }
   // 相手の行の下: わけ（印でそろえた相手）と、デッキ5枚のうち3枚（強い順の 1・3・5 枚目）
@@ -1515,6 +1539,16 @@
   function oppRef(v) { v = String(v); var c = v.charAt(0); return c === 'g' ? (VS.ghosts || [])[+v.slice(1)] : (c === 'p' ? (VS.people || [])[+v.slice(1)] : (c === 'f' ? (VS.offi || [])[+v.slice(1)] : VS.opps[+v])); }      // "0"〜"3" = コンピューター／"g0" = 留守番／"p0" = いま来ている人
   // 相手の名前の横の札（コンピューター／留守番＝ほかの人のデッキをコンピューターが動かす／対人＝いま人が動かしている）
   function oppTag(o) { return o && (o.online || o.person) ?'<span class="cpu net">対人</span>' : (o && (o.ghost || o.official) ? '<span class="cpu gh">留守番</span>' : '<span class="cpu">コンピューター</span>'); }
+  // キャラの戦い方の札（相手の行の下の段）と、くわしく見る面の説明（12/17 内田さん「キャラクターに応じて攻め方を変える」）
+  //   英語の辞書（i18n.js）が1つずつ置きかえられるように、言葉ごとに別の箱に入れる
+  function rvTag(o) { var y = o && o.rv && RIVALS.style[o.style]; return (y ? '<span class="rvs s-' + o.style + '">' + y.tag + '</span>' : '') + (o && o.edge ? '<span class="rvs s-edge">👑 貫禄 <b>+' + o.edge + '</b></span>' : ''); }
+  function rvInfo(o) {
+    var y = o && o.rv && RIVALS.style[o.style]; if (!y) return '';
+    return '<div class="rvd"><p class="rvl"><span class="rvi">' + o.icon + '</span><span class="rvq">「<i>' + esc(o.line) + '</i>」</span></p>' +
+      '<p><span class="rvh">戦い方</span><b class="rvs s-' + o.style + '">' + y.tag + '</b><span class="rvx">' + y.text + '</span></p>' +
+      '<p><span class="rvh">作戦のヒント</span><span class="rvx">' + y.hint + '</span></p>' +
+      (o.edge ? '<p><span class="rvh">👑 貫禄</span><span class="rvx">この相手の札は、1枚ごとに人気</span><b class="rve"> +' + o.edge + ' </b><span class="rvx">（あなたの総合力が高いので、強さを足しています。総合力の数字に入っています）</span></p>' : '') + '</div>';
+  }
   // 相手のデッキをくわしく見る面（見えている3枚を大きく・特性の言葉・印の数・絆）。ここからも対戦を申し込める
   function showOppInfo(i) {
     var o = oppRef(i); if (!o) return;
@@ -1522,7 +1556,7 @@
     seen.forEach(function (c) { kc[c.def.kind] = (kc[c.def.kind] || 0) + 1; });
     var h = '<button class="x" data-a="close2">✕</button><div class="bd oinf"><h3>相手のデッキ　' + esc(o.name) + '</h3>' +
       '<p class="op">総合力 <b>' + o.power + '</b>　（あなた <b>' + P + '</b>）　' + esc(o.label) + '</p>' +
-      (o.why ? '<p class="why2">⚠ ' + C.marks(T('ぜんぶ [' + o.why.ck + '] の札。あなたのデッキに多い [' + o.why.mk + '] に強い')) + '<br><b>' + C.marks(T('[' + beaterOf(o.why.ck) + '] を多くしたデッキなら、逆にこちらが有利')) + '</b></p>' : '') +
+      (o.why ? '<p class="why2">⚠ ' + C.marks(T('ぜんぶ [' + o.why.ck + '] の札。あなたのデッキに多い [' + o.why.mk + '] に強い')) + '<br><b>' + C.marks(T('[' + beaterOf(o.why.ck) + '] を多くしたデッキなら、逆にこちらが有利')) + '</b></p>' : '') + rvInfo(o) +
       '<div class="oc">' + seen.map(function (c) { return '<div data-a="card" data-v="' + c.def.id + '">' + C.front(c.def, { stack: c.stack }, { pile: false }).replace('class="card ', 'style="zoom:' + z.toFixed(3) + '" class="card ') + '</div>'; }).join('') + '</div>' +
       '<p class="mu" style="margin:6px 0 8px">5枚のうち、この3枚が見えています（あとの2枚は、戦うまで分かりません）。札を押すと大きく見られます。</p>' +
       seen.map(function (c) { var t = C.traitText(c.def, c.stack); return '<p class="ol"><b>' + esc(c.def.title) + '</b>（' + esc(c.def.artist) + '）<br>' + c.def.rar + '　重さ ' + E.weightOf(c.def) + '　人気 <b>' + E.popOf(c.def, c.stack) + '</b>　' + C.kindIcon(c.def.kind, 18) + (t && t.name ? '<br>特性「' + esc(t.name) + '」' + (t.text ? '：' + t.text : '') : '') + '</p>'; }).join('') +
@@ -1715,7 +1749,7 @@
     {
       var i = ref;
       // わくの色 = 強さ（赤 = かなり強い／黄 = 少し上／青 = いい勝負・勝ちやすい）。おすすめは太い青わくで大きく（12/05 夜 内田さん）
-      h += '<div class="opp t-' + o.tier + (o.boss ? ' boss' : '') + (isRec ? ' isrec' : '') + (o.ghost || o.official ? ' gho' : '') + (o.person ? ' per' + (VS.pnew && Date.now() - (VS.pnew[o.person] || 0) < 5000 ? ' arr' : '') : '') + '"><div class="av" style="zoom:.5">' + C.mini({ def: top.def, stack: top.stack }, { noTrait: true }) + '</div><div class="nm"><b>' + esc(o.name) + '</b><small><span class="feel f-' + o.tier + '">' + o.label + '</span>' + (isRec ? '<em class="rec">👍 おすすめ</em>' : '') + oppTag(o) + '</small></div>' +      // 会場の行は、下の段（相手のデッキ・絆）の下へ移した（12/05 夜 内田さん）／12/06 昼 内田さん「名前の横におすすめがあると、長い名前でおかしくなる。名前は上・下の段に おすすめ と コンピューター。全部この形に」
+      h += '<div class="opp t-' + o.tier + (o.boss ? ' boss' : '') + (isRec ? ' isrec' : '') + (o.ghost || o.official ? ' gho' : '') + (o.person ? ' per' + (VS.pnew && Date.now() - (VS.pnew[o.person] || 0) < 5000 ? ' arr' : '') : '') + '"><div class="av" style="zoom:.5">' + C.mini({ def: top.def, stack: top.stack }, { noTrait: true }) + '</div><div class="nm"><b>' + (o.icon ? '<span class="rvi">' + o.icon + '</span>' : '') + esc(o.name) + '</b><small><span class="feel f-' + o.tier + '">' + o.label + '</span>' + (isRec ? '<em class="rec">👍 おすすめ</em>' : '') + oppTag(o) + rvTag(o) + '</small></div>' +      // 会場の行は、下の段（相手のデッキ・絆）の下へ移した（12/05 夜 内田さん）／12/06 昼 内田さん「名前の横におすすめがあると、長い名前でおかしくなる。名前は上・下の段に おすすめ と コンピューター。全部この形に」
         // 12/05 夕方 内田さん「縦に長すぎる。勝つと…は横に長く、申し込むボタンと同じ高さに」→ ごほうび・総合力・申し込む を1段に並べる
         '<div class="orow">' + (S.data.reward.left > 0
           ? '<span class="rw"><span><i>🎁 勝つと</i> <b class="rr">' + (o.boss || o.power > P ? 'SR 以上' : 'R 以上') + '</b> が1枚' + (o.boss ? '<em>SSR・SSSR が出やすい</em>' : '') + '</span><b class="fw">ファン +' + R.fanGain(curRank(), o.tier, 'win', false) + ' 人</b></span>'
@@ -1733,8 +1767,9 @@
   function startBattle(i, net) {
     var o = typeof i === 'object' ? i : oppRef(i), me = net ? net.me : S.deck();
     if (!o) return;
-    B = { opp: o, me: me, myPower: E.deckPower(me), st: E.newMatch([me, o.deck], net ? net.fx : AI.pickFx()), venue: o.venue || 'fes', place: o.place || '', sel: { i: -1, s: -1 }, rec: null, busy: false, fresh: [], hideRes: {}, freshRes: {}, cards: me.cards.concat(o.deck.cards).map(function (c) { return c.def.id; }) };
+    B = { opp: o, me: me, myPower: E.deckPower(me), st: E.newMatch([me, o.deck], net ? net.fx : AI.pickFx()), venue: o.venue || 'fes', place: o.place || '', sel: { i: -1, s: -1 }, rec: null, busy: false, aiMem: {}, fresh: [], hideRes: {}, freshRes: {}, cards: me.cards.concat(o.deck.cards).map(function (c) { return c.def.id; }) };
     B.st.venue = B.venue;
+    if (o.edge && !net) B.st.edge = [0, o.edge];      // 12/17 貫禄（強敵・少し上の相手だけ。makeOpps）
     B.st.star = net ? (net.star || null) : starArtist();      // 人と対戦の時は、待っていた側の「きょうの主役」にそろえる（両方の盤を同じにするため）
     if (net) { B.net = net; netStart(); }
     bt.hidden = false; document.body.style.overflow = 'hidden';
@@ -1742,6 +1777,7 @@
     renderBattle();
     if (net) toast('人と対戦　' + vLab(B.venue, B.place), '1手 60秒。迷ったら「おまかせ」→「決定」');      // 人と対戦は持ち時間があるので、はじめての説明の面は出さない
     else if (S.data.rec.win + S.data.rec.lose + S.data.rec.draw === 0) firstGuide();
+    else if (o.line) toast('<span class="rvi">' + o.icon + '</span><b>' + esc(o.name) + '</b><span class="rvq">「<i>' + esc(o.line) + '</i>」</span>', vLab(B.venue, B.place) + ' でフェス開始', true);      // 12/17 キャラのひとこと
     else toast(vLab(B.venue, B.place) + ' でフェス開始', '昼 → 夕方 → 夜 の順に決着。2つ取った方の勝ち');
   }
   // はじめての対戦の前に、覚える決まり3つだけを見せる
@@ -1964,7 +2000,7 @@
   function go() {
     if (B.busy || B.sel.i < 0 || B.sel.s < 0) return;
     if (B.net) return netGo();
-    var cm = AI.choose(B.st, 1, { k: B.opp.ai.k, loose: B.opp.ai.loose, blind: true });
+    var cm = AI.choose(B.st, 1, { k: B.opp.ai.k, loose: B.opp.ai.loose, blind: true, style: B.opp.style, mem: B.aiMem });      // 12/17 キャラの戦い方（速攻・夜型 など）
     playTurn({ i: B.sel.i, s: B.sel.s }, { i: cm.i, s: cm.s });
   }
   // 自分の手（mm）と相手の手（cm）を同時にめくる。コンピューター・人と対戦で同じ

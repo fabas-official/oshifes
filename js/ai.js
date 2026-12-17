@@ -32,14 +32,91 @@
     }
     c.hands[other] = hand;
   }
-  // o = { k: 1手あたりに試す回数, rnd: 乱数, loose: この割合で適当に打つ（弱いコンピューター用）, blind: 相手の手札を見ない }
+  // ---- 戦い方（キャラの性格）2026-12-17 内田さん「速攻型・後半のステージを重視する人・あんまり考えずバンバン置いちゃう人…キャラに応じて攻め方を変える」 ----
+  // どの戦い方も「考えて打つ手（先読み）」と「考えずに打つ手（うっかり＝loose の割合）」の2つでできている。
+  //   - 考えて打つ手: 先読みで勝ちの見込みがほぼ同じ手（tol 以内）が並んだ時だけ、その性格に合う手を選ぶ（強さはほとんど落ちない）
+  //   - 考えずに打つ手: いままでは でたらめ だった。これを「その性格らしい打ち方」にする（下の段の相手ほど、性格がはっきり見える）
+  // 強さ（勝ちやすさ）は、相手の段（強敵・少し上・同じ・少し下）の k と loose で決まる。戦い方ごとの差は lf（うっかりの割合にかける倍率）で、
+  //   同じ段なら どの戦い方でも勝ちやすさがほぼ同じになるように合わせる（scratchpad の style_cal.py で数えて決めた）。
+  // 12/07 の点検で「戦い方をくじにすると相手が弱くなった（人の勝ち2%→15%）」ので、性格を出すのは「ほぼ同じ見込みの手の中」と「うっかりの手」だけにしている。
+  // lf = うっかりの割合にかける倍率（12/17 数えた: 同じ総合力・k10 で、うっかりの手を「性格らしい手」だけにした時の人の勝ち%＝
+  //   でたらめ 81／速攻 94／夜型 71／バンバン 87／一点集中 90／絆 93／追いかけ 87、考えて打つ手だけなら どれも 53。
+  //   堅実と同じ勝ちやすさになる倍率 = (81−53) ÷ (その性格−53)。夜型は でたらめより強いので 1 より大きい）
+  // tol = 考えて打つ時に「ほぼ同じ見込み」とみなす幅。k が小さい相手（20未満）は見込みの数字が荒いので、性格は うっかりの手だけで出す
+  AI.STYLES = {
+    steady: { lf: 1,    tol: 0 },        // 堅実: よく考えて置く（いままでのコンピューターと同じ）
+    rush:   { lf: 0.69, tol: 0.02 },     // 速攻: 強い札を早く出し、昼・夕方の部から取りに来る
+    late:   { lf: 1.5,  tol: 0.02 },     // 夜型: 弱い札で昼をしのぎ、強い札は夜の部までとっておく
+    wild:   { lf: 0.82, tol: 0.03 },     // バンバン: あまり考えずに、手元の大きい札からどんどん置く
+    focus:  { lf: 0.74, tol: 0.02 },     // 一点集中: ステージを1つ捨てて、残りの2つに全力
+    bond:   { lf: 0.70, tol: 0.02 },     // 絆: 同じ歌手・同じ年・同じ称号の札を、同じステージにそろえる
+    follow: { lf: 0.83, tol: 0.02 }      // 追いかけ: 前のターンにあなたが置いたステージへ、強い札をぶつけてくる
+  };
+  // 札が手札の中で何番目に強いか（0=いちばん弱い 〜 1=いちばん強い）
+  function handRank(hand, i) {
+    if (hand.length < 2) return 1;
+    var lo = 0; for (var j = 0; j < hand.length; j++) if (hand[j].pop < hand[i].pop) lo++;
+    return lo / (hand.length - 1);
+  }
+  // 同じステージに置くと絆になる相手か（同じ歌手・同じ年・同じ称号）
+  function bonds(a, b) {
+    if (E.act(a) === E.act(b)) return true;
+    if (a.year && a.year === b.year) return true;
+    for (var i = 0; i < a.words.length; i++) if (R.bondWords[a.words[i]] && b.words.indexOf(a.words[i]) >= 0) return true;
+    return false;
+  }
+  // その手が、その性格にどれだけ合うか（大きいほど選びたい）。mem = 1試合のあいだ覚えておく物（一点集中の「捨てるステージ」など）
+  function styleScore(st, side, m, style, mem) {
+    var hand = st.hands[side], r = handRank(hand, m.i), s = m.s, t = st.turn, n = st.stages[s].cards[side].length, j, k;
+    switch (style) {
+      case 'rush':   // 早いステージほど・強い札ほど（3ターン目までは特に）
+        return (2 - s) * 1.2 + (t <= 3 ? 2 * r : r * 0.5);
+      case 'late':   // 強い札は夜、弱い札は昼。はじめの2ターンは弱い札から出す
+        return (s === 2 ? 2 * r : (s === 1 ? 1.2 * r : 2 * (1 - r))) + (t <= 2 ? 1.5 * (1 - r) : 0) + (t >= 4 ? 1.5 * r : 0);
+      case 'wild':   // 大きい札から、どこにでも
+        return 3 * r;
+      case 'focus': {   // 捨てるステージには弱い札を1枚まで。ほかの2つには強い札を
+        var sk = mem && mem.skip !== undefined ? mem.skip : 0;      // 捨てるステージは試合のはじめに AI.choose が決める
+        if (s === sk) return n >= 1 ? -3 : 2 * (1 - r) - 0.5;
+        return 1 + 1.5 * r + (n >= 1 ? 0.5 : 0);
+      }
+      case 'bond': {   // すでに置いた仲間と絆になるステージへ。仲間が手札に残っているなら、2枚入る空きのあるステージへ
+        var c = hand[m.i].def, here = 0, inHand = 0, cs = st.stages[s].cards[side];
+        for (j = 0; j < cs.length; j++) if (bonds(c, cs[j].inst.def)) here++;
+        for (k = 0; k < hand.length; k++) if (k !== m.i && bonds(c, hand[k].def)) inHand++;
+        return here * 2.5 + (inHand && n <= 1 && !here ? 1 : 0) + 0.4 * r;
+      }
+      case 'follow': {   // 前のターンに相手が置いたステージへ（まだ開いていれば）
+        var last = -1, os = 1 - side;
+        for (j = 0; j < 3; j++) for (k = 0; k < st.stages[j].cards[os].length; k++) if (st.stages[j].cards[os][k].turn === t - 1) last = j;
+        if (last < 0 || st.stages[last].closed) return r;      // 1ターン目・追いかける先が終わった時は、強い札から
+        return (s === last ? 2.5 : 0) + 1.2 * r;
+      }
+    }
+    return 0;
+  }
+  // 考えずに打つ手（うっかりの手）。性格のある相手は その性格らしく、堅実な相手は いままでどおり でたらめ
+  function naive(st, side, moves, style, mem, rnd) {
+    if (!style || style === 'steady') return pick(moves, rnd);
+    var best = moves[0], bv = -1e9;
+    for (var a = 0; a < moves.length; a++) {
+      var v = styleScore(st, side, moves[a], style, mem) + rnd() * (style === 'wild' ? 1.6 : 0.6);      // 少しだけ揺らす（毎回まったく同じにならないように）
+      if (v > bv) { bv = v; best = moves[a]; }
+    }
+    return best;
+  }
+  AI.styleScore = styleScore;
+  // o = { k: 1手あたりに試す回数, rnd: 乱数, loose: この割合で適当に打つ（弱いコンピューター用）, blind: 相手の手札を見ない,
+  //       style: 戦い方（AI.STYLES のキー）, mem: 1試合のあいだ覚えておく物（試合ごとに {} を渡す） }
   // 返す値 = { i, s, score（0〜1・勝てそうな見込み） }
   AI.choose = function (st, side, o) {
     o = o || {};
-    var rnd = o.rnd || Math.random, k = o.k || 30, moves = E.legal(st, side);
+    var rnd = o.rnd || Math.random, k = o.k || 30, moves = E.legal(st, side), sty = AI.STYLES[o.style] || null;
     if (moves.length === 1) return { i: moves[0].i, s: moves[0].s, score: 0.5 };
-    if (o.loose && rnd() < o.loose) { var m0 = pick(moves, rnd); return { i: m0.i, s: m0.s, score: 0.5 }; }
-    var best = null, bv = -1, opp = E.legal(st, 1 - side);
+    if (o.style === 'focus' && o.mem && o.mem.skip === undefined) o.mem.skip = [0, 0, 1][Math.floor(rnd() * 3)];      // 一点集中: 捨てるステージ（昼が多め。夜は最後の1枚が必ず入るので捨てられない）
+    var loose = Math.max(0, Math.min(1, (o.loose || 0) * (o.lf !== undefined ? o.lf : (sty ? sty.lf : 1))));      // 性格ごとの倍率 lf（うっかりの手の強さが性格でちがうので、段ごとの勝ちやすさがそろうように）
+    if (loose && rnd() < loose) { var m0 = naive(st, side, moves, o.style, o.mem, rnd); return { i: m0.i, s: m0.s, score: 0.5 }; }
+    var best = null, bv = -1, opp = E.legal(st, 1 - side), vals = [];
     for (var a = 0; a < moves.length; a++) {
       var m = moves[a], v = 0;
       for (var j = 0; j < k; j++) {
@@ -48,8 +125,16 @@
         E.play(c, side === 0 ? m : om, side === 0 ? om : m, null);
         v += rollout(c, side, rnd);
       }
-      v /= k;
+      v /= k; vals.push(v);
       if (v > bv) { bv = v; best = m; }
+    }
+    if (sty && sty.tol && k >= 20) {      // 見込みがほぼ同じ手の中から、性格に合う手を選ぶ
+      var bs = -1e9;
+      for (a = 0; a < moves.length; a++) {
+        if (vals[a] < bv - sty.tol) continue;
+        var sc = styleScore(st, side, moves[a], o.style, o.mem) + vals[a] * 10;
+        if (sc > bs) { bs = sc; best = moves[a]; }
+      }
     }
     return { i: best.i, s: best.s, score: bv };
   };
@@ -260,6 +345,88 @@
       if (diff < bd) { bd = diff; best = deck; }
     }
     return best;
+  };
+
+  // ---- ねらった総合力のデッキ（2026-12-17）----
+  // 内田さん「自分の総合力が70を超えてくると、相手が弱い時がある」。数えると、総合力70の時に強敵が63〜68・同じ強さが56〜60しか作れていなかった
+  //   （cpuDeck は でたらめに組んだ5枚から近い物を選ぶので、強いデッキ＝絆のそろったデッキ に届かない）。
+  // ここでは ①まず cpuDeck で探し ②届かなければ「強いデッキ」を作り（くじで選んだ札の中から いちばん強い5枚／同じ歌手・同じ年の札を軸に組む）
+  // ③重ねを1つずつ下げて、ねらった数字ぴったりまで下ろす。返す値 = デッキ（届かない時は、作れた中でいちばん強いデッキ）
+  // 強いデッキの見本帳: 同じ歌手（グループの仲間を含む）の札が5枚以上ある組ごとに、その組でいちばん強い5枚（推しの5枚の絆が付く）。
+  //   366組を全部作っても十数ミリ秒。山（pool）・重ね・重さの上限ごとに1回だけ作って覚えておく。返す値 = [{ deck, p }]（弱い順）
+  var LIB = {};
+  function artistLib(pool, sk, key) {
+    var ck = key + '|' + sk + '|' + R.cap;
+    if (LIB[ck]) return LIB[ck];
+    var by = {}, out = [];
+    pool.forEach(function (d) { var a = E.act(d); (by[a] = by[a] || []).push(d); });
+    Object.keys(by).forEach(function (a) {
+      var g = by[a]; if (g.length < R.deckSize) return;
+      var d = AI.autoDeck(g.slice(0, 40).map(function (x) { return { def: x, stack: sk }; }));
+      if (d && d.cards.length === R.deckSize && E.deckWeight(d) <= R.cap) out.push({ deck: d, p: E.deckPower(d) });      // 5枚で上限をこえる組は使えない
+    });
+    // 5枚そろう組が少ない山（印でそろえた山など。しずくの札は同じ歌手で5枚そろう組が1つも無い）は、
+    //   同じ歌手3枚以上の組 ＋ 山の中の強い札（重さごとに3枚）でも作る
+    if (out.length < 40) {
+      var top = strat(pool.slice().sort(function (x, y) { return E.popOf(y, sk) - E.popOf(x, sk); }).map(function (d) { return { def: d, stack: sk }; }), 3);
+      var d0 = AI.autoDeck(top); if (d0 && d0.cards.length === R.deckSize && E.deckWeight(d0) <= R.cap) out.push({ deck: d0, p: E.deckPower(d0) });
+      Object.keys(by).filter(function (a) { return by[a].length >= 3; }).slice(0, 40).forEach(function (a) {
+        var ids = {}, cs = by[a].slice(0, 6).map(function (x) { ids[x.id] = 1; return { def: x, stack: sk }; });
+        top.forEach(function (c) { if (!ids[c.def.id]) cs.push(c); });
+        var d = AI.autoDeck(cs);
+        if (d && d.cards.length === R.deckSize && E.deckWeight(d) <= R.cap) out.push({ deck: d, p: E.deckPower(d) });
+      });
+    }
+    out.sort(function (x, y) { return x.p - y.p; });
+    return (LIB[ck] = out);
+  }
+  function withStack(defs, sk) { return defs.map(function (d) { return { def: d, stack: sk }; }); }
+  function poolKey(pool, o) { return (o && o.key) || ('n' + pool.length + ':' + (pool[0] ? pool[0].id : '') + ':' + (pool[pool.length - 1] ? pool[pool.length - 1].id : '')); }
+  // 重ねを下げて target に近づける（target を下回らないところまで）
+  function trimTo(deck, target, rnd) {
+    var cards = deck.cards.map(function (c) { return { def: c.def, stack: c.stack }; }), d = { cards: cards, oshi: deck.oshi }, p = E.deckPower(d);
+    for (var guard = 0; guard < 20 && p > target; guard++) {
+      var bestI = -1, bestP = 1e9, ord = cards.map(function (c, i) { return i; }).sort(function () { return rnd() - 0.5; });
+      for (var a = 0; a < ord.length; a++) {
+        var c = cards[ord[a]]; if (!c.stack) continue;
+        c.stack--; var q = E.deckPower(d); c.stack++;
+        if (q < p && q >= target && q < bestP) { bestP = q; bestI = ord[a]; }
+      }
+      if (bestI < 0) break;
+      cards[bestI].stack--; p = bestP;
+    }
+    return d;
+  }
+  // o = { key: 山の名前（見本帳を覚えておく鍵）, over: target をこえてよい幅（ふだん0）}
+  AI.targetDeck = function (pool, target, maxStack, rnd, o) {
+    rnd = rnd || Math.random; o = o || {};
+    var d = AI.cpuDeck(pool, target, rnd, maxStack), p = E.deckPower(d);
+    if (p >= target && p - target <= (o.over || 0)) return d;
+    // くじで選んだ30枚の中の、いちばん強い5枚（いままでの強敵の作り方と同じ）。届けば重ねを下げて合わせる
+    //   同じ歌手5枚のデッキは、対戦ではステージごとに絆が付くので、見た目の総合力より2〜4強く働く（12/17 数えた）。
+    //   中くらいの総合力では いままでと同じ手ざわりにするため、見本帳より先にこちらを試す
+    for (var r = 0; r < (o.rs === undefined ? 3 : o.rs); r++) {
+      var defs = [], seen = {}, a;
+      for (a = 0; a < 40 && defs.length < 30; a++) { var x = pool[Math.floor(rnd() * pool.length)]; if (!seen[x.id]) { seen[x.id] = 1; defs.push(x); } }
+      if (defs.length < R.deckSize) break;
+      var c = AI.autoDeck(withStack(defs, maxStack)), q = E.deckPower(c);
+      if (q >= target) { var tc = trimTo(c, target, rnd), tq = E.deckPower(tc); if (tq - target <= 1) return tc; }
+    }
+    // 見本帳から、target 以上でいちばん近い数字の組（近い順に3つのうち1つ＝毎回同じ相手にならないように）を選び、重ねを下げて合わせる
+    var lib = artistLib(pool, maxStack, poolKey(pool, o)), up = lib.filter(function (x) { return x.p >= target; });
+    if (up.length) {
+      var x = up[Math.floor(rnd() * Math.min(3, up.length))], t = trimTo(x.deck, target, rnd), tp = E.deckPower(t);
+      if (Math.abs(tp - target) <= Math.abs(p - target)) return t;
+      return d;
+    }
+    // 見本帳でも届かない（いちばん強い組より上の数字）: いちばん強い組と、でたらめの近い方で強い方
+    var top = lib.length ? lib[lib.length - 1] : null;
+    return top && top.p > p ? top.deck : d;
+  };
+  // その山で作れる、いちばん強いデッキの数字（相手の数字の上限）
+  AI.ceiling = function (pool, maxStack, o) {
+    var lib = artistLib(pool, maxStack, poolKey(pool, o));
+    return lib.length ? lib[lib.length - 1].p : 0;
   };
 
   // ステージの効き目を3つ選ぶ（同じものは出さない）
