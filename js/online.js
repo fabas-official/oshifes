@@ -164,7 +164,7 @@
 
   // ===== 人と対戦: 待合の一覧（12/06 夕方 内田さん「探すより、人がいたら画面に出ていて、自分が押す形。コンピューターの並びに対人が出る」）=====
   // 対戦の画面を開いている人は、待合（q/<自分>）に今のデッキを出しておく（15秒ごとに時刻を書き直す）。40秒書き直されない人は、もういないとみなす
-  O.presence = function (d) { return call('PUT', '/q/' + O.uid, { t: now(), d: d }); };      // まるごと書き直すので、前の申し込み（m）も消える＝「断る」にも使う
+  O.presence = function (d, keep) { return call(keep ? 'PATCH' : 'PUT', '/q/' + O.uid, { t: now(), d: d }); };      // まるごと書き直すので、前の申し込み（m）も消える＝「断る」にも使う。keep = 居る印の書き直し（m は消さない。12/22 10秒ごとの書き直しが、届いたばかりの申し込みを消していた）
   O.leave = function (keep) { if (!O.uid) return Promise.resolve(); return call('DELETE', '/q/' + O.uid, undefined, '', keep).catch(function () { }); };
   O.myOffer = function () { return call('GET', '/q/' + O.uid + '/m'); };
   O.people = function () {
