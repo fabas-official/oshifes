@@ -2034,8 +2034,14 @@ body.still .tw,body.still .glint path{animation:none}
 /* 友だちを呼ぶ（12/06 夕方） */
 .pn.net .invb{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(135deg,#3a2c6e,#25304f);border:2px solid #9d8cff;color:#fff;font-weight:900;font-size:17px}
 .pn.net .invb small{font-size:12.5px;font-weight:700;color:#d6ceff}
-.pn.net .invw{margin:8px 0 0;padding:7px 10px;border-radius:10px;background:rgba(157,140,255,.16);border:1px solid rgba(157,140,255,.6);font-size:14px;color:#ece8ff}
+.pn.net .invw,.bd.inv .invw{margin:8px 0 0;padding:7px 10px;border-radius:10px;background:rgba(157,140,255,.16);border:1px solid rgba(157,140,255,.6);font-size:14px;color:#ece8ff}
 .bd.inv .invu{width:100%;box-sizing:border-box;margin-top:10px;padding:9px 10px;border-radius:10px;border:1px solid var(--ln);background:#12141c;color:#fff;font-size:14px}
+/* 招待の QR（12/22）: 白地に黒。暗い画面でも読み取れるように、余白も白 */
+.bd.inv .invq{margin:12px auto 0;text-align:center}
+.bd.inv .invq svg{display:block;width:210px;height:210px;margin:0 auto;border-radius:10px;background:#fff}
+.bd.inv .invq p{margin:8px 0 0;line-height:1.4}
+.bd.inv .invq b{display:block;font-size:16px;color:#fff}
+.bd.inv .invq span{display:block;font-size:13px;color:#d6ceff}
 .bd.inv a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .opp.per .ghr.invr{color:#d6ceff}
 

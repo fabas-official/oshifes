@@ -467,6 +467,7 @@
     '🔗 友だちを対戦に呼ぶ ': '🔗 Invite a friend to battle',
     'このリンクを友だちに送ってください。友だちが開いて「対戦」の画面に来ると、あなたに申し込みが届きます。': 'Send this link to a friend. When they open it and go to “Battle”, you get a challenge.',
     'あなたは、この「対戦」の画面で待っていてください。': 'Please wait on this “Battle” screen.',
+    '📷 近くにいる人は、これを読み取るだけ': '📷 Friend nearby? Just scan this', 'スマホのカメラを向けると、招待のページが開きます': 'Point a phone camera at it to open the invite page',
     '📤 送る': '📤 Share', '📋 コピー': '📋 Copy', 'LINE で送る': 'Send on LINE', 'X で送る': 'Post on X',
     'いまはつながりません': 'Can’t connect right now', '電波がもどったら、もう一度押してください': 'Try again when you’re back online',
     'コピーしました': 'Copied', 'LINE やメールに貼りつけて送ってください': 'Paste it into a message or email',

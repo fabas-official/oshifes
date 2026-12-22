@@ -2449,7 +2449,7 @@
   // 3分さわらなかったら、対人さがしをお休みにする（12/06 夜 内田さん「5分いる人はいない。3分で」）（開きっぱなしで置き場の無料枠＝月10GB を食わないように。さわると再開）
   var LASTIN = Date.now();
   function idleNow() { return Date.now() - LASTIN > 3 * 60e3; }
-  function idleShow() { var e = $('lbIdle'); if (e) e.hidden = !(view === 'vs' && idleNow()); }
+  function idleShow() { ['lbIdle', 'invIdle'].forEach(function (id) { var e = $(id); if (e) e.hidden = !(view === 'vs' && idleNow()); }); }
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { var was = idleNow(); LASTIN = Date.now(); if (was) idleShow(); }, { passive: true }); });
   function lobbyWant() { return netOn() && view === 'vs' && !B && !LB.ch && !document.hidden && deckOk() && !idleNow(); }
   function lobbyLoop() {
@@ -2512,7 +2512,7 @@
     Online.auth().then(function () {
       var url = inviteUrl(Online.uid), txt = T('推しフェス おはこカードバトルで対戦しよう！ このリンクを開いて、デッキを作ったら「対戦」の画面に来てね。');
       ov2.className = 'ov';
-      ov2.innerHTML = '<div class="bd pvp inv"><h3>🔗 友だちを対戦に呼ぶ</h3><p>このリンクを友だちに送ってください。友だちが開いて「対戦」の画面に来ると、あなたに申し込みが届きます。<b>あなたは、この「対戦」の画面で待っていてください。</b></p>' +
+      ov2.innerHTML = '<div class="bd pvp inv"><h3>🔗 友だちを対戦に呼ぶ</h3><p>このリンクを友だちに送ってください。友だちが開いて「対戦」の画面に来ると、あなたに申し込みが届きます。<b>あなたは、この「対戦」の画面で待っていてください。</b></p><p id="invIdle" class="invw" hidden>😴 3分さわらなかったので、対人さがしをお休みしています。画面のどこかにさわると、また始まります。</p>' + invQr(url) +
         '<input class="invu" readonly value="' + esc(url) + '" onclick="this.select()"><div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px">' +
         (navigator.share ? '<button class="btn pri" data-a="invShare">📤 送る</button>' : '') +
         '<button class="btn' + (navigator.share ? '' : ' pri') + '" data-a="invCopy">📋 コピー</button>' +
@@ -2522,6 +2522,11 @@
       ov2.hidden = false; myCodeFill();
       INV.mine = { url: url, txt: txt };
     }, function () { toast('いまはつながりません', '電波がもどったら、もう一度押してください'); });
+  }
+  // 招待リンクの QR（12/22 内田さん「招待QRを作って」）: 同じ部屋の家族や友だちが、スマホのカメラで読み取って入れる。端末の中で作り、外へは送らない。作れない時は出さない（リンクはそのまま使える）
+  function invQr(url) {
+    var s = ''; try { s = window.QR ? QR.svg(url) : ''; } catch (e) { s = ''; }
+    return s ? '<div class="invq">' + s + '<p><b>📷 近くにいる人は、これを読み取るだけ</b><span>スマホのカメラを向けると、招待のページが開きます</span></p></div>' : '';
   }
   function invCopy() {
     var u = INV.mine && INV.mine.url; if (!u) return;
