@@ -43,7 +43,8 @@
     var by = {}, yr = {}, fab = 0, out = [], k, c;
     for (var i = 0; i < deck.cards.length; i++) {
       c = deck.cards[i].def;
-      (by[E.act(c)] = by[E.act(c)] || []).push(c);
+      if (!c.fabas) (by[E.act(c)] = by[E.act(c)] || []).push(c);      // 12/24 夜: Fabas の札は「同じ歌手」の絆に数えない（Fabas だけの絆「嘘から出たまこと」がある）。
+      //   札を16枚に増やして数えたら、両方の絆が付く形だと、同じ総合力の相手に 57〜70% 勝った（線は 55%）。「同じ歌手」を外すと 48〜54%（sim/bal_fabas.js）
       if (c.year) (yr[c.year] = yr[c.year] || []).push(c);   // 年が無い札（Fabas）は年の絆に数えない
       if (c.fabas) fab++;
     }
@@ -65,14 +66,84 @@
     if (deck.oshi >= 0) p += E.deckSlack(deck) * R.oshiPerSlack;
     b = E.deckBonds(deck);
     for (i = 0; i < b.length; i++) p += b[i].v;
+    if (R.skill && R.skill.on) p += E.skillPower(deck);       // 12/23 必殺技の「平均の上乗せ」（試し版の時だけ）
     return p;
+  };
+
+  // ---- 必殺技（12/23・試し版。RULES.skill.on の時だけ動く）----
+  // その札の必殺技。無い札は null。返す値 = { id, type, g, name, p: 出る確率(%), v: 効き目, lv: 重ね(0〜3), rar }
+  E.skillOf = function (def, stack) {
+    var K = R.skill; if (!K || !K.on) return null;
+    var id = R.skillId(def); if (!id) return null;
+    var mv = K.moves[id], ri = K.rars.indexOf(def.rar), lv = Math.max(0, Math.min(3, stack || 0)), own = K.own[def.orig || def.id];
+    var name = (own && own.name) || mv.names[ri] || mv.names[2] || mv.names[1] || mv.names[0];
+    if (mv.type === 'guard') return { id: id, type: 'guard', g: mv.g, name: name, p: K.def[lv], v: 0, lv: lv, rar: def.rar, own: !!(own && own.name) };
+    var a = K.att[def.rar][lv];
+    return { id: id, type: mv.type, g: '', name: name, p: a[0], v: mv.type === 'steal' ? Math.max(1, Math.ceil(a[1] * K.stealRate)) : a[1], lv: lv, rar: def.rar, own: !!(own && own.name) };
+  };
+  // 札に出す短い言葉（「+2」「相手−2」「2うばう」「よける」など）
+  E.skillText = function (sk) {
+    if (sk.type === 'up' || sk.type === 'team') return '+' + sk.v;
+    if (sk.type === 'down') return '相手−' + sk.v;
+    if (sk.type === 'steal') return sk.v + 'うばう';
+    return sk.g === 'dodge' ? 'よける' : (sk.g === 'block' ? '半分にする' : 'はね返す');
+  };
+  // 総合力に入れる「平均の上乗せ」（出る確率 × 効き目 の合計。うばうは差が2倍動くので2倍。守りは小さな決まった数）
+  E.skillPower = function (deck) {
+    var K = R.skill, v = 0, i, sk;
+    for (i = 0; i < deck.cards.length; i++) {
+      sk = E.skillOf(deck.cards[i].def, deck.cards[i].stack); if (!sk) continue;
+      v += sk.type === 'guard' ? K.guardEv * sk.p / 100 : sk.p / 100 * sk.v * (sk.type === 'steal' ? (K.stealK || 2) : (K.powK || 1));
+    }
+    return Math.round(v);
+  };
+  // 抽選（0以上1未満）。試合の種・ターン・だれの札か・何の抽選か で決まる＝同じ試合を別の端末で計算しても同じ結果（対人の時は tag をそろえる）
+  E.skillRoll = function (st, side, salt) {
+    var tag = st.skTag ? st.skTag[side] : side;
+    return E.rng(((st.skSeed >>> 0) ^ Math.imul(st.turn * 8 + tag * 2 + salt + 1, 2654435761)) >>> 0)();
+  };
+  // このターンにめくった札の必殺技を、まとめて決める（E.play の中から呼ぶ）。
+  //   決まり: めくった時に抽選／1つのステージで出るのは1人1回まで（守りも1回に数える）／守りは、相手の「下げる・うばう」が来た時に、そのステージにある守りの札で抽選
+  //   両方の技は同時に決める（先に両方の「出たか」を決め、次に守り、最後に効き目）＝どちらの端末で計算しても同じ
+  E.skills = function (st, ms, placed, ev) {
+    var K = R.skill, acts = [], side, i, a;
+    for (side = 0; side < 2; side++) {
+      var p = placed[side], sk = p.inst.sk, g = st.stages[ms[side].s];
+      if (!g.skUsed) { g.skUsed = [false, false]; g.sk = []; }
+      if (!sk || sk.type === 'guard' || g.skUsed[side]) continue;
+      if (E.skillRoll(st, side, 0) * 100 >= sk.p) continue;
+      acts.push({ side: side, s: ms[side].s, sk: sk, p: p, guard: null });
+    }
+    for (i = 0; i < acts.length; i++) st.stages[acts[i].s].skUsed[acts[i].side] = true;
+    for (i = 0; i < acts.length; i++) {      // 守り
+      a = acts[i]; if (a.sk.type !== 'down' && a.sk.type !== 'steal') continue;
+      var t = 1 - a.side, gs = st.stages[a.s], best = null, q = gs.cards[t], j, pr = { reflect: 3, dodge: 2, block: 1 };
+      if (gs.skUsed[t]) continue;
+      for (j = 0; j < q.length; j++) { var gk = q[j].inst.sk; if (gk && gk.type === 'guard' && (!best || gk.p > best.sk.p || (gk.p === best.sk.p && pr[gk.g] > pr[best.sk.g]))) best = { sk: gk, p: q[j] }; }
+      if (!best || E.skillRoll(st, t, 1) * 100 >= best.sk.p) continue;
+      gs.skUsed[t] = true; a.guard = { side: t, sk: best.sk, p: best.p };
+    }
+    for (i = 0; i < acts.length; i++) {      // 効き目（ステージの合計に足し引きする。E.stageScore が読む）
+      a = acts[i]; var gg = st.stages[a.s], sk2 = a.sk, me = a.side, op = 1 - a.side, v = sk2.v, gd = a.guard ? a.guard.sk.g : '', eff = [];
+      if (sk2.type === 'up' || sk2.type === 'team') eff.push({ to: me, v: v, name: sk2.name });
+      else {
+        if (gd === 'dodge') v = 0; else if (gd === 'block') v = Math.floor(v * K.blockRate);
+        if (gd === 'reflect') { eff.push({ to: me, v: -v, name: a.guard.sk.name }); if (sk2.type === 'steal') eff.push({ to: op, v: v, name: a.guard.sk.name }); }
+        else if (v) { eff.push({ to: op, v: -v, name: sk2.name }); if (sk2.type === 'steal') eff.push({ to: me, v: v, name: sk2.name }); }
+      }
+      gg.sk = gg.sk.concat(eff); a.eff = eff; a.v = v;
+      if (ev) ev.push({ type: 'skill', side: me, s: a.s, sk: sk2, p: a.p, guard: a.guard, eff: eff, v: v });
+    }
+    return acts;
   };
 
   // ---- 試合を始める ----
   // decks: [自分, 相手] / fx: ステージの効き目3つ（STAGE_FX の中身）
-  E.newMatch = function (decks, fx) {
+  E.newMatch = function (decks, fx, seed) {      // seed = 必殺技の抽選の種（計算の確かめ・対人で、同じ結果にしたい時に渡す）
+    var skOn = !!(R.skill && R.skill.on) && seed !== false;      // seed = false → その試合だけ必殺技なし（対人で、相手が必殺技の無い古い版の時）
     var st = { turn: 1, done: 0, over: false, winner: null, wins: [0, 0], hands: [[], []], stages: [], year5: [null, null], fab3: [false, false], art5: [null, null] };
     for (var s = 0; s < 3; s++) st.stages.push({ fx: fx[s], close: R.close[s], closed: false, winner: null, tot: null, cards: [[], []] });
+    if (skOn) st.skSeed = (seed === undefined || seed === null ? Math.floor(Math.random() * 4294967296) : seed) >>> 0;
     for (var side = 0; side < 2; side++) {
       var d = decks[side], slack = E.deckSlack(d), yr = {}, fab = 0, ac = {};
       for (var i = 0; i < d.cards.length; i++) {
@@ -81,11 +152,12 @@
           def: c.def, stack: c.stack || 0, oshi: oshi,
           pop: E.popOf(c.def, c.stack) + (oshi ? slack * R.oshiPerSlack : 0),
           oshiPlus: oshi ? slack * R.oshiPerSlack : 0,
-          tv: E.traitV(c.def, c.stack)
+          tv: E.traitV(c.def, c.stack),
+          sk: skOn ? E.skillOf(c.def, c.stack) : null
         });
         if (c.def.year) yr[c.def.year] = (yr[c.def.year] || 0) + 1;
         if (c.def.fabas) fab++;
-        ac[E.act(c.def)] = (ac[E.act(c.def)] || 0) + 1;
+        if (!c.def.fabas) ac[E.act(c.def)] = (ac[E.act(c.def)] || 0) + 1;      // Fabas は「推しの5枚」にも数えない（上と同じわけ）
       }
       for (var a in ac) if (ac[a] >= 5 && d.cards.length >= 5) st.art5[side] = a;   // 5枚ぜんぶ同じ歌手（仲間）＝推しの5枚
       for (var y in yr) if (yr[y] >= 5) st.year5[side] = y;      // 5枚ぜんぶ同じ年
@@ -96,10 +168,10 @@
 
   // 写し（先読みに使う）。置いた札の記録は後から変わらないので、配列だけ写す
   E.clone = function (st) {
-    var c = { turn: st.turn, done: st.done, over: st.over, winner: st.winner, wins: [st.wins[0], st.wins[1]], hands: [st.hands[0].slice(), st.hands[1].slice()], stages: [], year5: st.year5, fab3: st.fab3, art5: st.art5 || [null, null], venue: st.venue, star: st.star, edge: st.edge };
+    var c = { turn: st.turn, done: st.done, over: st.over, winner: st.winner, wins: [st.wins[0], st.wins[1]], hands: [st.hands[0].slice(), st.hands[1].slice()], stages: [], year5: st.year5, fab3: st.fab3, art5: st.art5 || [null, null], venue: st.venue, star: st.star, edge: st.edge, skSeed: st.skSeed, skTag: st.skTag, sim: true };
     for (var s = 0; s < 3; s++) {
       var g = st.stages[s];
-      c.stages.push({ fx: g.fx, close: g.close, closed: g.closed, winner: g.winner, tot: g.tot, cards: [g.cards[0].slice(), g.cards[1].slice()] });
+      c.stages.push({ fx: g.fx, close: g.close, closed: g.closed, winner: g.winner, tot: g.tot, cards: [g.cards[0].slice(), g.cards[1].slice()], sk: g.sk, skUsed: g.skUsed });
     }
     return c;
   };
@@ -207,7 +279,7 @@
       // 絆（同じ歌手・同じ年が同じステージにそろう）
       if (n >= 2) {
         var mult = fx.type === 'bond2x' ? R.fx.bond2x : 1, ar = {}, yr = {}, wd = {}, k, b, wi;
-        for (i = 0; i < n; i++) { d = ps[i].inst.def; ar[E.act(d)] = (ar[E.act(d)] || 0) + 1; if (d.year) yr[d.year] = (yr[d.year] || 0) + 1; for (wi = 0; wi < d.words.length; wi++) if (R.bondWords[d.words[wi]]) wd[d.words[wi]] = (wd[d.words[wi]] || 0) + 1; }
+        for (i = 0; i < n; i++) { d = ps[i].inst.def; if (!d.fabas) ar[E.act(d)] = (ar[E.act(d)] || 0) + 1; if (d.year) yr[d.year] = (yr[d.year] || 0) + 1; for (wi = 0; wi < d.words.length; wi++) if (R.bondWords[d.words[wi]]) wd[d.words[wi]] = (wd[d.words[wi]] || 0) + 1; }
         for (k in ar) if (ar[k] >= 2) { b = (ar[k] >= 3 ? R.bond.artist3 : R.bond.artist2) * mult; tot += b; if (detail) res.extra[side].push({ k: 'bond', label: (ar[k] >= 3 ? '絆 ワンマンライブ' : '絆 同じ歌手'), v: b }); }
         for (k in yr) if (yr[k] >= 2) { b = (yr[k] >= 3 ? R.bond.year3 : R.bond.year2) * mult; tot += b; if (detail) res.extra[side].push({ k: 'bond', label: (yr[k] >= 3 ? '絆 同期' : '絆 同じ年') + ' ' + k, v: b }); }
         for (k in wd) if (wd[k] >= 2) { b = (wd[k] >= 3 ? R.bond.word3 : R.bond.word2) * mult; tot += b; if (detail) res.extra[side].push({ k: 'bond', label: '絆 ' + R.bondWords[k], v: b }); }
@@ -225,6 +297,12 @@
         if (kinds >= 2) { tot += kinds * R.fx.variety; if (detail) res.extra[side].push({ k: 'fx', label: fx.name, v: kinds * R.fx.variety }); }
       }
       res.tot[side] = tot;
+    }
+    // 必殺技（12/23・試し版）: ステージの合計に足し引きする。0より下にはならない
+    if (g.sk && g.sk.length) {
+      for (var ki = 0; ki < g.sk.length; ki++) { var ke = g.sk[ki]; if (ke.hid) continue;      // hid = 画面で、まだ演出を見せていない技（見せた時に外す）
+        res.tot[ke.to] += ke.v; if (detail) res.extra[ke.to].push({ k: 'skill', label: '必殺 ' + ke.name, v: ke.v }); }
+      if (res.tot[0] < 0) res.tot[0] = 0; if (res.tot[1] < 0) res.tot[1] = 0;
     }
     if (fx.type === 'most') {
       var a = g.cards[0].length, bb = g.cards[1].length;
@@ -301,6 +379,7 @@
       for (side = 0; side < 2; side++) if (placed[side].inst.def.trait === 'loud') placed[1 - side].loud = placed[side].inst.tv;
       if (ev) ev.push({ type: 'clash', s: m0.s, win: win, loud: [placed[0].loud, placed[1].loud] });
     }
+    if (st.skSeed !== undefined && !st.sim) E.skills(st, ms, placed, ev);      // 12/23 必殺技（試し版の時だけ。先読みの写しでは抽選しない）
     st.done = st.turn;
     // 終わるステージ
     for (s = 0; s < 3; s++) {

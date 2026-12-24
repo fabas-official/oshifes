@@ -473,6 +473,7 @@
   function fx(name, v) { var set = SETS[v || S.cur(name)] || A; return set[name] || A[name]; }
 
   S.play = function (name, arg, delay) {
+    if (FX[name] || SK[name]) return S.fx(name, arg, delay);      // 12/23 足した音（必殺技・メダル・SSSR）は、新しい表を先に見る
     if (!S.on || !A[name]) return;
     var run = function () { if (S.cur(name) !== 'L' && !ready()) return; try { fx(name)(arg); } catch (e) { /* 音が出せなくても、ゲームは止めない */ } };
     if (delay) setTimeout(run, delay); else run();
@@ -890,6 +891,556 @@
       for (i = 0; i < ch.length; i++) { var a = Math.abs(ch[i]); if (a > peak) peak = a; sq += a * a; if (a > 0.003) last = i; }
       return { dur: +(last / 44100).toFixed(2), peak: +peak.toFixed(3), rms: +Math.sqrt(sq / Math.max(1, last)).toFixed(3) };
     });
+  };
+  // ===== 必殺技・メダル・SSSR の音（2026-12-23）=====
+  // 内田さん「必殺技のやつ、音とかも考えといてください。まあ、ファンの声援みたいなやつとか、そんなような音みたいなやつ。その画像に合った音を考えといてください。」
+  // ここから下は「足しただけ」（上にある音・関数の動きは変えていない。S.play に足したのは、新しい表を先に見る1行だけ）。
+  // ぜんぶプログラムで作る（音のファイルは使わない・借り物の音は無い）。主役は ライブ会場の 歓声・かけ声・手びょうし・拍手・どよめき。
+  // 使い方:
+  //   Snd.skill('sk_shineitai', 重ねの段 1〜4, 'SR' | 'SSR' | 'SSSR', おくらせる ms)   … 必殺技の音（段が上がるほど長く豪華。SSSR は低い「ドーン」が入る）
+  //   Snd.play('sssrRoll') / Snd.play('sssrFlap', 何枚目か) / Snd.play('sssrNo1') / Snd.play('medal', 1〜3) / Snd.play('exchange')   （Snd.play('sk_yaji', 段) でも鳴る。レア度は SR あつかい）
+  //   Snd.fxStop()        … 鳴っている必殺技・SSSR の音を、すっと止める（演出を押して飛ばした時に呼ぶ）
+  //   Snd.fxWarm([名前])  … 声の元を先に計算しておく（対戦の始めに呼ぶと、最初の1回がもたつかない。呼ばなくても鳴る）
+  //   Snd.auditionFx(名前, 段, レア度) … 試し聞き用（音の入切に関係なく鳴る）／Snd.measureFx(名前, 段, レア度) … 鳴らさずに計算して 長さ・大きさを返す
+  // 動画との合わせ方: 音の山場は「動画の最初の2秒を、段の長さ（1.0・1.3・1.6・2.0秒）に合わせて早回しで出す」つもりで置いてある
+  //   （例: 鉄壁の親衛隊 = 長さの45%の所で「ガーン」）。別の切り出し方にする時は、技ごとの fn の頭にある割合（L * 0.45 など）を変えれば合う。
+  // 作り方のこつ（古いスマホで重くならないよう、1つの音で作る節＝ノードを60個までにおさえる）:
+  //   ・人の声らしさ = 大ぜいの声（のこぎり波を、1人ずつちがう高さ・ふらつきで重ねる）を、口の形の山（ア・オ・イ・ウ）に合わせて通した物を、
+  //     先に計算してためておく（kRaw。2秒ぶん・くり返して使う）。鳴らす時は、高さ・大きさの形を変えるだけ＝節は2〜3個で済む。
+  //   ・拍手も同じ（ばらばらの手の音を数百個、先に混ぜてためておく）。そろった手びょうしは、ためた拍手を短く切り出して鳴らす。
+  //   ・きらきら・鐘・ラッパは、1つの発振器の高さを次々に変えて鳴らす（音の数だけ発振器を作らない）。
+  var KSR = 22050, kraw = {}, kbuf = {}, kbufCtx = null, kLive = [], kTimers = [], kOff = false;
+  // 声の元の決め方: g = 声の組（n=人数・lo〜hi=声の高さ Hz（fs があれば決まった高さ＝合唱）・dr=高さのふらつき・vib=ビブラート・seg=ふらつく速さ・F=口の形の山 [高さ, 鋭さ, 大きさ]）
+  //                nz = 息・遠くのざわめき（雑音を通す山）・mix = 雑音の割合・wob = 全体の波打ち
+  var KV = {
+    cheer: { len: 2.0, mix: 0.4, wob: 0.22, nz: [[900, 0.7, 1], [2300, 0.9, 0.8], [4300, 1.0, 0.35]], g: [      // 歓声「ワーッ」（男女まじり・口は「ア」・遠くのざわめき多め）
+      { n: 8, lo: 150, hi: 300, dr: 0.1, seg: 0.08, jit: 0.5, F: [[250, 0.8, 0.2], [730, 3, 1], [1150, 3.5, 0.8], [2500, 4, 0.45]] },
+      { n: 10, lo: 280, hi: 620, dr: 0.12, seg: 0.07, jit: 0.5, whoop: 9, F: [[880, 3, 1], [1400, 3.5, 0.9], [2900, 4, 0.6]] }] },
+    oh: { len: 2.0, mix: 0.16, wob: 0.1, nz: [[600, 0.8, 1], [1500, 1, 0.3]], g: [                              // どよめき・かけ声「オー」
+      { n: 9, lo: 150, hi: 270, dr: 0.035, seg: 0.16, jit: 0.4, F: [[200, 0.8, 0.2], [480, 4, 1], [820, 5, 0.85], [2500, 5, 0.25]] },
+      { n: 6, lo: 270, hi: 460, dr: 0.04, seg: 0.16, jit: 0.4, F: [[560, 4, 1], [940, 5, 0.85], [2800, 5, 0.3]] }] },
+    ih: { len: 1.2, mix: 0.12, wob: 0.1, nz: [[2600, 1.2, 1], [4000, 1.5, 0.5]], g: [                           // かけ声の後ろ半分「イ」
+      { n: 9, lo: 150, hi: 270, dr: 0.035, seg: 0.16, jit: 0.4, F: [[220, 0.9, 0.2], [290, 4, 1], [2250, 6, 2.4], [2950, 6, 1.6]] },
+      { n: 6, lo: 270, hi: 460, dr: 0.04, seg: 0.16, jit: 0.4, F: [[330, 4, 1], [2600, 6, 2.4], [3300, 6, 1.5]] }] },
+    boo: { len: 2.0, mix: 0.16, wob: 0.15, nz: [[350, 0.8, 1], [900, 1, 0.5]], g: [                             // ブーイング「ブー」（低い男の声が中心）
+      { n: 12, lo: 85, hi: 175, dr: 0.04, seg: 0.18, jit: 0.5, F: [[150, 0.8, 0.15], [300, 3.5, 1], [760, 4, 1.2], [1150, 4, 0.55], [2200, 5, 0.15]] },
+      { n: 4, lo: 170, hi: 260, dr: 0.05, seg: 0.18, jit: 0.5, F: [[330, 3.5, 1], [850, 4, 1.1], [1250, 4, 0.4]] }] },
+    choir: { len: 2.0, mix: 0.05, wob: 0, nz: [[1500, 0.8, 1]], g: [                                            // 大合唱「アー」（ド・ミ・ソの和音。男声と女声・ビブラートあり）
+      { n: 8, fs: [130.8, 196, 261.6, 329.6], dr: 0.004, vib: 0.011, amin: 0.7, seg: 0.3, jit: 0.15, F: [[220, 0.8, 0.35], [690, 4.5, 1], [1090, 5.5, 0.75], [2550, 6, 0.35]] },
+      { n: 10, fs: [261.6, 329.6, 392, 523.3, 659.3], dr: 0.004, vib: 0.013, amin: 0.7, seg: 0.3, jit: 0.15, F: [[400, 0.8, 0.3], [840, 4.5, 1], [1230, 5.5, 0.8], [2850, 6, 0.4]] }] },
+    clap: { len: 2.0, clap: 200 }                                                                                // 拍手（1秒に200回ぶんの手）
+  };
+  function kRes(x, y, f, q, g) {            // 山を1つ通して y に足す（帯域フィルタ・山の頂点はそのままの大きさ）
+    var w = 2 * Math.PI * f / KSR, al = Math.sin(w) / (2 * q), a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0, x1 = 0, x2 = 0, y1 = 0, y2 = 0, i, v, n = x.length;
+    for (i = 0; i < n; i++) { v = b0 * (x[i] - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] += g * v; }
+  }
+  function kVoice(x, f0, dr, vib, amin, seg, jit) {      // 1人ぶんの声（のこぎり波）を x に足す。高さと大きさが少しずつふらつき、声のざらつき（jit）も入る
+    var n = x.length, ph = Math.random(), f = f0 * (1 + (Math.random() - 0.5) * 2 * dr), a = amin + Math.random() * (1 - amin), pos = 0, sl, df, da, i, vm = 1, vp = Math.random() * 6.283, vr = (4.8 + Math.random() * 1.5) * 6.283 / KSR;
+    while (pos < n) {
+      sl = Math.min(n - pos, Math.round(KSR * seg * (1 + Math.random())));
+      df = (f0 * (1 + (Math.random() - 0.5) * 2 * dr) - f) / sl; da = (amin + Math.random() * (1 - amin) - a) / sl;
+      for (i = 0; i < sl; i++) {
+        if (vib && !(i & 31)) vm = 1 + vib * Math.sin(vp + vr * (pos + i));
+        ph += f * vm * (1 + jit * (Math.random() - 0.5)) / KSR; if (ph >= 1) ph -= 1;
+        x[pos + i] += (2 * ph - 1) * a; f += df; a += da;
+      }
+      pos += sl;
+    }
+  }
+  function kRms(x) { var s = 0, i; for (i = 0; i < x.length; i++) s += x[i] * x[i]; return Math.sqrt(s / x.length) || 1; }
+  function kRaw(name) {                     // 声・拍手の元を計算してためる（1回だけ。2秒ぶんで 0.01〜0.05秒ほどかかる）
+    if (kraw[name]) return kraw[name];
+    var d = KV[name], n = Math.round(KSR * d.len), xf = d.clap ? 0 : Math.round(KSR * 0.12), m = n + xf, y = new Float32Array(m), o = new Float32Array(n), i, j, k, w, r, x, v;
+    if (d.clap) {                           // 拍手: 短い雑音（手の1回）を、高さ・大きさ・時刻をばらばらにして重ねる
+      for (k = 0; k < d.len * d.clap; k++) {
+        var st = Math.floor(Math.random() * n), dec = Math.exp(-1 / (KSR * (0.003 + Math.random() * 0.006))), rr = 0.86 + Math.random() * 0.06, c1 = 2 * rr * Math.cos(2 * Math.PI * 900 * Math.pow(3.2, Math.random()) / KSR), c2 = -rr * rr, y1 = 0, y2 = 0, p1 = 0, p2 = 0, pin, e = 1, amp = (0.25 + Math.random() * Math.random() * 0.75) * (1 - rr);
+        for (j = 0; e > 0.002; j++) { pin = (Math.random() * 2 - 1) * e; v = pin - p2 + c1 * y1 + c2 * y2; p2 = p1; p1 = pin; y2 = y1; y1 = v; y[(st + j) % n] += v * amp; e *= dec; }
+      }
+    } else {
+      var yv = new Float32Array(m), yn = new Float32Array(m), rv, rn;
+      d.g.forEach(function (gr) {
+        x = new Float32Array(m);
+        for (v = 0; v < gr.n; v++) kVoice(x, gr.fs ? gr.fs[v % gr.fs.length] * (1 + (Math.random() - 0.5) * 0.012) : gr.lo * Math.pow(gr.hi / gr.lo, Math.random()), gr.dr, gr.vib || 0, gr.amin || 0.3, gr.seg || 0.1, gr.jit || 0);
+        for (v = 0; v < (gr.whoop || 0); v++) {      // 「フゥー！」「キャー！」と、上がっていく1人ずつの声
+          var ws = Math.floor(Math.random() * (m - KSR * 0.6)), wl = Math.round(KSR * (0.25 + Math.random() * 0.3)), f1 = 420 + Math.random() * 380, f2 = f1 * (1.4 + Math.random() * 0.8), wp = 0, wa = 0.8 + Math.random() * 0.8;
+          for (i = 0; i < wl; i++) { w = i / wl; wp += (f1 + (f2 - f1) * Math.sqrt(w)) * (1 + 0.3 * (Math.random() - 0.5)) / KSR; if (wp >= 1) wp -= 1; x[ws + i] += (2 * wp - 1) * wa * Math.sin(Math.PI * Math.pow(w, 0.6)); }
+        }
+        gr.F.forEach(function (F) { kRes(x, yv, F[0], F[1], F[2]); });
+      });
+      x = new Float32Array(m); for (i = 0; i < m; i++) x[i] = Math.random() * 2 - 1;
+      d.nz.forEach(function (F) { kRes(x, yn, F[0], F[1], F[2]); });
+      rv = kRms(yv); rn = kRms(yn);
+      for (i = 0; i < m; i++) y[i] = yv[i] / rv * (1 - d.mix) + yn[i] / rn * d.mix;
+      if (d.wob) { var a = 1, da = 0, left = 0; for (i = 0; i < m; i++) { if (left <= 0) { left = Math.round(KSR * (0.08 + Math.random() * 0.1)); da = (1 - d.wob * Math.random() - a) / left; } y[i] *= a; a += da; left--; } }   // 人の波の波打ち
+    }
+    for (i = 0; i < n; i++) o[i] = y[i];
+    for (i = 0; i < xf; i++) { w = i / xf; o[i] = y[i] * Math.sqrt(w) + y[n + i] * Math.sqrt(1 - w); }      // くり返しのつなぎ目を、なめらかに
+    r = 0.25 / kRms(o); for (i = 0; i < n; i++) o[i] *= r;                                                    // 大きさをそろえる
+    kraw[name] = o; return o;
+  }
+  function kBuf(name) {
+    if (kbufCtx !== ctx) { kbufCtx = ctx; kbuf = {}; }
+    if (kbuf[name]) return kbuf[name];
+    var raw = kRaw(name), b = null, ch, i, m, p, q;
+    try { b = ctx.createBuffer(1, raw.length, KSR); b.getChannelData(0).set(raw); } catch (e) { b = null; }
+    if (!b) {                               // 22050Hz の入れ物を作れない古い端末: 端末の速さに引きのばして入れる
+      m = Math.round(raw.length * ctx.sampleRate / KSR); b = ctx.createBuffer(1, m, ctx.sampleRate); ch = b.getChannelData(0);
+      for (i = 0; i < m; i++) { p = i * KSR / ctx.sampleRate; q = Math.floor(p); ch[i] = raw[q % raw.length] + (raw[(q + 1) % raw.length] - raw[q % raw.length]) * (p - q); }
+    }
+    kbuf[name] = b; return b;
+  }
+  function kNbuf() {                        // noise() と同じ白い雑音（1秒）。まだ無ければ作る
+    if (!nbuf || nbufCtx !== ctx) { nbufCtx = ctx; nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); var ch = nbuf.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+    return nbuf;
+  }
+  function kSrc(t, d) { var s = ctx.createBufferSource(); s.buffer = kNbuf(); s.loop = true; s.start(t, Math.random() * 0.5); s.stop(t + d + 0.05); return s; }
+  // noise() と同じ形の雑音（立ち上がって、消える）。ちがいは1つだけ: 鳴り始める前の大きさを 0・フィルタの高さを始めから合わせてある。
+  // （noise() は、鳴り始めの時刻が音の刻みの区切りにちょうど重なると、最初の1点だけが素通しで出て「プチッ」となることがある。数えると、そこだけ飛び抜けて大きくなる）
+  function kNz(o) {
+    var t = ctx.currentTime + (o.at || 0), d = o.dur || 0.15, s = kSrc(t, d), f = kFil(o.type || 'bandpass', o.f || 2000, o.q || 0.8), g = ctx.createGain();
+    if (o.to) { f.frequency.setValueAtTime(o.f || 2000, t); f.frequency.exponentialRampToValueAtTime(o.to, t + d); }
+    g.gain.value = 0; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.25, t + (o.att || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(f); f.connect(g); g.connect(out);
+  }
+  function kLoop(name, t, d) { var s = ctx.createBufferSource(), b = kBuf(name); s.buffer = b; s.loop = true; s.start(t, Math.random() * (b.duration - 0.1)); s.stop(t + d + 0.05); return s; }
+  function kFil(type, f, q) { var x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q || 0.8; return x; }
+  function kAmp(pts, t, dst) {              // 大きさの形（[秒, 大きさ] を直線でつなぐ）
+    var g = ctx.createGain(), i; g.gain.value = 0; g.gain.setValueAtTime(pts[0][1], t + pts[0][0]);
+    for (i = 1; i < pts.length; i++) g.gain.linearRampToValueAtTime(pts[i][1], t + pts[i][0]);
+    g.connect(dst || out); return g;
+  }
+  function kSw(d, v, att, rel, wob) {       // ふくらんで消える形（att 秒で立ち上がり・rel 秒かけて消える・wob = 人の波のゆらぎ）
+    var e = Math.max(att + 0.02, d - rel), p = [[0, 0], [att, v]], t = att + 0.08;
+    for (; t < e - 0.03; t += 0.07 + Math.random() * 0.06) p.push([t, v * (1 - (wob || 0) * Math.random())]);
+    p.push([e, v * (1 - (wob || 0) * 0.4)], [Math.max(d, e + 0.02), 0]); return p;
+  }
+  function kPan(pts) {                      // 左右に動かす（使えない古い端末では、まん中のまま）
+    if (!ctx.createStereoPanner) return out;
+    var p = ctx.createStereoPanner(), t = ctx.currentTime, i; p.pan.setValueAtTime(pts[0][1], t + pts[0][0]);
+    for (i = 1; i < pts.length; i++) p.pan.linearRampToValueAtTime(pts[i][1], t + pts[i][0]);
+    p.connect(out); return p;
+  }
+  // ためた声・拍手を鳴らす。pts = 大きさの形・o.rate = 高さ（1 = そのまま。上げると若い声、下げると太い声）・o.rateTo = 終わりの高さ・o.fil = [種類, 高さ, 鋭さ, 終わりの高さ]
+  function kPlay(name, at, d, pts, o) {
+    o = o || {};
+    var t = ctx.currentTime + at, s = kLoop(name, t, d), g = kAmp(pts, t, o.dst), f;
+    s.playbackRate.setValueAtTime(o.rate || 1, t);
+    if (o.rateTo) s.playbackRate.exponentialRampToValueAtTime(o.rateTo, t + (o.rateDur || d));
+    if (o.fil) { f = kFil(o.fil[0], o.fil[1], o.fil[2]); if (o.fil[3]) { f.frequency.setValueAtTime(o.fil[1], t); f.frequency.exponentialRampToValueAtTime(o.fil[3], t + d); } s.connect(f); f.connect(g); } else s.connect(g);
+    return s;
+  }
+  // 雑音を、形を付けて長く鳴らす（雨・風）。fl = [[種類, 高さ, 鋭さ, [[秒, 高さ], ...]], ...]（並べて通す）
+  function kAir(at, d, pts, fl, dst) {
+    var t = ctx.currentTime + at, s = kSrc(t, d), g = kAmp(pts, t, dst);
+    fl.forEach(function (b) { var x = kFil(b[0], b[1], b[2]); if (b[3]) { x.frequency.setValueAtTime(b[1], t); b[3].forEach(function (p) { x.frequency.exponentialRampToValueAtTime(p[1], t + p[0]); }); } s.connect(x); x.connect(g); });
+  }
+  // 1つの発振器で、音を次々に鳴らす。ns = [[秒, 高さ, 長さ, 大きさ, 終わりの高さ], ...]（時刻の順。次の音が来たら、前の音は止まる）
+  function kSeq(type, ns, att, dst) {
+    var t0 = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), i, n, t, d, end = ns[0][0];
+    att = att || 0.006; o.type = type; g.gain.value = 0;
+    for (i = 0; i < ns.length; i++) {
+      n = ns[i]; t = t0 + n[0]; d = n[2]; if (i + 1 < ns.length) d = Math.min(d, ns[i + 1][0] - n[0] - 0.004);
+      if (d <= att + 0.004) continue;
+      o.frequency.setValueAtTime(n[1], t); if (n[4]) o.frequency.exponentialRampToValueAtTime(n[4], t + d);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(n[3], t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      end = n[0] + d;
+    }
+    o.connect(g); g.connect(dst || out); o.start(t0 + ns[0][0]); o.stop(t0 + end + 0.05);
+  }
+  // 雑音（または、ためた拍手 src）を、短い山の並びで鳴らす（手びょうし・太鼓のロール・ぱちぱち・足音）。ps = [[秒, 大きさ, 長さ], ...]（時刻の順）
+  function kHits(ps, fl, att, src) {
+    var t0 = ctx.currentTime, a = ps[0][0], last = ps[ps.length - 1], s = src ? kLoop(src, t0 + a, last[0] + last[2] - a) : kSrc(t0 + a, last[0] + last[2] - a), g = ctx.createGain(), i, p, t, d;
+    att = att || 0.002; g.gain.value = 0;
+    for (i = 0; i < ps.length; i++) {
+      p = ps[i]; t = t0 + p[0]; d = p[2]; if (i + 1 < ps.length) d = Math.min(d, ps[i + 1][0] - p[0] - 0.002);
+      if (d <= att + 0.002) continue;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p[1], t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    }
+    s.connect(g);      // 山の形を先に付けてから、フィルタへ（低い雑音を急に開くと「プチッ」と鳴るので）
+    if (fl && fl.length) fl.forEach(function (b) { var x = kFil(b[0], b[1], b[2]); g.connect(x); x.connect(out); }); else g.connect(out);
+  }
+  // 雑音の高さを動かして「シュルッ」「ひゅうっ」と飛ぶ音を、次々に鳴らす。ws = [[秒, 長さ, 始めの高さ, 終わりの高さ, 大きさ], ...]・flut = 1秒あたりのふるえ（紙テープのシュルシュル）
+  function kSweeps(ws, q, flut) {
+    var t0 = ctx.currentTime, last = ws[ws.length - 1], s = kSrc(t0 + ws[0][0], last[0] + last[1] - ws[0][0]), f = kFil('bandpass', ws[0][2], q), g = ctx.createGain();
+    g.gain.value = 0;
+    ws.forEach(function (w) {
+      var t = t0 + w[0], m, k;
+      f.frequency.setValueAtTime(w[2], t); f.frequency.exponentialRampToValueAtTime(w[3], t + w[1] - 0.004);
+      g.gain.setValueAtTime(0, t);
+      if (flut) { m = Math.max(3, Math.round(w[1] * flut)); for (k = 1; k <= m; k++) g.gain.linearRampToValueAtTime(w[4] * (k % 2 ? 1 : 0.4) * Math.sin(Math.PI * k / (m + 1)), t + (w[1] - 0.004) * k / (m + 1)); }
+      else g.gain.linearRampToValueAtTime(w[4], t + w[1] * 0.4);
+      g.gain.linearRampToValueAtTime(0, t + w[1] - 0.004);
+    });
+    s.connect(f); f.connect(g); g.connect(out);
+  }
+  // 金の鐘（のど自慢の鐘のような、管の鐘）。ns = [[秒, 高さ, 大きさ, 長さ], ...]。上の音ほど早く消える
+  var KCH = [[1, 0.4, 1], [2, 1, 0.9], [3, 0.55, 0.6], [4.17, 0.3, 0.4]];
+  function kChime(ns) { KCH.forEach(function (p) { kSeq('sine', ns.map(function (n) { return [n[0], n[1] * p[0], n[3] * p[2], n[2] * p[1]]; }), 0.004); }); }
+  // ラッパの合奏（同じリズムで動く声部を、1つのフィルタ・1つの大きさにまとめる）。ns = [[秒, 長さ, [高さ, 高さ, ...]], ...]
+  function kHorns(ns, vol, bright, att) {
+    var t0 = ctx.currentTime, nv = ns[0][2].length, lp = kFil('lowpass', bright, 0.9), g = ctx.createGain(), end = 0, v, i, o, n, t, d;
+    att = att || 0.022; g.gain.value = 0;
+    for (i = 0; i < ns.length; i++) {
+      n = ns[i]; t = t0 + n[0]; d = n[1]; if (i + 1 < ns.length) d = Math.min(d, ns[i + 1][0] - n[0] - 0.012);
+      lp.frequency.setValueAtTime(bright * 0.35, t); lp.frequency.exponentialRampToValueAtTime(bright, t + att * 2); lp.frequency.exponentialRampToValueAtTime(bright * 0.5, t + d);   // 吹き始めに明るく開く
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(vol * 0.7, t + d * 0.72); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      end = n[0] + d;
+    }
+    for (v = 0; v < nv; v++) {
+      o = ctx.createOscillator(); o.type = 'sawtooth';
+      for (i = 0; i < ns.length; i++) o.frequency.setValueAtTime(ns[i][2][v] * (1 + (v - 1) * 0.002), t0 + ns[i][0]);
+      o.connect(lp); o.start(t0 + ns[0][0]); o.stop(t0 + end + 0.05);
+    }
+    lp.connect(g); g.connect(out);
+  }
+  var KPEN = [2093, 2349, 2637, 3136, 3520, 4186], KDARK = [1865, 2637, 2794, 3729];      // きらきらの高さ（明るい＝ドレミソラド／いやな感じ＝にごる並び）
+  function kGlit(from, to, n, vol, set, dur, dst) {      // きらきら（2つの発振器を かわりばんこに鳴らす）
+    var a = [], b = [], i, s = set || KPEN;
+    for (i = 0; i < n; i++) (i % 2 ? b : a).push([from + (to - from) * (i + Math.random() * 0.6) / n, s[Math.floor(Math.random() * s.length)], dur || 0.24, (vol || 0.06) * (0.7 + Math.random() * 0.5)]);
+    if (a.length) kSeq('sine', a, 0.004, dst); if (b.length) kSeq('sine', b, 0.004, dst);
+  }
+  function kBoom(at, vol, dur) {            // 低い「ドーン」（スマホの小さなスピーカーでも分かるよう、少し上の高さから落とす）
+    tone({ f: 165, to: 40, at: at, dur: dur, vol: vol, att: 0.004 });
+    kNz({ f: 520, to: 110, at: at, dur: dur * 0.6, vol: vol * 0.9, type: 'lowpass', q: 0.7, att: 0.003 });
+  }
+  function kCoins(ts, vol) {                // メダルの「チャリン」。ts = [[秒, 高さの倍率], ...]（時刻の順。前の1枚の音は、次の1枚が当たった所で止まる＝チャリ・チャリ・チャリーン）
+    var a = [], b = [], c = [], tk = [];
+    ts.forEach(function (x, i) {
+      var t = x[0], u = x[1] * (0.985 + Math.random() * 0.03), r = i === ts.length - 1 ? 1 : 0.6;
+      tk.push([t, vol * 1.5, 0.016]);                                                         // 当たる「チャ」
+      a.push([t, 2100 * u, 0.045, vol * 0.8], [t + 0.05, 3140 * u, 0.46 * r, vol]);           // 「リン」の芯
+      b.push([t + 0.05, 4720 * u, 0.3 * r, vol * 0.5]); c.push([t + 0.05, 7030 * u, 0.16 * r, vol * 0.22]);   // 上で鳴る金属の音
+    });
+    kHits(tk, [['highpass', 4800, 0.7]], 0.001); kSeq('sine', a, 0.002); kSeq('sine', b, 0.002); kSeq('sine', c, 0.002);
+  }
+
+  // ----- 必殺技（15個）。fn(L, lv, w) = 元の音を作る（L = 長さ 秒・lv = 重ねの段・w = 歓声の大きさ）。返す値 = [低いドーンを置く時刻, 鐘を置く時刻] -----
+  // g = 元の音の大きさ・m = 段ごとの全体の大きさ（どちらも S.measureFx で数えて、今ある stageWin と同じくらいに合わせた）・mood = 段が上がった時の飾りの色（bright 明るい／dark いやな感じ／calm 静か）・use = 使う「ためた声」
+  var KL = [1.0, 1.3, 1.6, 2.0];            // 重ねの段ごとの長さ（1枚目〜4枚目）
+  var KLG = 0.5;                            // 飾り（きらきら・鐘・ファンファーレ・ドーン）の大きさ
+  var SK = {
+    // 親衛隊コール: そろった手びょうし＋「オイ！オイ！」→ まん中で歓声がはじける（動画: 赤い光が下から突き上がり、まん中あたりで紙吹雪がはじける）
+    sk_shineitai: { g: 0.483, m: [1, 1.022, 1.102, 1.166], mood: 'bright', use: ['oh', 'ih', 'clap', 'cheer'], fn: function (L, lv, w) {
+      var n = [2, 3, 3, 4][lv - 1], tb = L * 0.5, step = Math.min(0.4, (tb - 0.04) / (n - 1)), t0 = ctx.currentTime, cl = [], c2 = [], oh = [[0, 0]], ih = [[0, 0]], st = [], i, t, v, last, so, si;
+      for (i = 0; i < n; i++) {                                                                                                   // かけ声は、光がはじける所（まん中）に最後の1回が来るように並べる
+        t = tb - (n - 1 - i) * step; last = i === n - 1; v = 0.8 + 0.2 * i / (n - 1);
+        cl.push([t, 1.1 * v, 0.13]); c2.push([t, 0.3 * v, 0.07]);
+        oh.push([t, 0], [t + 0.02, 1.1 * v], [t + 0.08, 1.1 * v], [t + 0.125, 0]);                                                // 「オ」
+        ih.push([t + 0.075, 0], [t + 0.115, 1.1 * v], [t + (last ? 0.24 : 0.17), 0.9 * v], [t + (last ? 0.36 : 0.24), 0]);        // 「イ！」（最後の1回だけ長くのばす）
+        st.push([t, 125, 0.16, 0.5 * v, 55]);
+      }
+      for (t = tb + step, i = 0; t < L - 0.16; t += step, i++) { cl.push([t, Math.max(0.3, 0.6 - 0.1 * i), 0.12]); c2.push([t, 0.16, 0.06]); }   // 歓声の下で、手びょうしは続く
+      kHits(cl, null, 0.003, 'clap'); kHits(c2, [['bandpass', 1500, 1.1]], 0.002);                                               // そろった手びょうし（大ぜいの手＋芯）
+      so = kPlay('oh', 0, tb + 0.4, oh); si = kPlay('ih', 0, tb + 0.4, ih);
+      for (i = 0; i < n; i++) [so, si].forEach(function (s) { var u = t0 + tb - (n - 1 - i) * step; s.playbackRate.setValueAtTime(1.07 + i * 0.015, u); s.playbackRate.linearRampToValueAtTime(0.95 + i * 0.015, u + 0.26); });   // 1回ごとに高さが少し下がる（人が叫ぶ時の形）・回を追って少し高く
+      kSeq('sine', st, 0.004);                                                                                                    // 足ぶみ（低いドン）
+      kPlay('cheer', tb + 0.08, L - tb - 0.08, kSw(L - tb - 0.08, 0.45 * w, 0.07, 0.2, 0.3), { rate: 1.25 });                     // はじける歓声
+      return [tb, tb];
+    } },
+    // 古参ファンの底力: 灯りが1つ「ポッ」→ 低く太い「おおー」が、じわっと大きくなる（動画: 琥珀色の灯りが1つ灯り、じわっと大きくなって、6割あたりで火の粉になって広がる）
+    sk_kosan: { g: 0.531, m: [1, 1.068, 0.921, 1.183], mood: 'bright', crowd: 'oh', crate: 0.9, use: ['oh', 'cheer'], fn: function (L, lv, w) {
+      var tk = L * 0.6;
+      mar(196, L * 0.1, 0.14, 0.3);                                                                                                  // 灯りが「ポッ」
+      kPlay('oh', 0.05, L - 0.05, [[0, 0], [L * 0.25, 0.28 * w], [tk, 0.9 * w], [L * 0.8, 0.8 * w], [L - 0.05, 0]], { rate: 0.78, rateTo: 0.86 });   // 低く太い声
+      kPlay('cheer', 0.2, L - 0.2, [[0, 0], [L * 0.5, 0.4 * w], [L * 0.68, 0.36 * w], [L - 0.2, 0]], { rate: 0.72, fil: ['lowpass', 800, 0.7, 2400] });   // こもった歓声が、だんだん開く
+      [130.8, 196, 329.6].forEach(function (f) { tone({ f: f, dur: L * 1.05, vol: 0.09, type: 'triangle', att: L * 0.58 }); });         // 暖かい和音がふくらむ
+      tone({ f: 115, to: 55, at: tk, dur: 0.32, vol: 0.4, att: 0.004 });                                                              // 灯りがはじける所で、底からの「ドン」
+      return [tk, tk];
+    } },
+    // ペンライトの海: 高い光の粒が左右にゆれる＋やわらかい歓声（動画: 色とりどりの光の点が、左右に波打つ）
+    sk_penlight: { g: 1.232, m: [1, 1.012, 0.831, 0.954], mood: 'bright', use: ['cheer'], fn: function (L, lv, w) {
+      var lo = [1046.5, 1318.5, 1568, 1760, 2093], hi = [1568, 2093, 2349, 2637, 3136], vs = [[], [], [], []], t, k = 0, sw, pa = [[0, -0.75]], pb = [[0, 0.75]], da, db;
+      for (t = 0.02; t < L - 0.22; t += 0.0575, k++) {                                                                              // 4つの発振器で順番に鳴らす（1つ1つの粒が、0.2秒ほど尾を引く）
+        sw = 0.5 + 0.5 * Math.sin(2 * Math.PI * 1.35 * t);                                                                          // 左右のゆれ（1秒に1.35往復）
+        vs[k % 4].push(k % 2 ? [t, hi[Math.floor(Math.random() * 5)], 0.26, 0.06 + 0.12 * (1 - sw)] : [t, lo[Math.floor(Math.random() * 5)], 0.28, 0.07 + 0.13 * sw]);
+      }
+      for (t = 0.37; t < L + 0.4; t += 0.37) { pa.push([t, pa.length % 2 ? 0.75 : -0.75]); pb.push([t, pb.length % 2 ? -0.75 : 0.75]); }
+      da = kPan(pa); db = kPan(pb);
+      vs.forEach(function (v, i) { if (v.length) kSeq('sine', v, 0.004, i % 2 ? db : da); });                                       // 低めの粒は左から、高めの粒は右から、入れかわる
+      kPlay('cheer', 0.08, L - 0.08, kSw(L - 0.08, 0.26 * w, 0.32, 0.35, 0.3), { rate: 1.12, fil: ['lowpass', 1600, 0.6] });         // やわらかい歓声
+      pad([523.3, 784], 0, L, 0.03, 'sine');
+      return [0.05, L * 0.3];
+    } },
+    // 紙テープの雨: シュルシュルと飛ぶ音がいくつも＋昭和のコンサートの黄色い歓声（動画: 紙テープが下から上へ何十本も投げこまれ、ひらひら落ちる）
+    sk_kamitape: { g: 0.617, m: [1, 1.016, 0.881, 0.976], mood: 'bright', crate: 1.6, use: ['cheer'], fn: function (L, lv, w) {
+      var a = [], b = [], t, k = 0;
+      for (t = 0; t < L - 0.3; t += 0.21, k++) {
+        a.push(t < L * 0.55 ? [t, 0.19, 650, 3900, 1.3] : [t, 0.2, 3400, 1300, 0.8]);                                               // 前半 = 投げ上げる（上がる）／後半 = ひらひら落ちる（下がる）
+        b.push(t < L * 0.55 ? [t + 0.1, 0.2, 900, 4800, 1.1] : [t + 0.1, 0.2, 4200, 1600, 0.65]);
+      }
+      kSweeps(a, 3.4, 42); kSweeps(b, 3.8, 48);
+      kPlay('cheer', 0.14, L - 0.14, kSw(L - 0.14, 0.42 * w, 0.16, 0.3, 0.3), { rate: 1.65, fil: ['highpass', 700, 0.7] });         // 黄色い歓声（声の高さを上げる）
+      tone({ f: 1250, to: 1650, at: 0.24, dur: 0.28, vol: 0.035, type: 'triangle', att: 0.04 }); tone({ f: 1480, to: 1900, at: 0.5, dur: 0.3, vol: 0.03, type: 'triangle', att: 0.05 });   // 「キャー」の芯
+      return [0.02, L * 0.35];
+    } },
+    // 大御所あらわる: どよめき「おおー」→ 重いファンファーレ（動画: 太い金色のスポットライトが降り、足もとに煙。まん中あたりから大階段が見えてくる）
+    sk_ogosho: { g: 0.556, m: [1, 1.119, 0.972, 1.01], mood: 'bright', use: ['oh', 'cheer'], fn: function (L, lv, w) {
+      var td = L * 0.5 - 0.04, tf = td - 0.1;                                                                                           // 大階段が見えてくる まん中で「ターン」が鳴るように
+      kPlay('oh', 0, td + 0.14, [[0, 0], [0.1, 0.5 * w], [td * 0.75, 0.9 * w], [td + 0.14, 0]], { rate: 0.9, rateTo: 1.05 });          // どよめき（少しずつ高く、大きく）
+      kPlay('cheer', 0.04, td + 0.1, [[0, 0], [td * 0.7, 0.3 * w], [td + 0.1, 0]], { rate: 0.8, fil: ['lowpass', 1500, 0.7] });
+      kHorns([[tf, 0.12, [98, 146.8, 196, 246.9]], [tf + 0.14, L - tf - 0.04, [130.8, 196, 261.6, 329.6]]], 0.11, 1700, 0.03);        // 重いラッパ「タ・ターン」
+      kSeq('sine', [[tf, 100, 0.13, 0.42, 62], [tf + 0.14, 132, 0.5, 0.5, 60]], 0.004);                                              // 大太鼓「ド・ドーン」
+      kNz({ f: 5600, at: tf + 0.14, dur: Math.min(0.7, L - tf), vol: 0.1, type: 'highpass', att: 0.004 });                         // シンバル
+      return [tf + 0.14, tf + 0.14];
+    } },
+    // ラストコンサート: 静かな鐘とピアノのような余韻 → あたたかい拍手（動画: 白いスポットライト1本。花びらが静かに舞い、最後に光がふわっと広がる）
+    sk_last: { g: 0.574, m: [1, 1.054, 0.887, 1.07], mood: 'calm', boom: 0.28, crowd: 'clap', crate: 1, use: ['clap'], fn: function (L, lv, w) {
+      tone({ f: 1318.5, dur: 0.9, vol: 0.1, att: 0.004 }); tone({ f: 1318.5 * 2.76, dur: 0.4, vol: 0.022, att: 0.003 });               // 静かな鐘
+      [[220, 0, 0.17], [329.6, 0.02, 0.15], [523.3, 0.17, 0.16], [659.3, 0.31, 0.13]].forEach(function (x) {                          // ピアノのような音（ラ・ミ → ド → ミ。少しさびしい和音）
+        tone({ f: x[0], at: x[1], dur: 1.0, vol: x[2], att: 0.005 }); tone({ f: x[0], at: x[1], dur: 0.4, vol: x[2] * 0.3, type: 'triangle', att: 0.004 });
+      });
+      kPlay('clap', 0.3, L - 0.3, kSw(L - 0.3, 0.6 * w, Math.max(0.2, L * 0.58 - 0.3), 0.3, 0.15), { fil: ['lowpass', 3600, 0.5] });   // あたたかい拍手（光がふわっと広がる所で、いちばん大きく。高い所を少し丸める）
+      pad([261.6, 392], 0.3, L - 0.25, 0.05, 'sine');                                                                                // 拍手の下で、明るい和音へ
+      return [0.32, 0.02];
+    } },
+    // 国民的大合唱: 大ぜいが「アー」と歌う和音がふくらむ（動画: 白と金の光が中央から外へ灯っていき、光の海になってゆれる）
+    sk_gassho: { g: 0.398, m: [1, 1.091, 1.068, 1.298], mood: 'bright', use: ['choir', 'cheer'], fn: function (L, lv, w) {
+      kPlay('choir', 0, L, [[0, 0], [0.12, 0.3], [L * 0.6, 1], [L * 0.82, 0.92], [L, 0]], { rate: 0.975, rateTo: 1, rateDur: 0.22, fil: ['lowpass', 900, 0.7, 5200] });   // 歌い出しは少し下から。口がだんだん開く
+      kPlay('choir', L * 0.25, L * 0.75, [[0, 0], [L * 0.3, 0.6], [L * 0.55, 0.6], [L * 0.75, 0]], { fil: ['highpass', 520, 0.7] });                                     // 後から加わる人たち
+      tone({ f: 130.8, dur: L * 1.05, vol: 0.14, type: 'triangle', att: L * 0.55 }); tone({ f: 65.4, dur: L, vol: 0.16, att: L * 0.55 });
+      kNz({ f: 6000, at: L * 0.15, dur: L * 0.6, vol: 0.05, type: 'highpass', att: L * 0.42 });                                   // 山場へ向けてふくらむ空気
+      return [L * 0.58, L * 0.58];
+    } },
+    // 伝説の一夜: 一瞬の静けさ → 雷のような大歓声と金の鐘
+    sk_densetsu: { g: 0.485, m: [1, 0.996, 0.822, 0.877], mood: 'bright', use: ['cheer', 'clap'], fn: function (L, lv, w) {
+      var ts = 0.26, d = L - ts;
+      tone({ f: 2637, dur: 0.27, vol: 0.02, att: 0.05 }); kNz({ f: 700, to: 2600, dur: 0.25, vol: 0.05, q: 1.2, att: 0.22 });       // 静けさ（息をのむ）
+      kPlay('cheer', ts, d, kSw(d, 0.8 * w, 0.025, 0.35, 0.2), { rate: 1.02 });                                                      // 大歓声
+      kPlay('cheer', ts, d, kSw(d, 0.55 * w, 0.02, 0.4, 0.3), { rate: 0.55, fil: ['lowpass', 750, 0.7] });                            // 雷のような低いうなり
+      kPlay('clap', ts + 0.04, d - 0.04, kSw(d - 0.04, 0.35 * w, 0.1, 0.3, 0.1));
+      kNz({ f: 380, to: 90, at: ts, dur: 0.5, vol: 0.5, type: 'lowpass', q: 0.7, att: 0.003 }); tone({ f: 150, to: 42, at: ts, dur: 0.45, vol: 0.5, att: 0.003 });   // ドカン
+      kChime([[ts, 784, 0.19, 0.5], [ts + 0.2, 1046.5, 0.21, 1.2]]);                                                                 // 金の鐘
+      return [ts, ts + 0.42];
+    } },
+    // ヤジ: 低い「ブー」のうねり（動画: 紫と黄色のギザギザの輪が、上から3つ続けて飛んでくる）
+    sk_yaji: { g: 0.415, m: [1, 1.041, 0.821, 0.905], mood: 'dark', crowd: 'boo', crate: 0.9, use: ['boo'], fn: function (L, lv, w) {
+      var p = [[0, 0]], th = [], hs = [], t, k = 0;
+      for (t = 0.1; t < L - 0.25; t += 0.28, k++) { p.push([t, w], [t + 0.16, 0.5 * w]); th.push([t - 0.04, 165 - k * 8, 0.17, 0.3, 78]); hs.push([t - 0.04, 0.5, 0.15]); }   // うねり（0.28秒ごとに押し寄せる）
+      p.push([L - 0.12, 0.6 * w], [L, 0]);
+      kPlay('boo', 0, L, p, { rate: 1.05, rateTo: 0.9 });                                                                            // ブー（だんだん低く）
+      kPlay('boo', 0.06, L - 0.06, kSw(L - 0.06, 0.6 * w, 0.12, 0.25, 0.35), { rate: 0.76 });                                        // もっと低い声の重なり
+      tone({ f: 131, to: 122, dur: L, vol: 0.1, type: 'triangle', att: 0.1 }); tone({ f: 139, to: 129, dur: L, vol: 0.1, type: 'triangle', att: 0.1 });   // にごった低い音（半音ずれで、うなる）
+      kSeq('triangle', th, 0.005); kHits(hs, [['bandpass', 420, 1.1]], 0.004);                                                       // 輪が当たる「ズン」
+      return [0.06, 0.06];
+    } },
+    // ゲリラ豪雨: ザーッという雨と、雷2回（動画: 激しい雨が斜めに降り、稲妻が2回光る。小さいのが始めのほう、大きいのが6割あたり）
+    sk_gouu: { g: 0.478, m: [1, 1.056, 1.065, 1.194], mood: 'dark', crowd: 'oh', crate: 0.85, use: ['oh'], fn: function (L, lv, w) {
+      var t1 = 0.02 + L * 0.15, t2 = L * 0.62, R = L - t2, dr = [], th, t;
+      kAir(0, L, [[0, 0], [0.06, 0.3], [L * 0.5, 0.25], [L - 0.3, 0.27], [L, 0]], [['highpass', 2400, 0.5], ['bandpass', 1400, 0.5]]);   // 雨（いきなり降り出す）
+      for (t = 0.03; t < L - 0.15; t += 0.03 + Math.random() * 0.06) dr.push([t, 0.1 + Math.random() * 0.2, 0.02]);
+      kHits(dr, [['highpass', 5200, 0.7]], 0.001);                                                                                   // しぶき
+      th = [[t1, 2.2, 0.11], [t1 + 0.115, 1.3, 0.1], [t1 + 0.22, 0.9, 0.14], [t2, 2.8, 0.13], [t2 + 0.135, 1.8, 0.12], [t2 + 0.26, 1.2, R < 0.5 ? Math.max(0.08, R - 0.28) : 0.1]];
+      if (R >= 0.5) th.push([t2 + 0.365, 0.8, R - 0.385]);
+      kHits(th, [['lowpass', 190, 0.8], ['bandpass', 430, 0.8]], 0.006);                                                             // 雷のゴロゴロ（1回目は小さめ・2回目が大きい）
+      kHits([[t1, 0.5, 0.06], [t2, 0.62, 0.07]], [['bandpass', 2200, 0.7]], 0.001);                                                  // 雷のバリッ
+      kSeq('sine', [[t1, 92, 0.34, 0.45, 40], [t2, 104, Math.max(0.3, R), 0.55, 36]], 0.004);                                        // 地ひびき
+      return [t2, t2];
+    } },
+    // 推し変: 歓声が上から下へ、すーっと移っていく → きらっ（動画: ピンクの光の粒が渦を巻いて流れ落ち、下で1つの光にまとまる）
+    sk_oshihen: { g: 0.58, m: [1, 1.041, 0.909, 0.963], mood: 'bright', use: ['cheer'], fn: function (L, lv, w) {
+      var tk = L * 0.72, run = [2093, 1760, 1568, 1318.5, 1174.7, 1046.5, 880, 784, 659.3, 587.3, 523.3], a = [], b = [];
+      kPlay('cheer', 0, L * 0.82, [[0, 0], [0.07, 0.9 * w], [L * 0.5, 0.8 * w], [L * 0.82, 0]], { rate: 1.6, rateTo: 0.78, fil: ['bandpass', 3200, 0.9, 800] });   // 歓声が、高い所から低い所へ流れる
+      kSweeps([[0.02, L * 0.7, 4200, 700, 0.25]], 2.5);                                                                              // すーっ
+      run.forEach(function (f, i) { var t = 0.04 + i * (tk - 0.1) / run.length; (i % 2 ? b : a).push([t, f * 2, 0.2, 0.12]); });
+      kSeq('sine', a, 0.004); kSeq('sine', b, 0.004);                                                                                // 流れ落ちる光の粒
+      kPlay('cheer', tk - 0.08, L - tk + 0.08, [[0, 0], [0.12, 0.5 * w], [L - tk - 0.07, 0.36 * w], [L - tk + 0.08, 0]], { rate: 0.9 });   // こちら側に着いた歓声
+      bell(1976, tk, 0.14, 0.42); bell(2637, tk + 0.035, 0.11, 0.36); kNz({ f: 7000, at: tk, dur: 0.1, vol: 0.07, type: 'highpass', att: 0.002 });   // きらっ
+      return [tk, tk];
+    } },
+    // ファンの大移動: 大ぜいの足音「ゴゴゴ」＋歓声が大きく移る（動画: 金色の光の川が上から下へ太く流れ落ち、まん中あたりで下に着いて、大きく渦を巻く）
+    sk_daiidou: { g: 0.551, m: [1, 1.038, 0.951, 0.982], mood: 'bright', use: ['cheer', 'oh'], fn: function (L, lv, w) {
+      var tk = L * 0.52, te = L * 0.88, fs = [], st = [], t, k;
+      for (t = 0; t < te; t += 0.055 + Math.random() * 0.03) { k = (0.45 + 0.55 * Math.min(1, t / (L * 0.3))) * (t > tk ? 1 - 0.5 * (t - tk) / (te - tk) : 1); fs.push([t, (1.4 + Math.random() * 1.4) * k, 0.07]); st.push([t, 100 + Math.random() * 50, 0.065, (0.22 + Math.random() * 0.14) * k, 62]); }   // だんだん近づいてきて、着いた後は静まっていく
+      kHits(fs, [['lowpass', 150, 0.9], ['bandpass', 340, 1]], 0.006); kSeq('sine', st, 0.005);                                      // 足音（細かい低い音の群れ）
+      tone({ f: 60, to: 48, dur: L, vol: 0.3, att: L * 0.3 });
+      kPlay('cheer', 0.03, L * 0.62, [[0, 0], [0.12, 0.6 * w], [L * 0.4, 0.85 * w], [L * 0.62, 0]], { rate: 1.4, rateTo: 0.72, fil: ['bandpass', 2600, 0.7, 700] });   // 歓声が大きく移る
+      kPlay('oh', 0.1, L * 0.56, [[0, 0], [L * 0.3, 0.5 * w], [L * 0.56, 0]], { rate: 1.2, rateTo: 0.72 });
+      kPlay('cheer', tk - 0.05, L - tk + 0.05, [[0, 0], [0.1, 0.6 * w], [(L - tk) * 0.6, 0.5 * w], [L - tk + 0.05, 0]], { rate: 0.85 });   // こちら側で渦になる
+      tone({ f: 130, to: 48, at: tk, dur: 0.3, vol: 0.45, att: 0.003 }); bell(1568, tk, 0.13, 0.45); kNz({ f: 6500, at: tk, dur: 0.14, vol: 0.07, type: 'highpass', att: 0.002 });   // 光の川が着いた「ドン」
+      return [tk, tk];
+    } },
+    // どこ吹く風（よける）: 風がひゅうっと吹き抜ける＋軽い鈴（動画: 白と若草色の風の筋が左から右へ吹き抜け、木の葉が舞う）
+    sk_dokofuku: { g: 0.544, m: [1, 1.081, 1.03, 1.088], mood: 'calm', fan: 'bright', crowd: 'cheer', crate: 1.2, use: ['cheer'], fn: function (L, lv, w) {
+      var pn = kPan([[0, -0.8], [L * 0.7, 0.8]]), n = Math.max(3, Math.round(L * 3.4)), a = [], b = [], c = [], i, t, f, set = [3136, 3520, 4186, 2637, 3520, 2793.8, 4186];
+      kAir(0, L, [[0, 0], [L * 0.28, 3], [L * 0.52, 1.6], [L, 0]], [['bandpass', 480, 5, [[L * 0.33, 2000], [L * 0.98, 800]]]], pn);     // ひゅうっ（左から右へ）
+      kAir(0.03, L * 0.8, [[0, 0], [L * 0.3, 0.22], [L * 0.8, 0]], [['highpass', 4200, 0.6]], pn);                                                    // 空気の音
+      kAir(L * 0.44, L * 0.56, [[0, 0], [L * 0.18, 1.6], [L * 0.56, 0]], [['bandpass', 650, 4.5, [[L * 0.22, 1500], [L * 0.56, 700]]]], pn);               // 2つめの小さな風
+      for (i = 0; i < n; i++) { t = 0.24 + i * (L - 0.42) / n + Math.random() * 0.04; f = set[i % set.length]; (i % 2 ? b : a).push([t, f, 0.45, 0.09]); c.push([t, f * 2.4, 0.09, 0.02]); }
+      kSeq('sine', a, 0.003); kSeq('sine', b, 0.003); kSeq('sine', c, 0.002);                                                                        // 軽い鈴（風鈴のように）
+      return [0.05, L * 0.3];
+    } },
+    // 鉄壁の親衛隊（受ける）: 盾が現れる → ガーンと受ける金属の音 → 「おー！」（動画: 青白い六角形の光の盾が現れ、まん中の少し手前で赤い光を受け止めて、火花と波紋）
+    sk_teppeki: { g: 0.721, m: [1, 1.009, 0.876, 1.188], mood: 'bright', crowd: 'oh', crate: 1.0, use: ['oh', 'cheer'], fn: function (L, lv, w) {
+      var ti = L * 0.45, r = 0.75 + L * 0.25, d = L - ti - 0.2;
+      kSweeps([[L * 0.08, L * 0.3, 600, 3000, 0.8]], 3); tone({ f: 330, to: 660, at: L * 0.08, dur: L * 0.32, vol: 0.13, type: 'triangle', att: L * 0.2 });   // 光の盾が「ブゥン」と現れる
+      [[1, 0.2, 0.75], [1.58, 0.19, 0.62], [2.27, 0.15, 0.5], [3.1, 0.11, 0.4]].forEach(function (p) { tone({ f: 331 * p[0], at: ti, dur: Math.min(p[2] * r, L - ti + 0.08), vol: p[1], att: 0.002 }); });   // ガーン（金属の板のような、にごった響き）
+      kNz({ f: 2500, at: ti, dur: 0.05, vol: 0.42, q: 0.7, att: 0.001 }); kNz({ f: 6000, at: ti, dur: 0.26, vol: 0.09, type: 'highpass', att: 0.002 });
+      tone({ f: 150, to: 50, at: ti, dur: 0.26, vol: 0.5, att: 0.002 });                                                                              // 受け止めた重み
+      kPlay('oh', ti + 0.2, d, [[0, 0], [0.07, 0.9 * w], [d * 0.55, 0.72 * w], [d, 0]], { rate: 0.97, rateTo: 1.1 });                                  // 「おー！」
+      kPlay('oh', ti + 0.22, d - 0.02, [[0, 0], [0.08, 0.5 * w], [d - 0.02, 0]], { rate: 0.78 });
+      kPlay('cheer', ti + 0.23, d - 0.03, kSw(d - 0.03, 0.25 * w, 0.1, 0.25, 0.3), { rate: 1.1 });
+      return [ti, ti + 0.24];
+    } },
+    // 神対応（はね返す）: 光の輪が現れる → キラーンと跳ね返す高い音 → 上へ抜ける（動画: 金と白の光の輪が現れ、まん中あたりで紫の光を鏡のように跳ね返して、上へ撃ち返す）
+    sk_kamitaiou: { g: 1.013, m: [1, 1.045, 0.936, 1.314], mood: 'bright', crate: 1.3, use: ['cheer'], fn: function (L, lv, w) {
+      var ta = L * 0.1, tr = L * 0.53, tu = tr + 0.12, du = 0.16 + L * 0.14, d = L - tr - 0.1, bd = Math.min(0.75, L - tr + 0.1), up = [], i;
+      kSeq('sine', [[ta, 1046.5, 0.3, 0.13], [ta + 0.09, 1568, 0.3, 0.11], [tr, 1568, 0.022, 0.08], [tr + 0.02, 2093, 0.022, 0.08], [tr + 0.04, 2637, 0.03, 0.08]], 0.002);   // 光の輪が現れる「ポワン」→ はね返す「キラ」
+      bell(2093, tr + 0.055, 0.12, bd); bell(3136, tr + 0.07, 0.085, bd * 0.8); kNz({ f: 6500, at: tr + 0.05, dur: 0.24, vol: 0.08, type: 'highpass', att: 0.004 });   // ーン
+      kSweeps([[L * 0.3, L * 0.22, 3200, 900, 0.6], [tu, du, 1100, 6500, 0.7]], 3);                                                                   // 紫の光が降ってくる「ひゅー」→ 上へ撃ち返す
+      tone({ f: 1318.5, to: 4186, at: tu, dur: du, vol: 0.05, att: 0.05 });
+      for (i = 0; i < 6; i++) up.push([tu + 0.03 + i * du / 6, [1568, 2093, 2637, 3136, 3520, 4186][i], 0.12, 0.08]);
+      kSeq('sine', up, 0.003);                                                                                                                        // 光の粒が上へのぼる
+      kPlay('cheer', tr + 0.1, d, kSw(d, 0.44 * w, 0.1, 0.25, 0.3), { rate: 1.3 });                                                                   // 「わぁっ」
+      return [tr, tr + 0.1];
+    } }
+  };
+  // 重ねの段・レア度の飾り: 2枚目 = 高い所にきらきら／3枚目 = 金の鐘と歓声／4枚目 = 最後に短いファンファーレ／SSSR = 低い「ドーン」
+  function kLayers(L, lv, rar, sk, at) {
+    var mood = sk.mood, tf = L - 0.8, tb = at[1], d;
+    if (lv >= 2) kGlit(Math.min(0.3, L * 0.3), L - 0.14, [0, 6, 9, 12][lv - 1], mood === 'bright' ? 0.06 : 0.045, mood === 'dark' ? KDARK : KPEN, mood === 'dark' ? 0.1 : 0.24);
+    if (lv >= 3) {
+      if (mood === 'dark') kChime([[tb, 196, 0.22, Math.min(1.3, L - tb + 0.25)]]);                                               // いやな技は、低く重い鐘「ゴーン」
+      else if (mood === 'calm') kChime([[tb, 659.3, 0.11, Math.min(1.1, L - tb + 0.25)]]);                                        // 静かな技は、やさしい鐘を1つ
+      else kChime([[tb, 784, 0.15, 0.4], [tb + 0.16, 1046.5, 0.17, Math.min(1.1, L - tb + 0.1)]]);                               // 金の鐘「キン・コーン」
+      d = (lv >= 4 ? Math.max(tb + 0.5, tf + 0.3) : L) - tb - 0.06;                                    // 4枚目は、ファンファーレに場所をゆずって早めに引く
+      kPlay(sk.crowd || 'cheer', tb + 0.06, d, kSw(d, 0.4, 0.12, 0.3, 0.3), { rate: sk.crate || 1.1 });   // 歓声（ヤジはブーイング・ラストコンサートは拍手）を足す
+    }
+    if (lv >= 4) {
+      mood = sk.fan || mood;
+      if (mood === 'dark') { kHorns([[tf, 0.1, [207.7, 261.6, 349.2]], [tf + 0.13, 0.1, [207.7, 261.6, 349.2]], [tf + 0.27, 0.6, [196, 261.6, 311.1]]], 0.155, 1400); kNz({ f: 5200, at: tf + 0.27, dur: 0.45, vol: 0.07, type: 'highpass', att: 0.004 }); }   // 暗いラッパ「ダ・ダ・ダーン」
+      else if (mood === 'calm') kHorns([[tf, 0.34, [220, 261.6, 349.2]], [tf + 0.36, 0.52, [196, 261.6, 329.6]]], 0.125, 1000, 0.06);                                                                                      // やわらかいホルン（おごそかに終わる）
+      else { kHorns([[tf, 0.1, [392, 523.3, 659.3]], [tf + 0.13, 0.1, [392, 523.3, 659.3]], [tf + 0.27, 0.6, [523.3, 659.3, 784]]], 0.145, 2600); kNz({ f: 6000, at: tf + 0.27, dur: 0.5, vol: 0.09, type: 'highpass', att: 0.003 }); }   // ファンファーレ「タ・タ・ターン」
+    }
+    if (rar === 'SSSR') kBoom(at[0], sk.boom || 0.45, Math.max(0.5, Math.min(0.9, L - at[0] + 0.15)));
+  }
+
+  // ----- SSSR の演出・メダルの音（S.play で鳴らす。arg は medal と sssrFlap だけ使う）-----
+  var FX = {
+    // ドラムロール（1.6秒・だんだん大きく。最後は「タッ」と止まる）
+    sssrRoll: { g: 1.236, use: [], fn: function () {
+      var D = 1.6, ps = [], bs = [], t = 0, i = 0, v;
+      while (t < D - 0.03) { v = (0.1 + 0.4 * Math.pow(t / D, 1.3)) * (i % 2 ? 0.8 : 1) * (0.9 + Math.random() * 0.2); ps.push([t, v, 0.034]); if (i % 2 === 0) bs.push([t, 192, 0.03, v * 0.3, 165]); t += 0.037 - 0.009 * (t / D) + (Math.random() - 0.5) * 0.004; i++; }
+      ps.push([D, 0.5, 0.09]); bs.push([D, 200, 0.08, 0.2, 150]);
+      kHits(ps, [['bandpass', 2800, 0.45]], 0.0015); kSeq('triangle', bs, 0.002);                                                    // 小太鼓のロール（1打ちずつ＋胴）
+      kAir(0, D + 0.02, [[0, 0.03], [D * 0.5, 0.09], [D - 0.02, 0.22], [D + 0.02, 0]], [['bandpass', 3200, 0.5]]);                   // 響き線の「ザーッ」（打ちと打ちの間をつなぐ）
+      tone({ f: 82, to: 98, dur: D, vol: 0.2, type: 'triangle', att: D * 0.9 });                                                     // 下でふくらむ低い音
+      kNz({ f: 500, to: 2600, dur: D, vol: 0.05, q: 0.8, att: D * 0.92 });                                                         // 期待の空気
+    } },
+    // ランキング板が1枚「パタッ」と回る（arg = 何枚目か。回るほど、少しずつ高くなる）
+    sssrFlap: { g: 2.637, use: [], fn: function (k) {
+      var up = (1 + Math.min(0.3, (k || 0) * 0.015)) * (0.97 + Math.random() * 0.06);
+      kNz({ f: 2600 * up, dur: 0.024, vol: 0.5, q: 1.2, att: 0.001 }); kNz({ f: 1700 * up, at: 0.036, dur: 0.045, vol: 0.42, q: 1.5, att: 0.001 });      // パ・タッ（板どうしが当たる）
+      tone({ f: 520 * up, to: 300, dur: 0.05, vol: 0.13, type: 'triangle', att: 0.002 }); tone({ f: 400 * up, to: 240, at: 0.036, dur: 0.055, vol: 0.11, type: 'triangle', att: 0.002 });   // 板の胴（スマホでも聞こえる高さ）
+    } },
+    // 「第1位！」: ジャ・ジャーン＋大歓声＋花火3発（約2.5秒）
+    sssrNo1: { g: 0.462, use: ['cheer', 'clap'], fn: function () {
+      var fw = [0.62, 1.16, 1.66], ck = [], t, j;
+      kHorns([[0, 0.11, [261.6, 329.6, 392, 523.3]], [0.14, 1.75, [329.6, 392, 523.3, 659.3]]], 0.1, 2700);                         // ジャ・ジャーン
+      kHorns([[0, 0.11, [65.4, 130.8]], [0.14, 1.6, [65.4, 130.8]]], 0.13, 800);
+      kNz({ f: 6500, to: 4200, at: 0.14, dur: 1.3, vol: 0.17, type: 'highpass', q: 0.4 }); kNz({ f: 9000, at: 0.14, dur: 0.12, vol: 0.136, type: 'highpass' }); kBoom(0.14, 0.45, 0.9);   // シンバル・ドーン
+      tone({ f: 120, to: 60, dur: 0.13, vol: 0.4, att: 0.003 });
+      kPlay('cheer', 0.12, 2.4, kSw(2.4, 0.75, 0.4, 0.6, 0.25), { rate: 1.05 });                                                     // 大歓声
+      kPlay('cheer', 0.2, 2.25, kSw(2.25, 0.4, 0.45, 0.6, 0.3), { rate: 1.5, fil: ['highpass', 900, 0.7] });
+      kPlay('clap', 0.3, 2.2, kSw(2.2, 0.4, 0.5, 0.6, 0.1));                                                                         // 拍手
+      kSeq('sine', fw.map(function (x, i) { return [x, 135 - i * 8, 0.32, 0.5, 44]; }), 0.003);                                      // 花火の「ドン」
+      kHits(fw.map(function (x) { return [x, 0.6, 0.2]; }), [['lowpass', 520, 0.7]], 0.003);
+      fw.forEach(function (x) { for (j = 0, t = x + 0.1; j < 9; j++, t += 0.02 + Math.random() * 0.035) ck.push([t, 0.25 + Math.random() * 0.45, 0.02]); });
+      kHits(ck, [['highpass', 4200, 0.7]], 0.001);                                                                                   // 花火の「パラパラ」
+      kChime([[0.14, 784, 0.13, 0.5], [0.42, 1046.5, 0.14, 1.3]]); kGlit(0.5, 2.2, 12, 0.05);                                        // 金の鐘ときらきら
+      return 2.5;
+    } },
+    // メダルをもらった「チャリン」（arg = 枚数の段 1〜3。多いほど華やか）
+    medal: { g: 1.245, use: [], fn: function (n) {
+      n = Math.max(1, Math.min(3, Math.round(n) || 1));
+      if (n === 1) kCoins([[0, 1]], 0.2);
+      else if (n === 2) { kCoins([[0, 1], [0.1, 1.06], [0.2, 1.12]], 0.2); kGlit(0.28, 0.6, 4, 0.045); }
+      else {
+        kCoins([[0, 1], [0.075, 1.06], [0.15, 0.94], [0.225, 1.12], [0.3, 1.0], [0.4, 1.19]], 0.2);                                  // ジャラジャラ・チャリーン
+        [1046.5, 1318.5, 1568, 2093].forEach(function (f, i) { bell(f, 0.42 + i * 0.06, 0.1, 0.5); });                                // 鈴のかけ上がり
+        kGlit(0.5, 1.0, 7, 0.05); tone({ f: 130.8, at: 0.42, dur: 0.6, vol: 0.14, type: 'triangle', att: 0.01 });
+      }
+    } },
+    // メダル交換でカードを受け取る、短いお祝い（約1.5秒）: チャリ・チャリン → かけ上がり → ジャン！＋拍手と歓声
+    exchange: { g: 0.615, use: ['clap', 'cheer'], fn: function () {
+      var up = [523.3, 659.3, 784, 1046.5, 1318.5, 1568], a = [], b = [], th = 0.46;
+      kCoins([[0, 1], [0.085, 1.1]], 0.16);
+      up.forEach(function (f, i) { (i % 2 ? b : a).push([0.16 + i * 0.047, f, 0.3, 0.11]); });
+      kSeq('sine', a, 0.003); kSeq('sine', b, 0.003);                                                                                // かけ上がり
+      kHorns([[th, 0.95, [392, 523.3, 659.3]]], 0.065, 2500); tone({ f: 130.8, at: th, dur: 0.8, vol: 0.2, type: 'triangle', att: 0.008 });   // ジャン！
+      kChime([[th, 1046.5, 0.13, 1.1]]); kNz({ f: 6000, at: th, dur: 0.4, vol: 0.09, type: 'highpass', att: 0.003 });
+      kPlay('clap', th + 0.04, 1.0, kSw(1.0, 0.6, 0.15, 0.4, 0.1)); kPlay('cheer', th + 0.04, 1.0, kSw(1.0, 0.4, 0.12, 0.4, 0.3), { rate: 1.2 });   // 拍手と歓声
+      kGlit(th + 0.12, 1.35, 8, 0.05);
+    } }
+  };
+  // 1つの音を組み立てる（a = 段または arg・b = レア度）。専用の出口（大きさの調整と、途中で止めるため）を1つはさむ
+  function kMake(name, a, b) {
+    var sk = SK[name], fx = FX[name], keep = out, bus = ctx.createGain(), bb, bl, lv, L, at;
+    if (!sk && !fx) return null;
+    bus.connect(keep);
+    try {
+      if (sk) {
+        lv = Math.max(1, Math.min(4, Math.round(a) || 1)); L = KL[lv - 1]; b = String(b || 'SR').toUpperCase();
+        bus.gain.value = sk.m[lv - 1];                                                      // 段ごとの全体の大きさ（数えて合わせた）
+        bb = ctx.createGain(); bb.gain.value = sk.g; bb.connect(bus); out = bb;             // 元の音の出口（技ごとの大きさ。4枚目のファンファーレの間は、少し下げる）
+        at = sk.fn(L, lv, [1, 1, 1.2, 1.25][lv - 1]);
+        if (lv >= 4) { bb.gain.setValueAtTime(sk.g, ctx.currentTime + L - 0.86); bb.gain.linearRampToValueAtTime(sk.g * 0.5, ctx.currentTime + L - 0.72); }
+        if (lv >= 2 || b === 'SSSR') { bl = ctx.createGain(); bl.gain.value = KLG; bl.connect(bus); out = bl; kLayers(L, lv, b, sk, at); }   // 飾りの出口（どの技でも同じ大きさで聞こえるように）
+      } else { out = bus; bus.gain.value = fx.g; L = fx.fn(a) || 2; }
+    } finally { out = keep; }
+    if (!kOff) { kLive = kLive.filter(function (x) { return x.end > ctx.currentTime; }); kLive.push({ g: bus, end: ctx.currentTime + L + 1 }); }
+    return bus;
+  }
+  function kGo(name, a, b, delay, force) {
+    var run = function () { if ((!S.on && !force) || !ready()) return; try { kMake(name, a, b); } catch (e) { /* 音が出せなくても、ゲームは止めない */ } };
+    var id;
+    if (delay) { id = setTimeout(function () { kTimers = kTimers.filter(function (x) { return x !== id; }); run(); }, delay); kTimers.push(id); } else run();
+  }
+  S.skillNames = Object.keys(SK);
+  S.fxNames = Object.keys(FX);
+  S.skillNote = { sk_shineitai: '親衛隊コール', sk_kosan: '古参ファンの底力', sk_penlight: 'ペンライトの海', sk_kamitape: '紙テープの雨', sk_ogosho: '大御所あらわる', sk_last: 'ラストコンサート', sk_gassho: '国民的大合唱', sk_densetsu: '伝説の一夜',
+    sk_yaji: 'ヤジ', sk_gouu: 'ゲリラ豪雨', sk_oshihen: '推し変', sk_daiidou: 'ファンの大移動', sk_dokofuku: 'どこ吹く風（よける）', sk_teppeki: '鉄壁の親衛隊（受ける）', sk_kamitaiou: '神対応（はね返す）' };
+  S.fxNote = { sssrRoll: 'ドラムロール', sssrFlap: 'ランキング板が回る「パタッ」', sssrNo1: '「第1位！」のジャーン＋大歓声＋花火', medal: 'メダルの「チャリン」', exchange: 'メダル交換のお祝い' };
+  // 必殺技の音。lv = 重ねの段 1〜4（省くと1）・rar = 'SR' | 'SSR' | 'SSSR'（省くと 'SR'）・delay = おくらせる ms
+  S.skill = function (key, lv, rar, delay) { if (!S.on || !SK[key]) return; kGo(key, lv, rar, delay); };
+  // 新しい表の音（S.play から、ここへ回ってくる）。必殺技の名前で呼ばれた時は S.skill と同じ（arg = 段）
+  S.fx = function (name, arg, delay) { if (!S.on || (!FX[name] && !SK[name])) return; kGo(name, arg, undefined, delay); };
+  S.auditionFx = function (name, a, b) { if (FX[name] || SK[name]) kGo(name, a, b, 0, true); };
+  S.fxStop = function () {
+    kTimers.forEach(function (id) { clearTimeout(id); }); kTimers = [];
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    kLive.forEach(function (x) { try { x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(0.0001, t, 0.03); } catch (e) { /* 止められなくても先へ */ } });
+    kLive = [];
+  };
+  S.fxWarm = function (names) {
+    var need = {}, list;
+    (names || S.skillNames.concat(S.fxNames)).forEach(function (n) { ((SK[n] || FX[n] || {}).use || []).forEach(function (u) { need[u] = 1; }); });
+    list = Object.keys(need).filter(function (u) { return !kraw[u]; });
+    (function next() { if (!list.length) return; try { kRaw(list.shift()); } catch (e) { return; } setTimeout(next, 30); })();      // 1つずつ、間をあけて計算する（画面を止めない）
+  };
+  // 確かめ: 新しい音を、鳴らさずに計算だけして、長さ・いちばん大きい所・平均の大きさを返す（S.measure と同じやり方）
+  S.measureFx = function (name, a, b) {
+    var OAC = root.OfflineAudioContext || root.webkitOfflineAudioContext; if (!OAC) return Promise.resolve(null);
+    var off = new OAC(1, 44100 * 5, 44100), keepC = ctx, keepO = out;
+    ctx = off; out = off.createGain(); out.gain.value = 0.55; out.connect(off.destination); kOff = true;
+    try { if (!kMake(name, a, b)) throw new Error('その名前の音は無い: ' + name); } catch (e) { ctx = keepC; out = keepO; kOff = false; return Promise.resolve({ err: e.message }); }
+    ctx = keepC; out = keepO; kOff = false;
+    return off.startRendering().then(function (buf) {
+      var ch = buf.getChannelData(0), peak = 0, sq = 0, last = 0, i;
+      for (i = 0; i < ch.length; i++) { var x = Math.abs(ch[i]); if (x > peak) peak = x; sq += x * x; if (x > 0.003) last = i; }
+      return { dur: +(last / 44100).toFixed(2), peak: +peak.toFixed(3), rms: +Math.sqrt(sq / Math.max(1, last)).toFixed(3) };
+    });
+  };
+  // 確かめ: 新しい音がぜんぶ組み立てられるか（鳴らさない。15の技 × 4段 × 3つのレア度 ＋ ほかの音）
+  S.fxSelfTest = function () {
+    var OAC = root.OfflineAudioContext || root.webkitOfflineAudioContext, bad = [], n = 0; if (!OAC) return { ok: false, why: '計算用の出口が作れない' };
+    var keepC = ctx, keepO = out, one = function (name, a, b) { ctx = new OAC(1, 44100, 44100); out = ctx.createGain(); out.connect(ctx.destination); n++; try { kMake(name, a, b); } catch (e) { bad.push(name + ' ' + a + ' ' + b + ': ' + e.message); } };
+    kOff = true;
+    try {
+      S.skillNames.forEach(function (k) { [1, 2, 3, 4].forEach(function (lv) { ['SR', 'SSR', 'SSSR'].forEach(function (r) { one(k, lv, r); }); }); });
+      S.fxNames.forEach(function (k) { (k === 'medal' ? [1, 2, 3] : [undefined]).forEach(function (a) { one(k, a); }); });
+    } finally { ctx = keepC; out = keepO; kOff = false; }
+    return { ok: !bad.length, count: n, bad: bad };
   };
   root.Snd = S;
 })(typeof window !== 'undefined' ? window : globalThis);

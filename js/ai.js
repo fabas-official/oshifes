@@ -60,7 +60,7 @@
   }
   // 同じステージに置くと絆になる相手か（同じ歌手・同じ年・同じ称号）
   function bonds(a, b) {
-    if (E.act(a) === E.act(b)) return true;
+    if (!a.fabas && !b.fabas && E.act(a) === E.act(b)) return true;      // Fabas の札は「同じ歌手」の絆に数えない（12/24）
     if (a.year && a.year === b.year) return true;
     for (var i = 0; i < a.words.length; i++) if (R.bondWords[a.words[i]] && b.words.indexOf(a.words[i]) >= 0) return true;
     return false;
@@ -198,7 +198,7 @@
   function q(c) {            // 札ごとの数字を1回だけ作って札に持たせる（重ねが変わったら作り直す）
     var s = c.stack || 0, x = c._q;
     if (x && x.s === s) return x;
-    var d = c.def, m = 0, i, a = E.act(d);
+    var d = c.def, m = 0, i, a = d.fabas ? 'Fabas:' + d.id : E.act(d);      // Fabas の札は「同じ歌手」の絆に数えない（12/24）＝1枚ずつ別の歌手として数える
     if (!WBIT) { WBIT = {}; i = 0; for (var k in R.bondWords) WBIT[k] = i++; }
     for (i = 0; i < d.words.length; i++) if (WBIT[d.words[i]] !== undefined) m |= 1 << WBIT[d.words[i]];
     if (!ACT_ID[a]) ACT_ID[a] = ++ACT_N;
@@ -359,7 +359,7 @@
     var ck = key + '|' + sk + '|' + R.cap;
     if (LIB[ck]) return LIB[ck];
     var by = {}, out = [];
-    pool.forEach(function (d) { var a = E.act(d); (by[a] = by[a] || []).push(d); });
+    pool.forEach(function (d) { if (d.fabas) return; var a = E.act(d); (by[a] = by[a] || []).push(d); });      // Fabas だけの5枚組は、コンピューターの相手に作らない（12/24・前と同じ顔ぶれのまま）
     Object.keys(by).forEach(function (a) {
       var g = by[a]; if (g.length < R.deckSize) return;
       var d = AI.autoDeck(g.slice(0, 40).map(function (x) { return { def: x, stack: sk }; }));

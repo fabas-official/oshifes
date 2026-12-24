@@ -2530,3 +2530,246 @@ body.still .snowfx i{animation:none}
 .opp .nm small,.opp.boss .nm small{flex-wrap:wrap}
 .opp .nm small .rvs{margin-left:0}
 .opp .nm .rvs b{display:inline;font-size:inherit;max-width:none;overflow:visible;vertical-align:baseline}      /* 名前の <b> の決まり（1段の大きい字）が、貫禄の「+2」にまで効いていたので外す */
+
+/* ===== 12/23 メダル（結果の面の1行・上の自分の箱） ===== */
+.result .mdl{display:flex;align-items:center;gap:8px;margin:4px 0 6px;padding:5px 10px;border-radius:9px;background:rgba(246,223,154,.13);border:1px solid rgba(246,223,154,.45);color:var(--gold2);font-weight:800;font-size:14.5px;line-height:1.3}
+.result .mdl small{font-weight:700;font-size:11px;opacity:.9;background:rgba(255,138,92,.25);border-radius:6px;padding:1px 5px}
+.result .mdl span{margin-left:auto;color:#fff;font-weight:700;font-size:12.5px;white-space:nowrap}
+.result .mdl.none{background:none;border-style:dashed;border-color:rgba(255,255,255,.28);color:rgba(255,255,255,.72);font-weight:600;font-size:12px}
+.hd .hme small.hmd,.mebar small.hmd{color:var(--gold2)}.hd .hme small.hmd b,.mebar small.hmd b{font-size:1.1em}
+
+/* ===== 12/23 メダル交換所 ===== */
+.shtop{display:flex;align-items:center;gap:10px;margin:0 0 10px;border-color:rgba(246,223,154,.55);background:linear-gradient(180deg,rgba(60,46,10,.6),rgba(24,20,34,.75))}
+.shtop .shm{font-size:17px;font-weight:800;color:var(--gold2);flex:1;white-space:nowrap}.shtop .shm b{font-size:1.5em;margin:0 3px}
+.shrar button{flex:1;justify-content:center;flex-direction:column;gap:0;padding:6px 10px;font-size:17px;border-radius:12px;min-height:52px}
+.shrar button small{font-size:12px;font-weight:700;opacity:.9}
+.shq{display:block;margin:0 0 10px;width:100%;font-size:16px;padding:9px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:inherit}
+.grid .shc{display:flex;flex-direction:column;align-items:center;gap:3px}
+.grid .shc .shx{font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.grid .shc .shx.ok{background:var(--gold);color:#221a05}.grid .shc .shx.ng{background:rgba(255,255,255,.1);color:#d9d2ee}.grid .shc .shx.full{background:rgba(125,255,176,.16);color:#7dffb0}
+.grid .shc .shown{position:absolute;top:-7px;left:-4px;z-index:3;font-size:10.5px;font-weight:800;background:#2f6bd8;color:#fff;border-radius:999px;padding:0 7px;white-space:nowrap}
+.grid .shc.full{opacity:.62}
+.shcf,.shdone{text-align:center}.shcf .shcc,.shdone .shdc{display:inline-block}
+.shcn{margin:8px 0 2px}.shcn b{display:block;font-size:18px}.shcn small{display:block;color:#d9d2ee;font-size:13px}
+.shcp{margin:6px 0;font-size:16px;font-weight:800;color:var(--gold2)}.shcp b{font-size:1.35em}.shcp span{display:block;font-size:12.5px;font-weight:700;color:#d9d2ee}
+.shcf .note{margin:8px 0 0;font-size:13.5px}
+.mdt{width:100%;border-collapse:collapse;font-size:13.5px}.mdt th,.mdt td{border:1px solid var(--ln);padding:6px 7px;text-align:left;vertical-align:top}.mdt th{background:rgba(255,255,255,.06);font-size:12px}.mdt td b{color:var(--gold2);white-space:nowrap}
+.ov.shfx{background:radial-gradient(circle at 50% 40%,rgba(120,90,10,.55),rgba(8,8,14,.96) 70%)}
+.shdone .shdt{font-size:24px;font-weight:900;color:var(--gold2);margin:0 0 10px;text-shadow:0 0 14px rgba(255,210,58,.6)}
+.shdone .shdc{animation:shpop .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes shpop{0%{transform:scale(.2) rotate(-14deg);opacity:0}60%{transform:scale(1.08) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+body.still .shdone .shdc{animation:none}
+/* 下のボタンが6つになった（パック／図鑑／交換所／デッキ／対戦／遊び方）: スマホの幅390でも1行に収める */
+@media (max-width:480px){.nav button{font-size:11.5px;padding-left:0;padding-right:0}.nav button svg{width:24px;height:24px}.nav button.q{flex:.8}}
+
+/* 12/23 称号（海外の会場）と、長い会場名 */
+.ttlb{display:inline-block;vertical-align:middle;font-style:normal;font-size:11.5px;font-weight:800;color:#221a05;background:linear-gradient(180deg,#ffe9a8,#e2b33c);border-radius:999px;padding:0 8px;margin-left:6px;white-space:nowrap}
+.ldr .lb b.lng{font-size:.88em;line-height:1.3;display:inline-block}
+
+/* ===== 12/23 必殺技の演出（試し版）=====
+   重ね = まわりのキラキラの量と色（l0 なし → l1 銀 → l2 金 → l3 虹）／レア度 = 技名の札の大きさと飾り（r-sr → r-ssr → r-sssr）
+   動画（.skv）は黒が透ける形（screen）で重ねる。動画が無い時（.nov）は光だけ */
+.skfx{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(6,6,12,.66);overflow:hidden;cursor:pointer;animation:skin .16s ease both;--c:#ff5d7a}
+.skfx.t-team{--c:#6fd3ff}.skfx.t-down{--c:#a06bff}.skfx.t-steal{--c:#ff4fc0}.skfx.t-guard{--c:#9be86a}
+@keyframes skin{from{opacity:0}to{opacity:1}}
+.skfx .skv{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none}
+.skfx .skv video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:100%;min-width:100%;object-fit:cover}
+.skfx .skv{transition:opacity .5s ease}.skfx .skv.vend{opacity:0}      /* 12/24: 動画が先に終わったら、そっと消す（文字は読み切れる長さまで残る） */
+.skfx.l0 .skv video{height:70%;min-width:70%}
+.skfx.l1 .skv video{filter:brightness(1.25)}
+.skfx.l2 .skv video{filter:sepia(.45) saturate(1.7) brightness(1.15)}
+.skfx.l3 .skv video{filter:saturate(1.5) brightness(1.2);animation:skhue 2s linear both}
+@keyframes skhue{from{filter:saturate(1.5) brightness(1.2) hue-rotate(0)}to{filter:saturate(1.5) brightness(1.2) hue-rotate(360deg)}}
+.skfx .skglow{position:absolute;left:50%;top:50%;width:120vmin;height:120vmin;margin:-60vmin 0 0 -60vmin;border-radius:50%;background:radial-gradient(circle,var(--c) 0,transparent 62%);opacity:.0;pointer-events:none;animation:skglow 1s ease-out both}
+.skfx.nov .skglow{animation:skglow2 1.2s ease-out both}
+@keyframes skglow{0%{opacity:0;transform:scale(.2)}25%{opacity:.55}100%{opacity:.12;transform:scale(1)}}
+@keyframes skglow2{0%{opacity:0;transform:scale(.1)}20%{opacity:.95}100%{opacity:.3;transform:scale(1.05)}}
+.skfx .skring{position:absolute;left:50%;top:50%;width:86vmin;height:86vmin;margin:-43vmin 0 0 -43vmin;border-radius:50%;border:3px solid #ffd76a;box-shadow:0 0 26px 6px rgba(255,205,80,.65),inset 0 0 26px 6px rgba(255,205,80,.45);pointer-events:none;animation:skring 1.3s ease-out both}
+.skfx.l3 .skring{border-color:transparent;background:conic-gradient(#ff5d8f,#ffb13d,#f7f06a,#3ecf8e,#4d8dff,#b86bff,#ff5d8f) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;border:5px solid transparent;animation:skring 1.3s ease-out both,skspin 3s linear infinite}
+@keyframes skring{0%{opacity:0;transform:scale(.3)}35%{opacity:1}100%{opacity:.75;transform:scale(1)}}
+@keyframes skspin{to{rotate:360deg}}
+.skfx .sksp{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+.skfx .sksp i{position:absolute;left:0;top:0;width:9px;height:9px;margin:-4.5px;background:#e8eef6;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);transform:rotate(var(--a)) translateY(calc(var(--r)*-1));opacity:0;animation:sktw 1s var(--d) ease-in-out infinite}
+.skfx.l2 .sksp i{background:#ffd76a;width:11px;height:11px}
+.skfx.l3 .sksp i{width:12px;height:12px;background:hsl(calc(var(--a)),95%,68%)}
+@keyframes sktw{0%,100%{opacity:0;scale:.4}50%{opacity:1;scale:1.15}}
+.skfx .skb{position:relative;z-index:2;text-align:center;padding:10px 20px 12px;border-radius:16px;background:rgba(14,12,22,.78);border:2px solid var(--c);box-shadow:0 0 22px rgba(0,0,0,.6),0 0 18px color-mix(in srgb,var(--c) 55%,transparent);max-width:88vw;animation:skpop .34s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes skpop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.skfx .skb small{display:block;font-size:12.5px;font-weight:800;color:#fff;opacity:.92;letter-spacing:.04em}
+.skfx .skb small u,.skfx .skg small u{text-decoration:none;margin-left:6px;color:#ffe08a;letter-spacing:-1px}
+.skfx .skb b{display:block;font-size:25px;font-weight:900;color:#fff;line-height:1.25;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 14px var(--c)}
+.skfx .skb em{display:block;font-style:normal;font-size:38px;font-weight:900;line-height:1.1;color:#ffe08a;text-shadow:0 3px 0 rgba(0,0,0,.55)}
+.skfx .skb span{display:block;font-size:12.5px;font-weight:700;color:#e9e4f6;margin-top:2px}
+.skfx.op .skb{background:rgba(10,16,30,.8)}.skfx.op .skb small{color:#b9d4ff}
+.skfx.r-ssr .skb{border-width:3px;padding:12px 24px 14px}.skfx.r-ssr .skb b{font-size:29px}.skfx.r-ssr .skb em{font-size:44px}
+.skfx.r-sssr .skb{border:3px solid #ffd76a;outline:2px solid rgba(255,215,106,.45);outline-offset:4px;padding:14px 26px 16px;background:linear-gradient(180deg,rgba(46,34,6,.86),rgba(14,12,22,.86))}
+.skfx.r-sssr .skb b{font-size:33px;background:linear-gradient(180deg,#fff6cf,#ffd76a 55%,#c98f1a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+.skfx.r-sssr .skb em{font-size:52px}
+.skfx.l3 .skb b{background:linear-gradient(180deg,#fff6cf,#ffd76a 55%,#c98f1a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+.skfx .skg{position:relative;z-index:3;text-align:center;padding:8px 18px 10px;border-radius:14px;background:rgba(10,28,14,.9);border:2px solid #9be86a;box-shadow:0 0 18px rgba(155,232,106,.5);opacity:0;transform:translateY(16px) scale(.8);transition:all .25s cubic-bezier(.2,1.5,.4,1)}
+.skfx .skg small{display:block;font-size:12px;font-weight:800;color:#d8ffc2}.skfx .skg b{display:block;font-size:23px;font-weight:900;color:#fff}
+.skfx.gon .skg{opacity:1;transform:none}
+.skfx.hasg:not(.gon) .skb em,.skfx.hasg:not(.gon) .skb span{visibility:hidden}
+.skfx .skt{position:absolute;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:rgba(255,255,255,.55);margin:0}
+.skfx.short .skglow,.skfx.short .skb{animation-duration:.2s}
+.bt.skshake{animation:skshake .5s linear both}
+@keyframes skshake{0%,100%{transform:none}15%{transform:translate(-5px,3px)}30%{transform:translate(5px,-4px)}45%{transform:translate(-4px,-3px)}60%{transform:translate(4px,3px)}80%{transform:translate(-2px,1px)}}
+body.still .skfx,body.still .skfx *{animation:none !important;transition:none !important}
+body.still .skfx .skg{opacity:1;transform:none}
+/* 札を大きく開いた面の、必殺技の説明と育ち方 */
+.skinfo{margin:12px auto 0;max-width:420px;text-align:left;border-color:rgba(255,120,110,.5)}
+.skinfo h3{margin:0 0 4px;font-size:16.5px;color:#ff9c8f}.skinfo h3 small{font-size:10.5px;font-weight:700;background:#c4201a;color:#fff;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:2px}
+.skinfo p{margin:0 0 8px;font-size:13.5px;line-height:1.55}.skinfo p.mu{margin:8px 0 0;font-size:12px}
+.skgrow{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.skgrow span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:9px;border:1px solid var(--ln);background:rgba(255,255,255,.04);text-align:center}
+.skgrow span.on{border-color:var(--gold);background:#2d2a20}
+.skgrow small{font-size:10.5px;color:#cfc8e4;white-space:nowrap}.skgrow b{font-size:15px}.skgrow em{font-style:normal;font-weight:800;font-size:12.5px;color:#ff9c8f;white-space:nowrap}.skgrow u{text-decoration:none;font-size:10px;color:#ffe08a;letter-spacing:-1px}
+.volp .vfx{margin-top:6px}
+
+/* ---- 歌詞（12/23）: Fabas の曲だけ、ゲームの中の面で出す ---- */
+.lyrp{position:fixed;inset:0;z-index:420;background:rgba(20,14,34,.82);overflow:auto;-webkit-overflow-scrolling:touch;padding:18px 12px 40px}
+.lyrp[hidden]{display:none}
+.lyrp .lyrb{position:relative;max-width:520px;margin:0 auto;background:#fffdf8;border-radius:18px;padding:20px 18px 18px;box-shadow:0 10px 40px rgba(0,0,0,.4);color:#2b2140}
+.lyrp .x{position:absolute;top:8px;right:8px}
+.lyrp .lyh{margin:0;font-size:14px;font-weight:700;color:#b0457a;letter-spacing:.2em}
+.lyrp h3{margin:4px 40px 2px 0;font-size:22px;line-height:1.35}
+.lyrp .lya{margin:0 0 12px;font-size:15px;color:#6a5f80}
+.lyrp .lyt{white-space:pre-wrap;font-size:17px;line-height:1.9;border-top:1px solid #eadfce;border-bottom:1px solid #eadfce;padding:14px 2px;margin:0 0 10px}
+.lyrp .lyc{margin:0 0 14px;font-size:14.5px;color:#6a5f80;text-align:right}
+.lyrp .x{width:44px;height:44px;border-radius:50%;border:1px solid #d9cdb8;background:#fff;font-size:20px;font-weight:700;color:#2b2140}
+
+/* ---- SSSR が出た時の特別な演出（12/23）: 暗転 → ランキング板がパタパタ →「第1位」と曲名 → 金の爆発の動画 ---- */
+.sssq{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 38%,#1a1430 0%,#07060d 62%,#000 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;cursor:pointer;animation:sqin .35s ease both}
+@keyframes sqin{from{opacity:0}to{opacity:1}}
+.sssq .sqsp{position:absolute;top:-10%;width:34%;height:130%;background:linear-gradient(180deg,rgba(255,236,170,.22),rgba(255,236,170,0) 78%);filter:blur(10px);transform-origin:50% 0;pointer-events:none}
+.sssq .sqsp.a{left:8%;animation:sqsw 1.5s ease-in-out infinite alternate}
+.sssq .sqsp.b{right:8%;animation:sqsw 1.5s ease-in-out infinite alternate-reverse}
+@keyframes sqsw{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+.sssq .sqb{position:relative;width:min(90vw,440px);background:linear-gradient(180deg,#15131f,#0b0a12);border:3px solid #c9a246;border-radius:14px;box-shadow:0 0 0 2px #3a2f12,0 14px 50px rgba(0,0,0,.7),0 0 46px rgba(255,205,90,.18);padding:14px 12px 18px;text-align:center;perspective:700px;animation:sqpop .3s cubic-bezier(.2,1.4,.4,1) both}
+.sssq .sqb[hidden]{display:none}
+@keyframes sqpop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.sssq .sqh{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:.3em;color:#c9a246}
+.sssq .sqrk{margin:0 0 12px}
+.sssq .flap{display:inline-block;background:linear-gradient(180deg,#2a2836 0%,#2a2836 49%,#0c0b12 50%,#1d1b28 51%,#1d1b28 100%);color:#f3efe2;border-radius:6px;font-weight:800;backface-visibility:hidden}
+.sssq .sqrk .flap{font-size:38px;padding:6px 22px;letter-spacing:.08em;min-width:150px;transition:font-size .15s}
+.sssq.no1 .sqrk .flap{color:#1a1200;background:linear-gradient(180deg,#ffe58a 0%,#ffd75a 49%,#b98a1c 50%,#eec24a 51%,#ffe07a 100%);box-shadow:0 0 26px rgba(255,214,102,.75);font-size:46px}
+.sssq .sqt{margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;min-height:44px}
+.sssq .sqt .w{display:inline-flex;gap:3px;flex-wrap:nowrap}
+.sssq .sqt .flap{font-size:24px;min-width:26px;padding:6px 3px;line-height:1.25}
+.sssq .sqt.big .flap{font-size:32px;min-width:36px}
+.sssq .sqt.sm .flap{font-size:18px;min-width:18px;padding:5px 2px}
+.sssq .flap.go{animation:sqflap .2s ease-out both}
+@keyframes sqflap{0%{transform:rotateX(-88deg);filter:brightness(.45)}70%{transform:rotateX(10deg)}100%{transform:none;filter:none}}
+.sssq .sqa{margin:12px 0 0;font-size:17px;font-weight:700;color:#e9dfc3;opacity:0;transition:opacity .4s}
+.sssq.ton .sqa{opacity:1}
+.sssq .sqs{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));margin:0;text-align:center;font-size:14px;color:rgba(255,255,255,.55)}
+.sssq.no1 .sqb{animation:sqflash .5s ease-out}
+@keyframes sqflash{0%{filter:brightness(2.4)}100%{filter:none}}
+.sqv{position:fixed;inset:0;z-index:75;mix-blend-mode:screen;pointer-events:none;overflow:hidden;opacity:.9;animation:sqvout 2.5s linear both}
+@keyframes sqvout{0%,78%{opacity:.9}100%{opacity:0}}
+.sqv video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:100%;min-width:100%;object-fit:cover}
+.open-stage.bag-sp .pk{filter:drop-shadow(0 0 18px #fff) drop-shadow(0 0 44px #ffd24a) drop-shadow(0 0 90px #ffae00);animation:bagsp .2s ease-in-out infinite alternate}
+.open-stage.bag-sp .aura{opacity:1;background:radial-gradient(circle,rgba(255,244,200,.95),rgba(255,200,70,.55) 40%,transparent 72%);filter:none;animation:aura-p .3s ease-in-out infinite alternate}
+@keyframes bagsp{from{transform:scale(1) rotate(-1.5deg)}to{transform:scale(1.06) rotate(1.5deg)}}
+body.still .sssq,body.still .sssq *{animation:none!important}
+
+/* ---- 対戦の演出の動画（12/23）: 黒が透ける重ね方。押す物のじゃまをしない ---- */
+.btv{position:fixed;inset:0;z-index:66;mix-blend-mode:screen;pointer-events:none;overflow:hidden;opacity:.92}
+.btv video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:100%;min-width:100%;object-fit:cover}
+.btv.bt-clash video{height:78%;min-width:0;width:100%;object-fit:cover}
+.btv.bt-fireworks{z-index:58}
+
+.skinfo .sknote{margin:8px 0 0;font-size:13.5px;color:#8a7f6a}
+
+/* 12/24 歌詞カードを表示する: 大きく開いた札の下の列の先頭（内田さん「裏返すの前のところに…カードの中に入れなくていい」）。金の縁で、ほかの2つより目に入るように */
+.cdrow .btn.lyr{border:2px solid var(--gold);color:#ffe08a;background:linear-gradient(180deg,#3a3016,#231d0e);cursor:pointer}
+.cdrow .btn.lyr::before{content:"🎤";font-size:1.05em}
+.cap.lycap{margin-top:8px;font-size:12.5px}
+@media (max-width:480px){.cdrow{gap:8px}.cdrow .btn{padding:10px 14px;font-size:15.5px}.cdrow .btn.lyr{flex:1 1 100%}}
+
+/* 12/24 遊び方（かんたん）に足した「遊んでいると出てくる物」: 見出しが5文字（会場ランク・歌詞カード）なので、左の列を広げる */
+.how .ezt.w6 li{grid-template-columns:6.3em minmax(0,1fr)}
+@media (max-width:520px){.how .ezt.w6 li{grid-template-columns:6.1em minmax(0,1fr)}}
+
+/* 12/24 内田さん「緑色のボタンにした方が見やすいかもしれない」→ 歌詞カードを表示する は緑（金の札・黒いボタンの中で、いちばん目に入る色） */
+.cdrow .btn.lyr{border:2px solid #8be686;color:#fff;background:linear-gradient(180deg,#43a53d,#2b7a27);text-shadow:0 1px 0 rgba(0,0,0,.35)}
+
+/* 12/24 強化月間の知らせ（対戦の面・メダルの表）。押すとメダルの表が開く */
+.mdboost{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:7px 12px;border:1px solid #ff9a52;border-radius:12px;background:linear-gradient(90deg,rgba(255,120,60,.2),rgba(255,200,80,.12));color:#fff;font-weight:800;font-size:15.5px;line-height:1.3;cursor:pointer}
+.mdboost b{color:#ffd95a;font-size:17.5px}.mdboost small{color:rgba(255,255,255,.78);font-weight:600;font-size:12.5px}
+.ov .mdboost{cursor:default;margin:0 0 6px}
+.result .mdl small.bst{background:rgba(255,120,60,.38);color:#fff}
+@media (max-width:520px){.mdboost{font-size:13.5px;gap:4px 8px;padding:6px 8px}.mdboost b{font-size:15.5px}.mdboost small{font-size:11.5px}}
+.result .mdl{white-space:nowrap}.result .mdl small{flex:0 0 auto}
+
+/* 12/24 勝ちのごほうびの2択（袋を2つ並べて、押した方が開く） */
+.result .rwtop .rwpk2{left:0;top:0;right:0;bottom:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.result .rwtop .rwpk2 .rwq{margin:0;color:#fff;font-weight:900;font-size:16.5px;text-shadow:0 1px 3px #000;line-height:1.25}
+.result .rwtop .rwpk2 .rwbs{display:flex;align-items:flex-end;justify-content:center;gap:16px}
+.result .rwtop .rwpk2 .rwb{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;padding:0;border:0;background:none;color:#fff;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.result .rwtop .rwpk2 .rwb .rwbg{display:block;position:relative;animation:rwbob 1.5s ease-in-out infinite}.result .rwtop .rwpk2 .rwb + .rwb .rwbg{animation-delay:-.75s}
+.result .rwtop .rwpk2 .rwb .pk{cursor:pointer}
+.result .rwtop .rwpk2 .rwb:hover .rwbg,.result .rwtop .rwpk2 .rwb:focus-visible .rwbg{filter:brightness(1.15)}
+.result .rwtop .rwpk2 .rwb b{white-space:nowrap;text-shadow:0 1px 3px #000}
+.result .rwtop .rwpk2 .rwn{color:rgba(255,255,255,.72);font-size:11px;line-height:1.2}
+.result .rwtop .rwpk2.picked .rwq,.result .rwtop .rwpk2.picked .rwn{visibility:hidden}
+.result .rwtop .rwpk2.picked .rwbg{animation:none}
+.result .rwtop .rwpk2 .rwb.yes .rwbg{transform:scale(1.06)}
+.result .rwtop .rwpk2 .rwb.no{cursor:default}.result .rwtop .rwpk2 .rwb.no .rwbg{display:flex;align-items:center;justify-content:center;filter:brightness(.78) saturate(.8)}
+.result .rwtop .rwpk2 .rwb.no .mini{pointer-events:none}
+.result .rwtop .rwpk2 .rwr,.result .rwtop .rwo b{font-weight:900}
+.rwr.r-N,.rwo b.r-N{color:#cfd6e4}.rwr.r-R,.rwo b.r-R{color:#5aa9ff}.rwr.r-SR,.rwo b.r-SR{color:#c77dff}.rwr.r-SSR,.rwo b.r-SSR{color:#ffd95a}.rwr.r-SSSR,.rwo b.r-SSSR{color:#ff7ac8}
+.result .rwtop .rwo{font-style:normal;margin-left:10px;white-space:nowrap}
+@keyframes rwbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (max-width:520px){.result .rwtop .rwpk2 .rwq{font-size:14.5px}.result .rwtop .rwpk2 .rwbs{gap:12px}.result .rwtop .rwpk2 .rwb{font-size:12.5px}}
+
+/* 12/24 今日の1問（毎日クイズ・3択）。入口 = スマホの帯 .pqz／右の欄のボタン .qzb。窓 = .qzp（プレゼントコードの窓と同じ形） */
+.pbar.pqz{background:linear-gradient(90deg,#2d2470,#6a35a8 60%,#a0429c);border-color:#e3d2ff}
+.pbar.pqz>b{font-size:18px}.pbar.pqz>span{flex:0 1 auto}.pbar.pqz small{color:#ffe9a8}.pbar.pqz .pgo{margin-left:auto}
+.pbar.pqz.done{background:linear-gradient(90deg,#27313c,#2f4a48);border-color:#9fd8c0}.pbar.pqz.done small{color:#fff}
+.btn.sm.qzb{border-color:#c9a8ff;background:linear-gradient(180deg,#5b3aa6,#40287c);color:#fff;font-weight:800;margin-top:10px}
+.btn.sm.qzb.done{border-color:var(--ln);background:var(--pn2);color:inherit;font-weight:600}
+.btn.sm.qzb + .cdb{margin-top:8px}
+.bd.qzp{text-align:center}
+.bd.qzp .qzs{margin:6px 0 2px;display:flex;flex-direction:column;gap:3px;padding:12px 10px;border:1px solid var(--gold);border-radius:14px;background:rgba(246,223,154,.08)}
+.bd.qzp .qzs b{font-size:23px;line-height:1.3;color:#fff}.bd.qzp .qzs span{font-size:15.5px;color:var(--gold2)}
+.bd.qzp .qzq{margin:12px 0 8px;font-size:18px;font-weight:800;color:#fff}
+.bd.qzp .qzy{display:flex;justify-content:center;gap:8px}
+.bd.qzp .qzyb{flex:1 1 0;min-width:0;max-width:150px;padding:14px 4px;font-size:21px;font-weight:900;white-space:nowrap}
+.bd.qzp .qzh{margin:8px 0 0;font-size:13px}
+.bd.qzp .qzr{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:2px 0 4px}
+.bd.qzp .qzj{font-size:30px;line-height:1.2}.bd.qzp .qzr.ok .qzj{color:#ffd95a;text-shadow:0 2px 0 #7a4a00}.bd.qzp .qzr.ng .qzj{color:#9fc4ff;font-size:25px}
+.bd.qzp .qzm{display:inline-flex;align-items:baseline;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(246,223,154,.14);border:1px solid rgba(246,223,154,.5);color:var(--gold2);font-weight:800}
+.bd.qzp .qzm em{font-style:normal;font-size:12.5px;color:#fff}.bd.qzp .qzm b{font-size:20px}.bd.qzp .qzm i{font-style:normal}
+.bd.qzp .qza{margin:4px 0 8px;font-size:15px;color:#fff;display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap}
+.bd.qzp .qza b{font-size:26px;color:#ffd95a}.bd.qzp .qza small{font-size:12.5px;color:var(--mu)}
+.bd.qzp .qzw{display:flex;align-items:center;justify-content:center;gap:12px}
+.bd.qzp .qzc{flex:0 0 auto}.bd.qzp .qzc[data-a]{cursor:pointer}.bd.qzp .qzc.in{animation:qzflip .6s ease-out .25s both}
+.bd.qzp .qzi{flex:1 1 0;min-width:0;text-align:left}
+.bd.qzp .qzt{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:5px}.bd.qzp .qzt span{padding:2px 9px;border-radius:999px;background:#7a1f1f;border:1px solid #ffb4a8;color:#fff;font-size:12.5px;font-weight:800;white-space:nowrap}
+.bd.qzp .qzv{margin:0;font-size:14.5px;line-height:1.6;color:#fff}
+.bd.qzp .btn.sm{margin-top:10px}
+@keyframes qzflip{from{transform:perspective(700px) rotateY(90deg);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:520px){.bd.qzp .qzs b{font-size:20px}.bd.qzp .qzyb{font-size:19px;padding:13px 2px}.bd.qzp .qzv{font-size:13.5px}.bd.qzp .qzj{font-size:26px}}
+.qzrow{display:flex;gap:8px;margin-top:10px;align-items:stretch}.qzrow .btn{flex:1 1 0;min-width:0;margin:0 !important;white-space:normal;line-height:1.3}
+.btn.sm.qzb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.btn.sm.qzb small{font-size:11.5px;font-weight:700;color:#ffe9a8}.btn.sm.qzb.done small{color:var(--mu)}
+@media (max-width:899px){.qzrow{flex-direction:column;align-items:center;gap:8px}.qzrow .btn{flex:0 0 auto;min-width:220px}}
+
+/* ---- 必殺技の見本の面（waza=1 の時だけ・12/24） ---- */
+.ov.wz{z-index:65;background:#12141a}
+.wz[hidden]{display:none}
+.wz .wzb{width:100%;max-width:560px;margin-left:auto;margin-right:auto;text-align:center}
+.wz h2{margin:0 0 4px;font-size:22px;color:var(--gold2)}
+.wz h3{margin:26px 0 6px;font-size:17.5px;border-bottom:1px solid var(--ln);padding-bottom:6px}
+.wz h4{margin:16px 0 2px;font-size:15.5px;text-align:left;color:#ff5d7a}
+.wz h4.t-team{color:#6fd3ff}.wz h4.t-down{color:#a06bff}.wz h4.t-steal{color:#ff4fc0}.wz h4.t-guard{color:#9be86a}
+.wz .wzd,.wz .wzg{margin:0 0 6px;font-size:12.5px;color:var(--mu);text-align:left}
+.wz .wzg{margin:6px 0 3px;font-weight:800}
+.wz .wzsd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.wz .wzr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.wz .wzo{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;margin-bottom:16px}
+.wz .wzt,.wz .wzo .btn{flex-direction:column;gap:1px;min-width:0;min-height:54px;padding:6px 4px;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.wz .wzt small,.wz .wzo small{font-size:11.5px;font-weight:700;color:var(--mu)}
+.wz .wzt small{color:#ffe08a}
+/* 12/24 夜: パソコンの並び（幅1000以上）で、選んだ札の題が長いと、下の帯の文が3行になって帯が4〜5px 高くなり、「ここに置く」ボタンの下が隠れた → 1行目は1行に収める（長い時は … で切る） */
+.acts .say .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

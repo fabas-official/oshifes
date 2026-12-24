@@ -91,6 +91,14 @@
     });
     ['fans', 'opened', 'days', 'crown'].forEach(function (k) { var v = Math.max(m[k] || 0, od[k] || 0); if (v || m[k] !== undefined) m[k] = v; });
     m.rec = m.rec || {}; ['win', 'lose', 'draw'].forEach(function (k) { m.rec[k] = Math.max(m.rec[k] || 0, (od.rec && od.rec[k]) || 0); });
+    // メダル（12/23）: もらった合計・使った合計を、それぞれ大きい方に（＝片方の端末で交換に使った分が、そろえた時に戻らない）。その日の上限の数え方も、同じ日なら多い方
+    if (od.medal || m.medal) {
+      var ma = m.medal || { got: 0, used: 0 }, mb = od.medal || { got: 0, used: 0 };
+      ma.got = Math.max(ma.got || 0, mb.got || 0); ma.used = Math.max(ma.used || 0, mb.used || 0);
+      if (mb.day && mb.day === ma.day) { ma.away = Math.max(ma.away || 0, mb.away || 0); ma.home = Math.max(ma.home || 0, mb.home || 0); ma.pvp = ma.pvp || {}; Object.keys(mb.pvp || {}).forEach(function (k) { ma.pvp[k] = Math.max(ma.pvp[k] || 0, mb.pvp[k] || 0); }); }
+      else if (mb.day && (!ma.day || mb.day > ma.day)) { ma.day = mb.day; ma.away = mb.away || 0; ma.home = mb.home || 0; ma.pvp = mb.pvp || {}; }
+      m.medal = ma;
+    }
     if (od.stamp && (!m.stamp || (od.stamp.days || 0) > (m.stamp.days || 0))) m.stamp = JSON.parse(JSON.stringify(od.stamp));
     if (od.sets) { m.sets = m.sets || {}; Object.keys(od.sets).forEach(function (k) { if (od.sets[k]) m.sets[k] = od.sets[k]; }); }
     // その日のパックとごほうびの残り: 同じ日なら少ない方（2台で2倍もらえないように）

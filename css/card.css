@@ -292,3 +292,28 @@ body.still *,body.still *::before,body.still *::after{animation-play-state:pause
 .mini .msea{position:absolute;right:-5px;top:-7px;z-index:3;font-size:15px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 @media (prefers-reduced-motion:reduce){.card.sea .sfl{animation:none}}
 body.still .card.sea .sfl{animation:none}
+
+/* ===== 12/23 必殺技の赤字の行（試し版の時だけ出る）===== */
+.card .ab.hassk{padding-bottom:4px}
+.card .ab .skl{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;margin-top:3px;padding-top:3px;border-top:1px dashed #e7b9b0;color:#c4201a;font-weight:800;font-size:11.5px;line-height:1.25}
+.card .ab .skl i{font-style:normal;font-size:10px;color:#fff;background:#c4201a;border-radius:4px;padding:0 4px;white-space:nowrap}
+.card .ab .skl i u{text-decoration:none;margin-left:2px;letter-spacing:-1px;color:#ffe9a8}
+.card .ab .skl .skn{white-space:nowrap}
+.card .ab .skl b{display:inline;font-size:12.5px;white-space:nowrap}
+.card .ab .skl small{font-weight:700;font-size:10px;opacity:.85}
+.card .ab .skl.l1 i{background:linear-gradient(180deg,#8fa3b8,#5d7186)}
+.card .ab .skl.l2 i{background:linear-gradient(180deg,#e0b84a,#a8770f)}
+.card .ab .skl.l3 i{background:linear-gradient(90deg,#ff5d8f,#ffb13d,#3ecf8e,#4d8dff,#b86bff)}
+
+/* 12/23: 裏のボタンが3つ以上の時（歌詞ボタンが増えた）は、はみ出さないように、幅を文字に合わせて少し小さく */
+.card.bkf .cbtn.n3{gap:4px}
+.card.bkf .cbtn.n3 a,.card.bkf .cbtn.n3 button,.card.bkf .cbtn.n3 span{flex:1 1 auto;font-size:11px;padding:5px 5px;min-width:0}
+
+/* 12/24: 歌詞ボタンを「言葉の札」の行の先頭に置く時の形（行の高さを変えない・押せる物だと分かるように色を付ける） */
+.card.bkf .ctrow{display:flex;gap:5px;align-items:center;margin:8px 0 3px}
+.card.bkf.hasamp .ctrow{margin:4px 0 3px}
+.card.bkf .ctrow .ctags{margin:0;flex:1;min-width:0}
+.card.bkf .ctrow .lyr{flex:none;font:inherit;font-size:11px;font-weight:700;border-radius:999px;padding:1px 10px;border:1px solid var(--m);color:#fff;background:var(--m);text-decoration:none;cursor:pointer;white-space:nowrap}
+/* 押せる所を、見た目より少し広くする（指で押しやすいように。並びは変えない） */
+.card.bkf .ctrow .lyr{position:relative}
+.card.bkf .ctrow .lyr::after{content:"";position:absolute;inset:-9px -6px}

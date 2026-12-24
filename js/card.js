@@ -194,11 +194,18 @@
 
   // ---- 表（ゲームで使う面） ----
   // o = { zoom, pile: 下に重ねのふちを見せるか（既定 true）, cls }
+  // 必殺技の赤字の行「必殺★★ ペンライトの海 +2（20%）」。★ = 持っている枚数（重ね）で育つ段。sk = Engine.skillOf の返す値
+  C.STARS = ['★', '★★', '★★★', '★★★★'];
+  C.skillLine = function (sk) {
+    if (!sk) return '';
+    return '<span class="skl l' + sk.lv + ' r-' + sk.rar.toLowerCase() + '"><i>必殺<u>' + C.STARS[sk.lv] + '</u></i><span class="skn">' + esc(sk.name) + '</span><b>' + E.skillText(sk) + '</b><small>' + sk.p + '%</small></span>';
+  };
   C.front = function (def, own, o) {
     own = own || {}; o = o || {};
     var st = own.stack || 0, base = R.pop[def.rar], pop = E.popOf(def, st) + (own.plus || 0), plus = pop - base;
     var sea = C.sea(def);
     var tt = C.traitText(def, st), sq = def.box === 'record' || def.box === 'cd';
+    var sk = R.skill && R.skill.on && !o.nosk ? E.skillOf(def, st) : null;      // 12/23 必殺技（試し版の時だけ。特性の行の下に赤字で出す）
     var pips = ''; for (var j = 1; j <= 3; j++) pips += '<i' + (j <= st ? ' class="on"' : '') + '></i>';
     var words = def.words.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('');
     var html = '<div class="card ' + rcls(def) + seaCls(def) + (st >= 3 ? ' max' : '') + (o.cls ? ' ' + o.cls : '') + '" style="' + vars(def) + '" data-id="' + def.id + '"><div class="frame"><div class="in">' + corners() + seaDeco(def) +
@@ -206,7 +213,7 @@
       '<div class="top' + (plus ? ' hasplus' : '') + '"><div class="wt">' + R.weight[def.rar] + '</div><span class="no">' + no(def) + '</span><span class="sp"></span>' +
       (plus ? '<span class="plus"><small>' + (R.stackPop[def.rar][st] ? '重ね' : (own.plus ? '推し' : (sea ? '限定' : '昭和'))) + '</small>+' + plus + '</span>' : '') + '<span class="pp' + (plus ? ' up' : '') + '">' + pop + '</span><span class="ty">' + C.KIND[def.kind].ic + '</span></div>' +
       '<div class="art' + (sq ? ' sq' : '') + '">' + C.art(def, st) + seaMark(def) + '</div><div class="words">' + words + '</div>' +
-      '<div class="ab' + (tt.up ? ' up' : '') + '"><b>' + (tt.oh ? '<span class="oh">十八番</span>' : '') + esc(tt.name) + '</b>' + tt.text + '</div>' +
+      '<div class="ab' + (tt.up ? ' up' : '') + (sk ? ' hassk' : '') + '"><b>' + (tt.oh ? '<span class="oh">十八番</span>' : '') + esc(tt.name) + '</b>' + tt.text + C.skillLine(sk) + '</div>' +
       '<div class="band"><span class="rr">' + def.rar + '</span>' + (def.fabas ? '<span class="fb">Fabas</span>' : '') + (own.oshi ? '<span class="oshi">推し</span>' : '') +
       '<span class="stk' + (st ? '' : ' off') + '">重ね<span class="pips">' + pips + '</span>' + (st >= 3 ? '<span class="mx">最大</span>' : '<b>' + st + '／3</b>') + '</span></div>' +
       '</div></div></div><i class="fx"></i></div>';
@@ -223,13 +230,17 @@
     // 上の絵の決まり（12/04 内田さん）: 本物のジャケットは写さない・加工しない。
     //   大きく開いた時（o.player）= Apple Music の公式プレーヤーを置く（ジャケットと試聴は Apple が出す）
     //   小さく並べる時 = 自作の入れ物の絵。Fabas の曲は自分の動画なので YouTube の絵を使う
+    //   12/24 内田さん: サムネイルにアニメの絵が入る Fabas の7枚（nothumb）は、その絵を使わない（封印）＝ほかの札と同じ、文字だけの自作の絵
     var jk, btn = '', amp = o.player && def.apple && !REC, none = o.player && !def.apple && !def.fabas;      // none = 大きく開いたが、Apple Music に無い曲（試し聞きができない）
-    if (def.fabas && def.yt) jk = '<div class="jk wide"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + def.yt + '/mqdefault.jpg"></div>';
+    if (def.fabas && def.yt && !def.nothumb) jk = '<div class="jk wide"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + def.yt + '/mqdefault.jpg"></div>';
     else if (amp) jk = '<div class="amp"><span class="ampw">♪ ' + esc(def.title) + '<br><small>' + esc(def.artist) + '</small></span><iframe title="Apple Music" height="175" allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" ' + (o.lazy ? 'data-src' : 'src') + '="' + esc(C.embedUrl(def.apple)) + '"></iframe></div>';
     else jk = '<div class="jk own">' + C.art(def, 0) + '</div>';
     if (def.yt && (!REC || def.fabas)) btn += '<button class="on" data-act="mv" data-yt="' + def.yt + '">▶ ' + (def.fabas ? 'YouTubeで見る' : 'MVを見る') + '</button>';
     if (def.apple && !amp && !REC) btn += '<span class="' + (def.yt ? '' : 'on') + '">♪ 押すと聴けます</span>';
     if (def.link) btn += '<a href="' + esc(def.link) + '" target="_blank" rel="noopener" data-act="link">公式サイト</a>';
+    // 歌詞ボタン（12/23 → 12/24 に置き場所を変えた）: 札の中には置かない。大きく開いた札の下の列（「裏返す」の前）に「歌詞カードを表示する」を出す = C.lyricBtn
+    //   内田さん 12/24「下の年間1位とレコード大賞と合体しちゃってる」「裏返すの前のところに、歌詞カードを表示するっていうボタン…このカードの中に入れなくていい」
+    var lyH = '';
     var tags = (def.tags || []).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('');
     var st = own.stack || 0;
     return '<div class="card bkf ' + rcls(def) + seaCls(def) + (none ? ' noamp' : '') + (amp ? ' hasamp' : '') + (o.cls ? ' ' + o.cls : '') + '" style="' + vars(def) + '" data-id="' + def.id + '"><div class="frame"><div class="in">' + corners() + seaDeco(def) +
@@ -237,9 +248,22 @@
       (amp ? '<p class="cyr">' + (def.sub ? esc(def.sub) + ' ・ ' : '') + def.year + '年</p><p class="ctt' + (strW(def.title) > 14 ? ' s' : '') + '">' + esc(def.title) + '</p><p class="cta">' + esc(def.artist) + '</p>'
            : '<p class="ctt' + (strW(def.title) > 14 ? ' s' : '') + '">' + esc(def.title) + '</p><p class="cta">' + esc(def.artist) + (def.year ? ' ・ ' + def.year + '年' : '') + '</p>') +
       (none ? '<p class="cnone">この曲は Apple Music に無いので、試し聞きはできません</p>' : '') +
-      (btn ? '<div class="cbtn">' + btn + '</div>' : '') + '<div class="ctags">' + tags + '</div><p class="ctr' + ((def.trivia || '').length >= 88 ? ' xl' : ((def.trivia || '').length >= 62 ? ' lg' : '')) + '">' + esc(def.trivia || '') + '</p>' +
+      (btn ? '<div class="cbtn' + ((btn.match(/<(a|button|span)[ >]/g) || []).length >= 3 ? ' n3' : '') + '">' + btn + '</div>' : '') + (lyH ? '<div class="ctrow">' + lyH : '') + '<div class="ctags">' + tags + '</div>' + (lyH ? '</div>' : '') + '<p class="ctr' + ((def.trivia || '').length >= 88 ? ' xl' : ((def.trivia || '').length >= 62 ? ' lg' : '')) + '">' + esc(def.trivia || '') + '</p>' +
       '<div class="cfoot"><span>' + (own.first ? '初めて引いた日 ' + own.first : '') + '</span><span>重ね ' + st + '／3　' + no(def) + '</span></div>' +
       '</div></div></div><i class="fx"></i></div>';
+  };
+
+  C.lyricOk = function () { return true; };      // 歌詞ボタンを出してよい時か（app.js が、対戦中は false を返す物に差し替える）
+  // 大きく開いた札の下の列に置く、歌詞のボタン（歌詞の行き先が無い札・対戦中は ''）。行き先は js/lyrics.js。使う所 = app.js の showCard・showInfo
+  C.lyricBtn = function (def) {
+    var ly = def && C.lyricOk() && root.LYRICS ? root.LYRICS.of(def) : null;
+    if (!ly) return '';
+    if (ly.kind === 'own') return '<button class="btn lyr" data-a="lyric" data-v="' + def.id + '">歌詞カードを表示する</button>';
+    return '<a class="btn lyr" href="' + esc(ly.url) + '" target="_blank" rel="noopener" data-act="link" data-ly="' + ly.kind + '" title="' + esc(ly.site) + (ly.kind === 'search' ? 'の検索の一覧を、新しいタブで開きます' : 'の歌詞のページを、新しいタブで開きます') + '">歌詞カードを表示する</a>';
+  };
+  C.lyricNote = function (def) {      // ボタンの下に添える1行（外の歌詞サイトを開く札だけ）
+    var ly = def && C.lyricOk() && root.LYRICS ? root.LYRICS.of(def) : null;
+    return ly && ly.kind !== 'own' ? '<p class="cap lycap">歌詞は、歌詞サイト「' + esc(ly.site) + '」を新しいタブで開きます。</p>' : '';
   };
 
   // Apple Music の公式の埋め込みプレーヤーの住所（曲のページの住所の先頭を embed. に替えるだけ）

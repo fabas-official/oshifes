@@ -52384,6 +52384,364 @@ window.CARDS = [
   "yt": "",
   "ok": true,
   "wk": "2026-12-24"
+ },
+ {
+  "id": "fab-004",
+  "title": "ジムのうた",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "mega",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "ouen",
+  "trivia": "宇宙で戦う仲間たちへの応援歌。Fabas の動画の中でも、よく見られている一曲。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "f2NpP6DPPYo",
+  "link": "https://fabas-official.github.io/",
+  "nothumb": true,
+  "no": 2071,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-005",
+  "title": "ボタニカルな風の歌",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "drop",
+  "rar": "SSR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "oh_gyakuten",
+  "trivia": "窓辺のハーブや鉢植えに囲まれた、静かな午後の歌。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "kwMT2vcZNxo",
+  "link": "https://fabas-official.github.io/",
+  "no": 2072,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-006",
+  "title": "鉄の花束",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "flame",
+  "rar": "SSR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "oh_gyakuten",
+  "trivia": "錆びた街を、それでも歩き続ける歌。痛みを知った心の強さを歌う。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "aZFA-zR9YMg",
+  "link": "https://fabas-official.github.io/",
+  "nothumb": true,
+  "no": 2073,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-007",
+  "title": "星屑の巡礼",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "drop",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "tokiwokoete",
+  "trivia": "Fabas 公式サイトの楽曲のページで、6番目に並んでいる一曲。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "S_6a9NdXjUQ",
+  "link": "https://fabas-official.github.io/",
+  "nothumb": true,
+  "no": 2074,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-008",
+  "title": "仮面マスカレイド",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "flame",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "hitori",
+  "trivia": "ハロウィンの夜の仮面舞踏会を舞台に、笑顔の裏の本音を歌う。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "eAW9G7a_MIo",
+  "link": "https://fabas-official.github.io/",
+  "no": 2075,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-009",
+  "title": "Step by step",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "mega",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "jiwajiwa",
+  "trivia": "Fabas 公式サイトの楽曲のページで、8番目に並んでいる一曲。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "A3b2G1g6vgM",
+  "link": "https://fabas-official.github.io/",
+  "no": 2076,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-010",
+  "title": "夜の手",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "heart",
+  "rar": "SSSR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "oh_makoto",
+  "trivia": "雨上がりの夜の帰り道。「好き」が言えない、不器用な気持ちの歌。作詞・作曲はうっちーP。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "UR-MPm6u14s",
+  "link": "https://fabas-official.github.io/",
+  "no": 2077,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-011",
+  "title": "希望の羽根",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "heart",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "tabidachi",
+  "trivia": "痛みを力に変えて、明日へ飛び立つ希望の歌。英語の題は Feathers of Hope。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "SRCVyk7L7RY",
+  "link": "https://fabas-official.github.io/",
+  "nothumb": true,
+  "no": 2078,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-012",
+  "title": "永遠の花 Eternal Flower",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "heart",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "duet",
+  "trivia": "窓辺の花束が、大切な人との日々を連れてくる。思い出を抱いて生きる歌。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "3cNIwaSC7jU",
+  "link": "https://fabas-official.github.io/",
+  "nothumb": true,
+  "no": 2079,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-013",
+  "title": "Snow drop",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "heart",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "hatsubutai",
+  "trivia": "Fabas 公式サイトの楽曲のページで、13番目に並んでいる一曲。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "qSJjnkicG_Y",
+  "link": "https://fabas-official.github.io/",
+  "no": 2080,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-014",
+  "title": "だんだだん",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "flame",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "sakinori",
+  "trivia": "色を失った街で、自分のリズムを信じて走り続ける歌。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "uXLG2jsKa40",
+  "link": "https://fabas-official.github.io/",
+  "nothumb": true,
+  "no": 2081,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-015",
+  "title": "蛙の都市",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "drop",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "tori",
+  "trivia": "夜の街の人々が、少しずつ蛙に変わっていく。ふしぎな都会の物語。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "S4h-W0z1jMo",
+  "link": "https://fabas-official.github.io/",
+  "no": 2082,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
+ },
+ {
+  "id": "fab-016",
+  "title": "人生の軌跡 〜果てしなき旅路〜",
+  "artist": "Fabas",
+  "year": 0,
+  "kind": "mega",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "Fabas",
+   "2020年代"
+  ],
+  "trait": "ichiban",
+  "trivia": "迷いながらも前へ進む。足あとが物語になる、人生の旅の歌。",
+  "tags": [
+   "Fabas",
+   "自作曲"
+  ],
+  "yt": "qD0-JzWZK1A",
+  "link": "https://fabas-official.github.io/",
+  "nothumb": true,
+  "no": 2083,
+  "set": "fab",
+  "fabas": true,
+  "apple": "",
+  "art": "",
+  "ok": true
  }
 ];
 window.PACKS = [{"id": "sho", "name": "昭和の名曲", "short": "〜70年代", "ready": true, "count": 295, "col": ["#5a1410", "#b3261e", "#e8a33d"]}, {"id": "80a", "name": "80年代", "short": "80年代", "ready": true, "count": 320, "col": ["#2a2350", "#7b2c63", "#d9771f"]}, {"id": "90a", "name": "90年代", "short": "90年代", "ready": true, "count": 318, "col": ["#0f3d4a", "#1f6f8b", "#6a3fa0"]}, {"id": "00a", "name": "2000年代", "short": "2000年代", "ready": true, "count": 200, "col": ["#4a1030", "#c2416e", "#e8a33d"]}, {"id": "10a", "name": "2010年代", "short": "2010年代", "ready": true, "count": 153, "col": ["#102a2a", "#2f8f8f", "#7dffcf"]}, {"id": "20a", "name": "2020年代", "short": "2020年代", "ready": true, "count": 211, "col": ["#1a1040", "#6a3fd0", "#ff7ad9"]}, {"id": "ww", "name": "洋楽ヒット 〜90年代", "short": "洋楽〜90s", "ready": true, "count": 338, "col": ["#10281c", "#1d5a44", "#31507a"]}, {"id": "ww2", "name": "洋楽ヒット 2000年〜", "short": "洋楽2000〜", "ready": true, "count": 232, "col": ["#2e0b0b", "#7a1b2a", "#ffd60a"]}];

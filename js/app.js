@@ -189,6 +189,12 @@
     for (var k = 0; k < cand.length; k++) { x -= ws[k]; if (x <= 0) return cand[k].id; }
     return cand[cand.length - 1].id;
   }
+  // はじめてのパックに入れる Fabas の札（R.firstFabas のレア度の中から、同じ割合で1枚。無ければ null）
+  function rollFirstFabas(taken) {
+    var rs = R.firstFabas; if (!rs || !rs.length) return null;
+    var cand = CARDS.filter(function (c) { return c.fabas && rs.indexOf(c.rar) >= 0 && S.stack(c.id) < 3 && taken.indexOf(c.id) < 0; });
+    return cand.length ? cand[Math.floor(Math.random() * cand.length)].id : null;
+  }
   // このパックの5枚目に付く約束（1パックに1つ。使わなかった約束は次のパックへ残る）
   var GLAB = { SR: 'SR 以上', SSR: 'SSR 以上', SSSR: 'SSSR' }, ROLLG = null;
   function packGift() {
@@ -204,12 +210,16 @@
     ROLLG = null;
     if (d.opened === 0) {
       // はじめての1パックは、そのままデッキになる組み合わせ（80年代は、同じ歌手と同じ年の絆が入っている5枚）
-      if (setId === '80a') ids = ['80a-020', '80a-024', '80a-015', '80a-010'];
-      else ['N', 'N', 'R', 'R'].forEach(function (r) { ids.push(rollCard(r, ids, setId)); });
+      // 12/24 夜: 4枚目は Fabas の札（R.firstFabas）。80年代は、絆に入っていない1枚（80a-015）と入れ替え＝同じ歌手（チェッカーズ）と同じ年（1984年）の絆は残る
+      var fb = rollFirstFabas(ids);
+      if (setId === '80a') ids = fb ? ['80a-020', '80a-024', '80a-010'] : ['80a-020', '80a-024', '80a-015', '80a-010'];
+      else (fb ? ['N', 'N', 'R'] : ['N', 'N', 'R', 'R']).forEach(function (r) { ids.push(rollCard(r, ids, setId)); });
+      if (fb) ids.push(fb);
       ids.push(rollCard(rollRar(R.giftRate.SSR), ids, setId));      // はじめての1パックに SSR 以上を1枚（12/05 夜 内田さん「最初に1回も使っていないと、イメージが湧かない」。前は SR で、SSR 以上は2パック目だった）
       return ids;
     }
     for (i = 0; i < R.packSize; i++) {
+      if (i === R.packSize - 1 && isTest() && /[?&]sssrpull=1/.test(location.search)) { ids.push(rollCard('SSSR', ids, setId)); continue; }      // 確かめ用（公開の画面では効かない）
       if (i === 3 && d.oshiAct && Math.random() * 100 < R.oshiPull) { var oid = rollAct(d.oshiAct, ids); if (oid) { ids.push(oid); continue; } }
       var last = i === R.packSize - 1, mixP = setId === 'mix', tb = last ? (mixP ? R.rateMixLast : R.rateLast) : (mixP ? R.rateMix : R.rate);
       if (last) { ROLLG = packGift(); if (ROLLG) tb = ROLLG.tb; }      // 5枚目のプレゼント（10パックごと・はじめての日・遊んだ日数・初めて開けるパック）
@@ -222,7 +232,7 @@
     if (sea && ids.length >= 3 && Math.random() * 100 < R.seasonPull) { var xid = rollSea(sea, ids); if (xid) ids[2] = xid; }
     return ids;
   }
-  function artistPairs() { var m = {}; S.ownedList().forEach(function (c) { m[E.act(c.def)] = (m[E.act(c.def)] || 0) + 1; }); return m; }
+  function artistPairs() { var m = {}; S.ownedList().forEach(function (c) { if (c.def.fabas) return; m[E.act(c.def)] = (m[E.act(c.def)] || 0) + 1; }); return m; }      // Fabas は「同じ歌手」の絆に数えない（12/24）
 
   var OP = null;       // パックを開けている間の状態
   // 次に開けるパックの中身（先に決めておく）。パック・推しの歌手・開けた数・持っている種類の数が変わったら、決め直す
@@ -247,6 +257,7 @@
     var res = ids.map(function (id) { var g = S.give(id); return { def: defOf(id), isNew: g.isNew, stack: g.stack, over: g.over, oshi: !!d.oshiAct && E.act(defOf(id)) === d.oshiAct }; });
     if (pg && res.length) res[res.length - 1].gift = pg.why;
     if (d.opened === 0 && res.length) res[res.length - 1].gift = 'はじめてのパックのプレゼント';
+    if (d.opened === 0 && R.firstFabas && R.firstFabas.length && res.length >= 2 && res[res.length - 2].def.fabas) res[res.length - 2].gift = 'Fabas のカードをプレゼント';      // 4枚目の Fabas の札にも、わけを出す
     d.packs.left--; d.opened++;
     mission('open');
     d.hist = ids.concat(d.hist).slice(0, 10);
@@ -254,6 +265,7 @@
     for (var k in after) if (after[k] >= 2 && (before[k] || 0) < 2) bonds.push(k);
     S.save();
     OP = { res: res, i: -1, bonds: bonds, first: d.opened === 1 };
+    if (res.some(function (r) { return r.def.rar === 'SSSR'; })) sssrPreload();
     warmAmp(res.map(function (r) { return r.def.id; }));
     ov.hidden = false;
     ov.innerHTML = '<div class="open-stage" data-a="tear"><i class="aura"></i><i class="burst"></i>' + pk() + '</div>';
@@ -266,10 +278,13 @@
     // 袋の色: いちばんいい札が SR なら金、SSR 以上なら金から虹へ上がる（色と中身は必ず合わせる。金なのに N だけ、は出さない）
     var stg = ov.querySelector('.open-stage'), bl = 0; OP.res.forEach(function (r) { bl = Math.max(bl, rarLv(r, stackFx(r))); });
     if (bl >= 2) setTimeout(function () { if (stg.isConnected) { stg.classList.add('bag-gd'); buzz(20); } }, 120);
-    if (bl >= 3) setTimeout(function () { if (stg.isConnected) { stg.classList.remove('bag-gd'); stg.classList.add('bag-rb'); buzz([20, 30, 40]); } }, 560);
-    setTimeout(function () { p.classList.remove('shake'); p.classList.add('torn'); ov.querySelector('.burst').classList.add('go'); }, 420);
-    setTimeout(function () { p.classList.add('gone'); }, 900);
-    setTimeout(function () { OP.i = 0; showPull(); }, 1300);
+    // 12/23: SSSR が入っている袋は、破れる前に強い金色で光って、少し長くためる（「演出を短くする」の時は、ためない）
+    var ex = bl >= 4 && !fxShort() && !isStill() ? 900 : 0;
+    if (bl >= 3) setTimeout(function () { if (stg.isConnected) { stg.classList.remove('bag-gd'); stg.classList.add('bag-rb'); buzz([20, 30, 40]); } }, ex ? 380 : 560);
+    if (ex) setTimeout(function () { if (stg.isConnected) { stg.classList.remove('bag-rb'); stg.classList.add('bag-sp'); buzz([30, 30, 30, 30, 80]); Snd.play('rare', 3); } }, 760);
+    setTimeout(function () { p.classList.remove('shake'); p.classList.add('torn'); ov.querySelector('.burst').classList.add('go'); }, 420 + ex);
+    setTimeout(function () { p.classList.add('gone'); }, 900 + ex);
+    setTimeout(function () { OP.i = 0; showPull(); }, 1300 + ex);
   }
   // 札が出た時の演出（レア度が高いほど派手）。part='rays' は札の後ろの光、'over' は画面ぜんたいの紙ふぶきと閃光
   function fxHtml(rar, part) {
@@ -311,10 +326,12 @@
   function rarLv(r, sf) { return ORDER.indexOf(r.def.rar); }
   function showPull() {
     var r0 = OP.res[OP.i], sf0 = stackFx(r0), lv0 = rarLv(r0, sf0);
+    if (r0.def.rar === 'SSSR' && !r0.seq) { r0.seq = 1; sssrIntro(r0, showPull); return; }      // SSSR: 先にランキング板の演出（終わると、もう一度ここへ来る）
     var wk0 = wkOn(r0.def) || !!r0.def.sea;      // 限定カードも、R でも当たりの音を鳴らす
     if (lv0 >= 3) buzz([40, 50, 90]); else if (lv0 === 2 || sf0.max || wk0) buzz(30);
     // 今週の新カードは、R でも当たりの音を鳴らす（12/10 内田さん「たくさん持っている人でも『新しいのが出た！』と喜べるように」）
-    Snd.play('card'); if (lv0 >= 2 || wk0) Snd.play('rare', Math.max(lv0, 2), 140); else if (!r0.isNew && !r0.over) Snd.play('stack', r0.stack, 160);
+    Snd.play('card'); if (r0.seq === 2) Snd.play('rare', Math.max(lv0, 2), 700);      /* 「第1位！」の音の後、金の爆発がはじける所に合わせる */
+    else if (lv0 >= 2 || wk0) Snd.play('rare', Math.max(lv0, 2), 140); else if (!r0.isNew && !r0.over) Snd.play('stack', r0.stack, 160);
     var r = OP.res[OP.i], sf = stackFx(r), zs = sumFit().z, zfit = Math.min((window.innerWidth - 60) / 260, (window.innerHeight - 250) / 372);
     // 12/05 夕方 内田さん「1枚ずつの時と、まとめて見る時で、札の大きさがちがう。まとめての大きさにそろえる。1枚ずつも大きい方が見やすい」
     //   PC（まとめての札が十分大きい時）= まとめてと同じ大きさ／スマホ（まとめては2列で小さい）= 画面に入るいちばん大きい大きさ（1.3倍まで）
@@ -327,11 +344,48 @@
     ov.innerHTML = '<div class="open-stage' + (wkh ? ' wkst' : '') + (sea ? ' seast' : '') + '" data-a="next">' + (sea ? snowHtml(46, sea.kind) : '') + (sf.max ? maxBanner(r) : '') + wkh + '<div class="rv' + halo + (sf.cls ? sf.cls + ' late' : '') + '"><div class="halo"></div>' + fxHtml(sf.fxRar, 'rays') + C.flip(r.def, { stack: r.stack, first: ownOf(r.def.id).first }, 'front', { zoom: z }) + '</div>' +
       '<div class="rvinfo">' + (sea ? '<span class="badge seab sea-' + sea.kind + '">' + sea.icon + ' ' + esc(sea.label) + '！ 人気+' + (r.def.sp || 0) + '</span>' : (wkh ? '<span class="badge wkb"><b>NEW！</b>' + (wkThis(r.def) ? '今週の新カード' : '新カード') + '</span>' : '')) + (r.oshi ? '<span class="badge osh">💗 推しの歌手</span>' : '') + (r.gift ? '<span class="badge gft">🎁 ' + r.gift + '</span>' : '') + badge(r) + '<span class="cnt">' + (OP.i + 1) + '／' + OP.res.length + '　画面を押すと次へ</span></div></div>' +
       '<button class="btn sm" data-a="skip">まとめて見る</button>' + fxHtml(sf.fxRar, 'over');
+    if (r.seq && !r.burst) { r.burst = 1; sssrBurst(); }      // SSSR: 金の爆発の動画を、札の上に重ねる（黒が透ける）
+  }
+  // ================= SSSR が出た時の特別な演出（12/23） =================
+  // 流れ: 暗転とドラムロール → ランキング板がパタパタ回る（第3位 → 第2位 → 第1位）→ 曲名が1文字ずつ出る → 歌手名 → 金の爆発の動画の中で札が出る。
+  // どこを押しても飛ばせる。設定の「演出を短くする」の時は、「第1位」と曲名を1秒だけ見せて札へ。動画が無い・間に合わない時は、今までの紙ふぶきだけ。
+  var SSQ = null;
+  function sssrPreload() { fxLoad('sssr_burst', 'sssr_burst'); if (Snd.fxWarm) Snd.fxWarm(['sssrRoll', 'sssrFlap', 'sssrNo1']); }
+  function sssrIntro(r, done) {
+    var short = fxShort() || isStill(), el = document.createElement('div'), TM = [], fin = false, def = r.def, k = 0;
+    var cells = Array.from(String(def.title).replace(/\s+/g, ' ').trim()), size = cells.length <= 8 ? ' big' : (cells.length > 16 ? ' sm' : '');
+    function end() { if (fin) return; fin = true; TM.forEach(clearTimeout); SSQ = null; if (el.parentNode) el.parentNode.removeChild(el); done(); }
+    function at(ms, f) { TM.push(setTimeout(function () { if (!fin) f(); }, ms)); }
+    function flap(e, txt, snd) { e.textContent = txt; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); if (snd) Snd.play('sssrFlap', ++k); }
+    el.id = 'sssq'; el.className = 'sssq' + (short ? ' short' : ''); el.setAttribute('data-a', 'sssqSkip');
+    el.innerHTML = '<i class="sqsp a"></i><i class="sqsp b"></i><div class="sqb" hidden><p class="sqh">♪ ヒットチャート</p><p class="sqrk"><b class="flap"></b></p>' +
+      '<p class="sqt' + size + '"><span class="w">' + cells.map(function (c) { return c === ' ' ? '</span><span class="w">' : '<b class="flap">・</b>'; }).join('') + '</span></p><p class="sqa">' + esc(def.artist) + '</p></div><p class="sqs">画面を押すと飛ばせます</p>';
+    ov.appendChild(el); SSQ = { end: end, r: r };
+    var bd = el.querySelector('.sqb'), rk = el.querySelector('.sqrk .flap'), tc = el.querySelectorAll('.sqt .flap');
+    function rank(n) { flap(rk, T('第' + n + '位'), true); if (n === 1) { el.classList.add('no1'); r.seq = 2; Snd.play('sssrNo1'); buzz([60, 40, 120]); } }
+    var ci = []; cells.forEach(function (c, i) { if (c !== ' ') ci.push(i); });      // 空白は札にしない（言葉のすき間）
+    function chr(n, snd) { flap(tc[n], cells[ci[n]], snd); }
+    if (short) { bd.hidden = false; rank(1); ci.forEach(function (c, n) { chr(n, false); }); el.classList.add('ton'); at(isStill() ? 300 : 1000, end); return; }
+    Snd.play('sssrRoll'); buzz(30);
+    at(850, function () { bd.hidden = false; rank(3); });
+    at(1250, function () { rank(2); });
+    at(1650, function () { rank(1); });
+    at(1950, function () { var step = Math.min(70, 800 / ci.length); ci.forEach(function (c, n) { at(n * step, function () { chr(n, n % 2 === 0); }); }); });
+    at(2850, function () { el.classList.add('ton'); });      // 歌手名
+    at(3800, end);
+  }
+  function sssrBurst() {
+    var v = skVideo('sssr_burst'); if (!v || isStill()) return;
+    var w = document.createElement('div'), rm = function () { if (w.parentNode) w.parentNode.removeChild(w); };
+    w.className = 'sqv'; try { v.currentTime = 0; } catch (er) {}
+    w.appendChild(v); ov.appendChild(w); v.onended = rm; setTimeout(rm, 2600);
+    var pr = v.play(); if (pr && pr.catch) pr.catch(rm);
   }
   // 確かめ用: 決めたレア度の5枚で、まとめの面だけを出す（tools/fx_check.py が使う）
-  function demoSum(rars, one) {
+  function demoSum(rars, one, seq) {
     var used = {};
-    OP = { i: 0, bonds: [], res: rars.map(function (r0) { var k = (r0.match(/\+/g) || []).length, r = r0.replace(/\+/g, ''), c = CARDS.filter(function (x) { return x.rar === r && !used[x.id]; })[0]; used[c.id] = 1; return { def: c, stack: k, isNew: !k, over: false }; }) };
+    OP = { i: 0, bonds: [], res: rars.map(function (r0) { var k = (r0.match(/\+/g) || []).length, r = r0.replace(/\+/g, ''), c = CARDS.filter(function (x) { return x.rar === r && !used[x.id]; })[0]; used[c.id] = 1; return { def: c, stack: k, isNew: !k, over: false, seq: seq ? 0 : 1, burst: seq ? 0 : 1 }; }) };
+    if (seq) sssrPreload();
     ov.hidden = false; if (one) showPull(); else showSum();
   }
   // まとめて見る面の、札の大きさと並べ方（横5枚・3枚+2枚・2枚ずつ のうち、札がいちばん大きくなる形）。1枚ずつ見る面も、この大きさにそろえる
@@ -346,7 +400,12 @@
     if (best.z < 0.62) best = { z: Math.min(1, (vw - GAP) / 2 / 260), cols: 2 };
     return best;
   }
-  function nextPull() { if (!OP) return; OP.i++; if (OP.i >= OP.res.length) showSum(); else showPull(); }
+  function nextPull() { if (!OP) return; if (OP.toSum) { showSum(); return; } OP.i++; if (OP.i >= OP.res.length) showSum(); else showPull(); }
+  // 「まとめて見る」: まだ見ていない SSSR がある時は、その1枚の演出だけ先に見せてから、まとめの面へ（押せばすぐ飛ばせる）
+  function skipPull() {
+    var k = -1; if (OP && OP.res) OP.res.forEach(function (r, i) { if (k < 0 && i > OP.i && i < 90 && r.def.rar === 'SSSR' && !r.seq) k = i; });
+    if (k >= 0) { OP.i = k; OP.toSum = 1; showPull(); } else showSum();
+  }
   function showSum() {
     if (OP && !OP.sumSnd) {          // まとめて開けた時: いちばんいい札の音だけ鳴らす
       OP.sumSnd = 1; var bl = 0, seenTo = OP.i; OP.res.forEach(function (r, k) { if (k > seenTo) bl = Math.max(bl, rarLv(r, stackFx(r))); });      // 1枚ずつ見て、もう音を聞いた札の分は鳴らさない（12/05 夜 内田さん「まとめて見るを押すと同じ音がまた鳴る」）
@@ -417,7 +476,7 @@
       (cp.mix ? '<p class="mixn">✨ <b>ミックスは、SR・SSR・SSSR が ほかのパックより出やすい！</b><br><span>ぜんぶの年代から出ます（SSR 以上が出る割合は、ほかのパックの約1.25倍）</span></p>' : '') + '<p class="left">今日はあと <b>' + d.packs.left + '</b> パック<small>（1パック5枚）</small></p>' + giftLine() +
       '<button class="btn pri" data-a="open"' + (d.packs.left > 0 ? '' : ' disabled') + '>パックを開ける</button>' +
       (wkCur().length ? '<p class="wkrl" data-a="wkOpen">🆕 今週の新カードが出る確率：' + wkRateTxt() + '</p>' : '') +      // 12/10 夕方: どのパックでも同じ（NEW の14日だけ）
-      '<button class="btn sm" data-a="lineup" style="margin-top:10px">このパックで出るカードを見る（' + (inSet.length + fabN) + '枚）</button><button class="btn sm cdb" data-a="codeOpen">🎁 プレゼントコードを入れる</button></div></div>';
+      '<button class="btn sm" data-a="lineup" style="margin-top:10px">このパックで出るカードを見る（' + (inSet.length + fabN) + '枚）</button><div class="qzrow">' + quizBtn() + '<button class="btn sm cdb" data-a="codeOpen">🎁 プレゼントコードを入れる</button></div></div></div>';      // 12/24: 今日の1問とプレゼントコードは、横に並べる（パソコンの低い画面でも、スクロールなしで両方見える）
     h += oshiRow() + misPanel();
     h += '<details class="pn rates"><summary>🎴 カードの出現率（N・R・SR・SSR・SSSR が、それぞれ何%で出るか）<small class="mu">　押すと開きます</small></summary><table class="rt"><tr><th>レア度</th><th>重さ</th><th>人気</th><th>1〜4枚目</th><th>5枚目</th></tr>' +
       ORDER.slice().reverse().map(function (r) { return '<tr><td><b>' + r + '</b></td><td>' + R.weight[r] + '</td><td>' + R.pop[r] + '</td><td>' + R.rate[r] + '%</td><td>' + R.rateLast[r] + '%</td></tr>'; }).join('') +
@@ -442,7 +501,7 @@
       '<p class="ab3">これは<b>非公式のファンメイド作品</b>です。歌手・レコード会社・Apple とは関係ありません。<br>曲名・歌手名は、曲を紹介するために載せています。記録はこの端末の中だけに残ります。</p></div>';
     h += '<div class="foot">' +
       // 試作用のボタンと、手元専用の「音を選ぶページ」への道は、アドレスに ?test=1 を付けた時（と、確かめの道具）だけ出す。公開した物には出さない
-      (!isTest() ? '</div>' : '<br>試作用： <button data-a="tPacks">パックを5つ足す</button>　<button data-a="tAll">全部の札を1枚ずつもらう</button>　<button data-a="tReward">ごほうびの回数を戻す</button>　<button data-a="tFans">ファン+250</button>　<a class="sndlink" href="sim/sound_picker.html" data-act="link">🔊 音を選ぶページ</a>　<button data-a="tReset">最初からやり直す</button></div>');
+      (!isTest() ? '</div>' : '<br>試作用： <button data-a="tPacks">パックを5つ足す</button>　<button data-a="tAll">全部の札を1枚ずつもらう</button>　<button data-a="tReward">ごほうびの回数を戻す</button>　<button data-a="tFans">ファン+250</button>　<a class="sndlink" href="sim/sound_picker.html" data-act="link">🔊 音を選ぶページ</a>　<button data-a="tReset">最初からやり直す</button>' + (isLocalTest() ? '　<button data-a="tTrial">お試しデッキを入れ直す</button>' : '') + '</div>');
     main.innerHTML = h;
   }
 
@@ -472,6 +531,7 @@
     var h = '';
     if (WK.length) h += '<button class="pbar pwk" data-a="wkOpen"><b>NEW</b><span>' + (WK[0].ids.some(function (id) { return wkOn(defOf(id)); }) ? '今週の新カード' : '最近の新カード') + '</span><em class="pgo">▶ 3枚を見る</em></button>';      // 押せると分かるよう、右に光るボタンの形
     if (sea) h += '<button class="pbar psea sea-' + sea.kind + '" data-a="seaOpen" data-v="' + sea.id + '"><span><b>' + esc(sea.icon + ' ' + sea.label + 'カード') + '</b> <em>出現中（' + seaMD(sea.end) + 'まで）</em></span><small>' + seaLeftTxt(sea) + '</small><i>›</i></button>';
+    h += quizBar();      // 12/24 今日の1問（今週の新カード・季節の限定カードの帯のすぐ下）
     return h;
   }
 
@@ -533,7 +593,7 @@
     var d = defOf(id), own = S.has(id), st = Math.max(0, S.stack(id)), tt = C.traitText(d, st), z = Math.min(1.1, (W() - 60) / 260);
     var mates = CARDS.filter(function (c) { return c.id !== id && E.act(c) === E.act(d); }), sameY = d.year ? CARDS.filter(function (c) { return c.id !== id && c.year === d.year; }) : [];
     var h = '<button class="x" data-a="close2">✕</button><div style="zoom:' + z.toFixed(3) + '">' + (side === 'back' ? C.back(d, { stack: st }, { player: true }) : C.front(d, { stack: st }, { pile: false })) + '</div>' +
-      '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" data-a="infoFlip" data-v="' + id + '|' + (side === 'back' ? 'front' : 'back') + '">' + (side === 'back' ? '表を見る' : '裏返す（ジャケットと試聴）') + '</button><button class="btn" data-a="close2">✕ とじる</button></div><div class="bd" style="margin-top:14px">' +
+      '<div class="row cdrow" style="justify-content:center;margin-top:12px">' + C.lyricBtn(d) + '<button class="btn pri" data-a="infoFlip" data-v="' + id + '|' + (side === 'back' ? 'front' : 'back') + '">' + (side === 'back' ? '表を見る' : '裏返す（ジャケットと試聴）') + '</button><button class="btn" data-a="close2">✕ とじる</button></div><div class="bd" style="margin-top:14px">' +
       '<h3>' + esc(d.title) + (d.sub ? '<small class="mu">　' + esc(d.sub) + '</small>' : '') + '</h3><p class="mu" style="margin:0 0 6px">' + esc(d.artist) + (d.year ? ' ・ ' + d.year + '年' : '') + '</p>' +
       '<div class="ln"><span class="n">レア度 <b style="font-size:15px">' + d.rar + '</b>　重さ ' + R.weight[d.rar] + '　人気 ' + R.pop[d.rar] + (d.sp ? '<b class="spx">（限定 +' + d.sp + '）</b>' : '') + '　印 ' + C.kindIcon(d.kind) + '</span></div>' +
       '<div class="ln"><span class="n"><small>' + (tt.oh ? '十八番（このカードだけの技）' : '特性') + '</small>「' + esc(tt.name) + '」 ' + tt.text + '</span></div>' +
@@ -678,7 +738,7 @@
     if (!S.has(id) && !(B && B.st) && !peek) h += '<div style="zoom:' + z + '">' + C.unknown(def) + '</div><p class="cap">まだ持っていない札です。' + seaNote + '</p><button class="btn" data-a="close2" style="margin-top:12px">✕ とじる</button>';
     else {
       var own = S.has(id) ? ownOf(id) : {};
-      h += (wkOn(def) ? '<p class="wkcap"><span class="wkn">NEW</span>' + (wkThis(def) ? '今週の新カード' : '新カード') + '</p>' : '') + (sea ? '<p class="wkcap seacap sea-' + sea.kind + '">' + sea.icon + ' ' + esc(sea.year + ' ' + sea.label) + '</p>' : '') + '<div data-a="flip" id="bigflip">' + C.flip(def, own, side || (view === 'zukan' ? ZK.side : 'front'), { zoom: z, player: true }) + '</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-a="flipBtn">裏返す</button><button class="btn" data-a="close2">✕ とじる</button></div>' + (S.has(id) ? '' : '<p class="cap">まだ持っていない札です。' + seaNote + '</p>') + '<p class="cap" style="margin-top:8px">表＝ゲームで使う面／裏＝曲を紹介する面（本物のジャケットと試聴は Apple Music のプレーヤーが出します）</p>';
+      h += (wkOn(def) ? '<p class="wkcap"><span class="wkn">NEW</span>' + (wkThis(def) ? '今週の新カード' : '新カード') + '</p>' : '') + (sea ? '<p class="wkcap seacap sea-' + sea.kind + '">' + sea.icon + ' ' + esc(sea.year + ' ' + sea.label) + '</p>' : '') + '<div data-a="flip" id="bigflip">' + C.flip(def, own, side || (view === 'zukan' ? ZK.side : 'front'), { zoom: z, player: true }) + '</div><div class="row cdrow" style="justify-content:center;margin-top:14px">' + C.lyricBtn(def) + '<button class="btn" data-a="flipBtn">裏返す</button><button class="btn" data-a="close2">✕ とじる</button></div>' + C.lyricNote(def) + (S.has(id) ? '' : '<p class="cap">まだ持っていない札です。' + seaNote + '</p>') + '<p class="cap" style="margin-top:8px">表＝ゲームで使う面／裏＝曲を紹介する面（本物のジャケットと試聴は Apple Music のプレーヤーが出します）</p>';
     }
     if (S.data.seenNew[id]) { delete S.data.seenNew[id]; S.save(); }
     ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
@@ -694,7 +754,7 @@
     if (bta) { bta.setAttribute('data-a', 'bondOf'); bta.setAttribute('data-v', id + '|*'); bta.classList.add('tapw'); }
     if (byr && defOf(id).year) { byr.setAttribute('data-a', 'bondOf'); byr.setAttribute('data-v', id + '|' + defOf(id).year + '年'); byr.classList.add('tapw'); }
     var rowE = ov2.querySelector('#bigflip + .row');
-    if (rowE) rowE.insertAdjacentHTML('afterend', '<div class="row bofr" style="justify-content:center;margin-top:8px"><button class="btn sm" data-a="bondOf" data-v="' + id + '|*">🔗 この札の絆を見る</button><button class="btn sm" data-a="cardGuide">❓ カードの見方</button></div>');
+    if (rowE) rowE.insertAdjacentHTML('afterend', '<div class="row bofr" style="justify-content:center;margin-top:8px"><button class="btn sm" data-a="bondOf" data-v="' + id + '|*">🔗 この札の絆を見る</button><button class="btn sm" data-a="cardGuide">❓ カードの見方</button></div>' + (R.skill.on && rowE.parentNode.querySelector('#bigflip') ? skillInfoHtml(def, S.has(id) ? S.stack(id) : 0) : ''));
   }
   // 今週の新カードの窓（12/10 内田さん「押すと3枚がバーンと出る → 1枚押すと裏の情報（説明・Apple Music など）が見られる」）
   //   札は表（ゲームの面）で、裏返りながら1枚ずつ飛び出す。押すと、持っていなくても裏が開く（ACT.wkCard）
@@ -942,6 +1002,7 @@
       '<tr><td>同じ称号の札 2枚（レコード大賞・ミリオンセラーなど）</td><td>+' + B2.word2 + '</td></tr><tr><td>同じ称号の札 3枚</td><td>+' + B2.word3 + '</td></tr>' +
       '<tr><td>デッキの5枚ぜんぶ同じ年（ベストヒット）</td><td>出したステージぜんぶに +' + B2.year5 + '</td></tr>' +
       '<tr><td>Fabas の札がデッキに3枚（嘘から出たまこと）</td><td>Fabas を出したステージに +' + B2.fabas3 + '</td></tr></table>' +
+      '<p class="mu" style="margin:6px 0 0">Fabas の札は「同じ歌手」の絆には数えません。Fabas だけの絆「嘘から出たまこと」が付きます。</p>' +
       '<p class="mu" style="margin:8px 0 0">お題が「きずなの広場」のステージでは、絆の点が' + R.fx.bond2x + '倍になります。</p></details>' +
       '<h3 style="margin-top:18px">称号（世代をまたいでそろう・' + Object.keys(R.bondWords).length + '種）</h3>' + Object.keys(R.bondWords).map(function (w) { return line(R.bondWords[w], ALLC.filter(function (c) { return c.words.indexOf(w) >= 0; }), 'word'); }).join('') +
       '<details class="sec"><summary>同じ歌手（' + rowsA.length + '組のうち、絆ができる ' + rowsA.filter(function (a) { return own(gA[a]) >= 2; }).length + '組）</summary>' + rowsA.map(function (a) { return line(a, gA[a], 'artist'); }).join('') + '</details>' +
@@ -1275,10 +1336,16 @@
   // ===== プレゼントコード（12/06 夕方 内田さん「合言葉を入れると、パックを5回まわせる、みたいなことはできる？」）=====
   //   コードそのものはここに書かない（ずらした数＝ハッシュだけを書く）。1つのコードは1人1回。期限を過ぎたら使えない
   //   新しいコードを足す時: 下の CODES に ハッシュ（fnv('oshifes:' + 大文字のコード)）・パックの数・期限 を1行足す
+  //   12/24 内田さん「プレゼントのやつで…コイン5000枚プラスとか、SSSR 1枚プラスとか、カードを3回引けるとか。そういうセットにすると」
+  //     → medal: N を書くと、メダルも N 枚渡る（例 { n: 3, give: { SSSR: 1 }, medal: 5000, until: '2027-01-31', lab: '第2弾の記念' }）。n は 0 でもよい（メダルだけ・カードだけのコード）
+  //     合言葉・枚数・期限は内田さんが決める（PM は足さない）。メダルは強化月間の倍にしない・1日の上限にも数えない
+  //     lab（名前）を付けた時は、英語の文も js/i18n.js に1行足す（'🎉 名前！' の形で引かれる。今ある『推しフェス スタート特典』の行が見本）
   var CODES = {
     '9ca9be91': { n: 3, give: { SSR: 2, SSSR: 1 }, until: '2027-03-31', lab: '推しフェス スタート特典' }      // OSHIFES。12/06 夕方 内田さん「パックの券を3つ。ゲームスタート特典みたいな感じで、ページ＋その番号で」
     ,'b41516f7': { n: 2, give: { SSR: 1 }, lab: '感想・バグ報告のお礼' }      // KANSOU。12/10 内田さん「バグ報告や改善点を書いてくれたら、プレゼント番号がもらえる」（5ちゃんねる等で配る・書いた人を確かめる手段はないので、だれでも使える）
                                                                              // 期限なし（12/12 内田さん「これずっと継続してもらっていい？…YouTube のやつに使っちゃうんで」）＝ until を書かない（codeUse は until がある時だけ期限を見る）
+    ,'0ca999d0': { n: 3, give: { SSSR: 1 }, medal: 5000, until: '2027-03-31', lab: '第2弾の記念' }      // OHAKO。12/24 夜 内田さん（PV 第2弾のチャット）「コインプラス SSS カード1枚…プレゼントコード的なやつ…あなたが打ち込んでください」「先ほど話したメダル的なコード的なやつを入れといてあげてください」
+                                                                             // PV 第2弾の YouTube の固定コメントと SNS で配る。中身は 12/24 昼に確かめたセットと同じ（券3・SSSR 1・メダル5,000）。期限はスタート特典と同じ日。案の紙 = video/pv2/pv2_upload_kit.md
   };
   function codeNorm(t) { t = String(t || ''); try { t = t.normalize('NFKC'); } catch (e) { /* 古い端末はそのまま */ } return t.toUpperCase().replace(/[\s\-ー_・.]/g, ''); }
   function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
@@ -1329,7 +1396,7 @@
   }
   function codeOpen() {
     ov2.className = 'ov';
-    ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd cdp"><h3>🎁 プレゼントコード</h3><p>SNS などで配っているコードを入れると、パックの券やカードがもらえます（1つのコードは1回まで）。</p>' +
+    ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd cdp"><h3>🎁 プレゼントコード</h3><p>SNS などで配っているコードを入れると、パックの券・カード・メダルがもらえます（1つのコードは1回まで）。</p>' +
       '<div class="row" style="justify-content:center;gap:8px"><input id="cdIn" maxlength="24" placeholder="コードを入れる" autocomplete="off" autocapitalize="characters"><button class="btn pri" data-a="codeUse">受け取る</button></div><p id="cdMsg" class="mu" style="min-height:1.4em;margin:10px 0 0"></p>' + myCodeBox() + '</div>';
     ov2.hidden = false; myCodeFill();
     setTimeout(function () { var e = $('cdIn'); if (e) e.focus(); }, 50);
@@ -1353,13 +1420,85 @@
     if (f.until && S.today() > f.until) return say('このコードは期限が切れています（' + f.until.replace(/-/g, '/') + ' まで）');
     S.data.codes = S.data.codes || {};
     if (S.data.codes[k]) return say('このコードは、もう使いました');
-    S.data.codes[k] = S.today(); S.data.packs.left += f.n;
+    var np = Math.max(0, Math.round(+f.n || 0)), md = medalAdd(+f.medal || 0);      // md = 渡したメダル（medal を書いていないコードは 0）
+    S.data.codes[k] = S.today(); S.data.packs.left += np;
     var gift = '';
     if (f.give) gift = giftCards(f.give);
     S.save();
-    say('🎉 ' + (f.lab ? esc(f.lab) + '！<br>' : '') + 'パックの券を <b>' + f.n + '</b> 枚 もらいました！' + gift, true);
+    var ln = [];
+    if (np) ln.push('パックの券を <b>' + np + '</b> 枚 もらいました！');
+    if (md) ln.push('🏅 メダルを <b>' + fmtN(md) + '</b> 枚 もらいました！');
+    say((f.lab ? '🎉 ' + esc(f.lab) + '！<br>' : (np ? '🎉 ' : '')) + ln.join('<br>') + gift, true);      // メダルだけで名前も無いコードは、🏅 から始める（絵文字が2つ並ばない）
     try { Snd.play('rankup'); } catch (x) { /* 鳴らなくてよい */ }
-    setTimeout(function () { close2(); if (view === 'pack') renderPack(); toast('🎁 パックの券 +' + f.n, '今日はあと ' + S.data.packs.left + ' パック開けられます'); }, f.give ? 6000 : 1400);      // SSR を見る時間
+    setTimeout(function () {
+      if (m && document.body.contains(m)) close2();      // 12/24: 受け取った後に欄を開き直していたら、新しい欄は閉じない（前は、次のコードを打っている途中で閉じた）
+      if (view === 'pack') renderPack();
+      if (np) toast('🎁 パックの券 +' + np, (md ? '🏅 メダル +' + fmtN(md) + ' 枚／' : '') + '今日はあと ' + S.data.packs.left + ' パック開けられます');
+      else if (md) toast('🏅 メダル +' + fmtN(md) + ' 枚', 'いま ' + fmtN(medalLeft()) + ' 枚');
+    }, f.give ? 6000 : (md ? 2600 : 1400));      // SSR を見る時間（メダルの行がある時は、読む時間を少し足す）
+  }
+  // ===== 今日の1問（毎日クイズ。12/24 内田さん「毎日クイズみたいな感じで」「3択ぐらいだとボタンを押すだけだからやりやすい」「クイズには正解が出ないとまずい」「その後の情報が手に入ると楽しい」）=====
+  //   その日の問題と3つの年は、日付（seaDay）だけで決まる＝みんな同じ。1日1問・押し直しなし。メダルは RULES.medal.quiz（強化月間でも倍にしない）
+  //   問題にする札: SR より上・豆知識がある・Fabas と季節の限定は外す。決まった並びを毎日1つずつ進む＝札の数の日数は、同じ問題が出ない
+  //   記録: S.data.quiz = { day, id, pick: えらんだ年, ok: 当たったか, got: もらった枚数 }
+  var QZ = null;
+  function quizToday() {
+    var day = seaDay(); if (QZ && QZ.day === day) return QZ;
+    var pool = CARDS.filter(function (c) { return (c.rar === 'SR' || c.rar === 'SSR' || c.rar === 'SSSR') && !c.fabas && !c.sea && c.trivia && c.year > 1900; }).map(function (c) { return { k: fnv('q:' + c.id), c: c }; });
+    if (!pool.length) return null;
+    pool.sort(function (a, b) { return a.k < b.k ? -1 : (a.k > b.k ? 1 : 0); });
+    var p = day.split('-'), dn = Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5), def = pool[dn % pool.length].c;
+    var maxY = Math.max(def.year, +p[0]), offs = [-4, -3, -2, -1, 1, 2, 3, 4].filter(function (o) { return def.year + o <= maxY; }).map(function (o) { return { k: fnv(day + ':' + o), o: o }; });
+    offs.sort(function (a, b) { return a.k < b.k ? -1 : (a.k > b.k ? 1 : 0); });      // 外れの2つ = 正解から1〜4年ずれた年（今年より先の年は出さない）
+    QZ = { day: day, def: def, years: [def.year, def.year + offs[0].o, def.year + offs[1].o].sort(function (a, b) { return a - b; }) };      // 年の小さい順に並べる
+    return QZ;
+  }
+  function quizDone() { var q = S.data.quiz; return q && q.day === seaDay() ? q : null; }
+  // パックの面の入口。帯 = スマホ（今週の新カード・季節の限定カードの帯のすぐ下）／ボタン = 右の欄（プレゼントコードのすぐ上）
+  function quizBar() {
+    if (!quizToday()) return ''; var q = quizDone();
+    return '<button class="pbar pqz' + (q ? ' done' : '') + '" data-a="quizOpen"><b>🎵</b><span>今日の1問</span><small>' + (q ? (q.ok ? '○ 正解！' : '× ざんねん') : '🏅 メダルがもらえる') + '</small><em class="pgo">' + (q ? '答えを見る' : '▶ 答える') + '</em></button>';
+  }
+  function quizBtn() {
+    if (!quizToday()) return ''; var q = quizDone();
+    return '<button class="btn sm qzb' + (q ? ' done' : '') + '" data-a="quizOpen"><span>🎵 今日の1問</span><small>' + (q ? (q.ok ? '○ 正解・答えを見る' : '× ざんねん・答えを見る') : 'メダルがもらえる') + '</small></button>';
+  }
+  // 答えた後に出す物（○×・メダル・正解の年・その曲のカード・言葉の札・豆知識）。live = いま答えた所（数え上がる）
+  function quizResult(z, q, live) {
+    var d = S.def(q.id) || z.def, own = S.has(d.id), near = !q.ok && Math.abs(q.pick - d.year) === 1;
+    var zc = Math.max(0.45, Math.min(0.72, (W() - 110) / 260, (window.innerHeight - 500) / 372));
+    return '<div class="qzr ' + (q.ok ? 'ok' : 'ng') + '"><b class="qzj fpop">' + (q.ok ? '○ 正解！' : (near ? '× おしい！' : '× ざんねん')) + '</b>' +
+      '<span class="qzm">' + (q.ok ? '' : '<em>参加賞</em>') + '<b>🏅 +<i id="qzN">' + (live && !fxShort() ? 0 : q.got) + '</i></b></span></div>' +
+      '<p class="qza"><span>正解は</span><b>' + d.year + '年</b>' + (q.ok ? '' : '<small>あなたの答え：' + q.pick + '年</small>') + '</p>' +
+      '<div class="qzw"><div class="qzc' + (live ? ' in' : '') + '" style="zoom:' + zc.toFixed(3) + '"' + (own ? ' data-a="card" data-v="' + d.id + '"' : '') + '>' + C.front(d, own ? ownOf(d.id) : {}) + '</div>' +
+      '<div class="qzi">' + (d.tags && d.tags.length ? '<p class="qzt qzd">' + d.tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</p>' : '') + '<p class="qzv qzd">' + esc(d.trivia) + '</p></div></div>' +
+      (own ? '<button class="btn sm" data-a="card" data-v="' + d.id + '">このカードを開く（歌が聴けます）</button>' : '<p class="mu qzh">このカードは、まだ持っていません。パックから出ます。</p>') +
+      '<p class="mu qzh">明日は、新しい問題が出ます。</p><button class="btn wide" data-a="close2" style="margin-top:10px">✕ とじる</button>';
+  }
+  function quizOpen() {
+    var z = quizToday(); if (!z) return;
+    var q = quizDone(), d = z.def, h = '<button class="x" data-a="close2">✕</button><div class="bd cdp qzp"><h3>🎵 今日の1問</h3>';
+    if (q) h += quizResult(z, q, false);
+    else {
+      h += '<p class="qzs"><b class="qzd">' + esc(d.title) + '</b><span class="qzd">' + esc(d.artist) + '</span></p><p class="qzq">この曲は、何年の歌？</p>' +
+        '<div class="qzy">' + z.years.map(function (y) { return '<button class="btn qzyb" data-a="quizPick" data-v="' + y + '">' + y + '年</button>'; }).join('') + '</div>' +
+        '<p class="mu qzh">正解で 🏅 ' + R.medal.quiz.ok + ' 枚。外れても参加賞 ' + R.medal.quiz.ng + ' 枚。</p><p class="mu qzh">答えられるのは、1日1回です。</p>';
+      btPreload();      // 正解の紙ふぶきを、先に読んでおく
+    }
+    ov2.className = 'ov'; ov2.innerHTML = h + '</div>'; ov2.hidden = false; ov2.scrollTop = 0;
+  }
+  function quizPick(y) {
+    var z = quizToday(); if (!z) return; if (quizDone()) return quizOpen();
+    y = +y; if (z.years.indexOf(y) < 0) return;
+    var ok = y === z.def.year, got = medalAdd(ok ? R.medal.quiz.ok : R.medal.quiz.ng), fast = fxShort();
+    S.data.quiz = { day: z.day, id: z.def.id, pick: y, ok: ok, got: got }; S.save(); header();
+    var bd = ov2.querySelector('.qzp'); if (!bd) return;
+    bd.innerHTML = '<h3>🎵 今日の1問</h3>' + quizResult(z, S.data.quiz, true); ov2.scrollTop = 0;
+    try { Snd.play(ok ? 'rankup' : 'draw'); Snd.play('medal', ok ? 3 : 1, 500); } catch (e) { /* 鳴らなくてよい */ }
+    if (ok) btFx('confetti', ov2, 2600);      // 正解の時だけ紙ふぶき（演出を短くしている人・動画が間に合わない時は出ない）
+    var el = $('qzN');
+    if (el && !fast) { var t0 = Date.now() + 350, tick = function () { if (!el.isConnected) return; var k = Math.max(0, Math.min(1, (Date.now() - t0) / 900)); el.textContent = Math.round(got * k); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+    if (view === 'pack') renderPack();      // 帯とボタンを「答えた後」の形に
   }
   // ===== ご意見箱（12/10 内田さん「バグはあなたが直す。こうしたら面白いは私に言って2人で決める。直した報告には粗品を」）=====
   //   送った文は PM と内田さんだけが読む（掲示板にはしない）。お礼は、直した・取り入れた報告にだけ後から届く（送っただけでは無し＝中身のない報告の山を防ぐ）
@@ -1535,7 +1674,7 @@
   }
   // 相手の番号 → 相手（"g0" などは留守番ライブの相手）
   // ほかの人と遊ぶ部品を使うか（自動の確かめの時は、?online=1 を付けた時だけ。確かめのデッキを置き場に置かないため）
-  function netOn() { return !!window.Online && (!navigator.webdriver || /[?&]online=1/.test(location.search)); }
+  function netOn() { return !!window.Online && (!navigator.webdriver || /[?&]online=1/.test(location.search)); }      // 12/23: 必殺技の試し版（?sk=1）の間は、通信を使う物（ランキング・留守番・対人）を止める＝総合力の数え方がちがうので、みんなの記録に混ぜない
   function oppRef(v) { v = String(v); var c = v.charAt(0); return c === 'g' ? (VS.ghosts || [])[+v.slice(1)] : (c === 'p' ? (VS.people || [])[+v.slice(1)] : (c === 'f' ? (VS.offi || [])[+v.slice(1)] : VS.opps[+v])); }      // "0"〜"3" = コンピューター／"g0" = 留守番／"p0" = いま来ている人
   // 相手の名前の横の札（コンピューター／留守番＝ほかの人のデッキをコンピューターが動かす／対人＝いま人が動かしている）
   function oppTag(o) { return o && (o.online || o.person) ?'<span class="cpu net">対人</span>' : (o && (o.ghost || o.official) ? '<span class="cpu gh">留守番</span>' : '<span class="cpu">コンピューター</span>'); }
@@ -1570,7 +1709,7 @@
     var sn = oppSeen(B.opp), m = {}, ord = [], hid = 0;
     st.hands[1].forEach(function (c) {
       if (sn.indexOf(c.def.id) < 0) { hid++; return; }
-      var ks = [E.act(c.def)]; if (c.def.year) ks.push(c.def.year + '年');
+      var ks = c.def.fabas ? [] : [E.act(c.def)]; if (c.def.year) ks.push(c.def.year + '年');
       (c.def.words || []).forEach(function (w) { if (R.bondWords[w] && ks.indexOf(R.bondWords[w]) < 0) ks.push(R.bondWords[w]); });
       ks.forEach(function (k) { if (!m[k]) { m[k] = 0; ord.push(k); } m[k]++; });
     });
@@ -1593,6 +1732,7 @@
   function rankIdx(f) { return R.rankOf(f); }
   function curRank() { return rankIdx(S.data.fans || 0); }
   function applyRank() { var r = R.rank[curRank()]; R.cap = r.cap; R.packsPerDay = r.packs; R.rewardPerDay = r.reward; R.oshiPull = r.oshi; }
+  function curTitle() { var i = curRank(), t = ''; for (var k = 0; k <= i; k++) if (R.rank[k].title) t = R.rank[k].title; return t; }      // 12/23 称号（海外の会場で付く。いまの段までで、いちばん上の物）
   function vLab(kind, place) { return Venue.icons[kind] + ' ' + esc(place || Venue.names[kind]); }
   // 会場の絵（r = R.rank の1段・w = 幅）。今は無い会場は、古い写真のような色合い（CSS の .gone）
   function vPic(r, w) { return '<span class="vp' + (r.gone ? ' gone' : '') + '" style="width:' + w + 'px">' + Venue.pic(Venue.picOf[r.place] || 'base', R.rank.indexOf(r)) + '</span>'; }
@@ -1603,6 +1743,8 @@
     if (r.packs > p.packs) o.push('毎日のパック ' + p.packs + ' → ' + r.packs + 'つ');
     if (r.reward > p.reward) o.push('勝ちのごほうび 1日 ' + p.reward + ' → ' + r.reward + '回');
     if (r.oshi > p.oshi) o.push('推しの歌手の出やすさ ' + p.oshi + ' → ' + r.oshi + '%');
+    if (r.medal) o.push('メダル ' + r.medal + '枚');      // 12/23 海外の会場の特典（メダル・称号）
+    if (r.title) o.push('称号「' + r.title + '」');
     if (r.gift) o.push('記念のカード（' + ORDER.filter(function (k) { return r.gift[k] > 0; })[0] + ' 以上）');
     return o.map(T);      // 英語モードでは1つずつ英語に（「・」でつなぐ前に）
   }
@@ -1616,15 +1758,15 @@
       '<p>' + (nx ? '次の会場「' + vLab(nx.venue, nx.place) + '」まで あと <b>' + (nx.fans - f) + '</b> 人。<span style="white-space:nowrap">上がるたびにパック1つ。</span>' : 'いちばん上の会場です。') + '</p>' +
       '<button class="btn sm" data-a="ladder">会場の道のりを見る（' + R.rank.length + 'の会場と特典）</button></div>';
   }
-  // 会場の道のり（30の会場・上がるファンの数・特典）
+  // 会場の道のり（50の会場・上がるファンの数・特典）
   function showLadder() {
     var f = S.data.fans || 0, i = curRank();
-    var h = '<button class="x" data-a="close2">✕</button><div class="bd"><h3 style="font-size:20px;margin-top:0">会場の道のり</h3><p class="mu" style="margin:0 0 10px">路上ライブから、日本でいちばん大きいスタジアムまで。ファンがふえると会場が上がります（下がりません）。上がるたびにパック1つ。<b style="color:var(--gold2)">★</b> の会場では、ずっと続く特典が付きます。<br><b style="color:#9fd0ff">🔍 会場を押すと、絵と特典が大きく開きます。</b></p>' +
+    var h = '<button class="x" data-a="close2">✕</button><div class="bd"><h3 style="font-size:20px;margin-top:0">会場の道のり</h3><p class="mu" style="margin:0 0 10px">路上ライブから日本でいちばん大きいスタジアムへ、その先は海外の有名な会場へ。ファンがふえると会場が上がります（下がりません）。上がるたびにパック1つ。<b style="color:var(--gold2)">★</b> の会場では、ずっと続く特典が付きます。<br><b style="color:#9fd0ff">🔍 会場を押すと、絵と特典が大きく開きます。</b></p>' +
       '<p style="margin:0 0 6px"><span class="rkw">🏆 これまで <b>' + S.data.rec.win + '</b> 勝　強敵に <b>' + (S.data.rec.boss || 0) + '</b> 勝　少し上の相手に <b>' + (S.data.rec.up || 0) + '</b> 勝　3タテ <b>' + (S.data.rec.sweep || 0) + '</b> 回</span>' + (function () { var bg = null, q; for (q = i + 1; q < R.rank.length; q++) if (perkList(q).length) { bg = q; break; } return bg !== null ? '<br>次の特典：<b>' + esc(R.rank[bg].place) + '</b>（あと ' + (R.rank[bg].fans - f) + ' 人）で ' + perkList(bg).join('・') : ''; })() + '</p>' +
       '<p class="mu" style="margin:0 0 10px">ファンは、勝つと多く、負けても少しふえます（強い相手ほど多く、強敵は同じくらいの相手の7倍。3タテは1.5倍。大きい会場ほど、一度にふえる数も多い）。ランクは下がりません。</p><div class="ldr">' +
       R.rank.map(function (r, k) {
         var pk = perkList(k);
-        return '<div class="lr' + (k === i ? ' now' : (k < i ? ' done' : '')) + '" data-a="ladBig" data-v="' + k + '"><span class="no">' + (k + 1) + '</span>' + vPic(r, 104) + '<div class="lb"><b>' + vLab(r.venue, r.place) + '</b>' + (r.gone ? '<i class="gone">昔の会場</i>' : '') + (k === i ? '<i class="here">いまここ</i>' : '') +
+        return '<div class="lr' + (k === i ? ' now' : (k < i ? ' done' : '')) + '" data-a="ladBig" data-v="' + k + '"><span class="no">' + (k + 1) + '</span>' + vPic(r, 104) + '<div class="lb"><b' + (r.place.length > 11 ? ' class="lng"' : '') + '>' + vLab(r.venue, r.place) + '</b>' + (r.gone ? '<i class="gone">昔の会場</i>' : '') + (k === i ? '<i class="here">いまここ</i>' : '') +
           '<small>' + esc(r.memo) + '</small>' + (pk.length ? '<small class="lpk">★ ' + pk.join('・') + '</small>' : '') + '</div><span class="fn">' + (k <= i ? '✓' : 'あと ' + (r.fans - f) + ' 人') + '<small>' + r.fans + ' 人</small></span></div>';
       }).join('') + '</div><button class="btn wide" data-a="close2" style="margin-top:10px">✕ とじる</button></div>';
     ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false;
@@ -1632,15 +1774,18 @@
   }
   // ファンをふやす。会場が上がった時は、パック（と、その段の特典）を渡して、その知らせの HTML を返す
   function addFans(gain) {
-    var d = S.data, f0 = d.fans || 0, r0 = rankIdx(f0), r1, n = 0, ex = [], h = '';
+    var d = S.data, f0 = d.fans || 0, r0 = rankIdx(f0), r1, n = 0, ex = [], h = '', mdSum = 0;      // mdSum = 上がった会場のメダルの合計（いちどに2つ以上あがった時は、1つにまとめて見せる）
     d.fans = f0 + gain; r1 = rankIdx(d.fans);
     for (var r = r0 + 1; r <= r1; r++) {
       var nr = R.rank[r], pr = R.rank[r - 1];
       n++; d.packs.left += 1;
-      perkList(r).forEach(function (t) { if (t.indexOf('記念のカード') !== 0) ex.push(t); });
+      var mdT = nr.medal ? T('メダル ' + nr.medal + '枚') : null;
+      perkList(r).forEach(function (t) { if (t.indexOf('記念のカード') !== 0 && t !== mdT) ex.push(t); });
       if (nr.reward > pr.reward && d.reward) { d.reward.left += 1; if (d.reward.lose !== undefined) d.reward.lose += 1; }      // ごほうびの回数がふえた日は、その日の分もすぐ1回足す
+      if (nr.medal) { medalAdd(nr.medal, 'rank'); mdSum += nr.medal; } d.rkm = r;      // 12/23 海外の会場: 上がった時にメダル（perkList の言葉がそのまま知らせに出る）
       if (nr.gift) { var gid = rollCard(rollRar(nr.gift), [], null), gd = defOf(gid); S.give(gid); ex.push('記念のカード「' + esc(gd.title) + '」（' + gd.rar + '）'); }
     }
+    if (mdSum) ex.push(T('メダル ' + mdSum + '枚'));      // 12/24: 「メダル 200枚」が上がった数だけ並んでいたのを、合計の1つに
     if (n) {      // 知らせは1つにまとめる（いちどに2つ以上あがった時も）: 前の会場 → 矢印 → 新しい会場
       var a = R.rank[r0], z = R.rank[r1];
       h = '<div class="swp fpop"><span class="vstep"><span class="was">' + vPic(a, 96) + '<small>' + esc(a.place) + '</small></span><i>➜</i><span class="now">' + vPic(z, 150) + '</span></span><span class="swt">🎉 会場ランクアップ！' + (n > 1 ? '<em>' + n + 'つ上がった</em>' : '') +
@@ -1648,6 +1793,57 @@
       applyRank(); VS.opps = null; Snd.play('rankup', null, 2300);
     }
     return h;
+  }
+  // ===== メダル（12/23 内田さん「対戦で勝つとメダルがもらえる…練習を除く…留守番で戦っても…リアルで戦った方がもらえる量は多い…貯めると好きな SSSR や SSR と交換できる」）=====
+  //   枚数と上限は rules.js の RULES.medal。
+  //   記録の形: S.data.medal = { got: もらった合計, used: 使った合計, day: その日, away: その日に留守番へ挑んで勝った数, home: その日に自分の留守番デッキの勝ちでもらった枚数, pvp: { 相手の印: その日の試合数 } }
+  //   「もらった合計」と「使った合計」を別々に持つ（残り＝差）。2台の端末で記録をそろえる時は、どちらも大きい方を取る（sync.js）＝交換で使った分が戻らない
+  function medalRec() {
+    var d = S.data, t = S.today(); if (!d.medal) d.medal = { got: 0, used: 0 };
+    var m = d.medal; if (m.day !== t) { m.day = t; m.away = 0; m.home = 0; m.pvp = {}; }
+    if (!m.pvp) m.pvp = {};
+    return m;
+  }
+  function medalLeft() { var m = medalRec(); return Math.max(0, (m.got || 0) - (m.used || 0)); }
+  function medalAdd(n) { n = Math.max(0, Math.round(n || 0)); if (n) { var m = medalRec(); m.got = (m.got || 0) + n; } return n; }
+  // 強化月間（rules.js の RULES.medal.boost）。今日が期間の中なら、その行を返す（無ければ null）。日付は seaDay()＝日本の時間（確かめ用の &date= も効く）
+  function medalBoost() { var L = R.medal.boost || [], t = seaDay(); for (var i = 0; i < L.length; i++) if (L[i].from <= t && t <= L[i].to && L[i].mul > 1) return L[i]; return null; }
+  function howBoost() {      // 遊び方の行: 今の期間か、これから来る期間を1つ
+    var L = R.medal.boost || [], t = seaDay(), b = null; for (var i = 0; i < L.length; i++) if (L[i].to >= t && L[i].mul > 1) { b = L[i]; break; }
+    return b ? '<br>・強化月間の間は、対戦でもらえるメダルが ' + b.mul + ' 倍になります（会場が上がった時のメダルは、同じ枚数です）。<br>今回の期間：' + boostDay(b.from) + '〜' + boostDay(b.to) + ' <span>' + esc(b.name) + '</span>' : '';
+  }
+  function boostDay(t) { var p = String(t).split('-'); return (+p[1]) + '/' + (+p[2]); }
+  // 知らせの1行（対戦の面・メダルの表）。強化月間でない日は ''
+  function boostLine() { var b = medalBoost(); return b ? '<p class="mdboost" data-a="shHow"><span>🔥 ' + esc(b.name) + '</span><b>対戦のメダル ' + b.mul + '倍</b><small>' + boostDay(b.to) + ' まで</small></p>' : ''; }
+  function medalUse(n) { var m = medalRec(); if (!(n > 0) || medalLeft() < n) return false; m.used = (m.used || 0) + n; return true; }
+  function fmtN(n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  // 対戦の結果でもらえるメダルを数えて、その場で足す。
+  //   opp = 相手／w = 0勝ち 1負け 2引き分け／sweep = 3タテ／hadReward = この試合の前に、その日の勝ちのごほうびが残っていたか（残っていなければ「練習」）／net = リアルタイムの対人の時だけ
+  //   返す値 = { n: もらった枚数, note: もらえなかった時のわけ（無ければ ''）, tag: 'cpu' | 'away' | 'pvp', sweep: 3タテの倍が付いたか, boost: 強化月間の倍（無ければ 0） }
+  function medalForResult(opp, w, sweep, hadReward, net) {
+    var M = R.medal, m = medalRec(), n = 0, note = '', tag;
+    if (net || opp.online) {      // リアル対人: 勝ち100・負けと引き分け20。同じ相手は1日3試合まで
+      tag = 'pvp';
+      var key = String((opp.online !== true && opp.online) || opp.person || opp.name || '?').slice(0, 40), c = m.pvp[key] || 0;
+      if (c >= M.pvpSame) note = '同じ相手とのメダルは、1日' + M.pvpSame + '試合までです';
+      else { m.pvp[key] = c + 1; n = w === 0 ? M.pvpWin : M.pvpLose; }
+    } else if (opp.ghost || opp.official) {      // 留守番デッキに挑む: 勝ち40。1日5勝分まで
+      tag = 'away';
+      if (w === 0) { if ((m.away || 0) >= M.awayMax) note = '留守番の相手からのメダルは、1日' + M.awayMax + '勝分までです'; else { m.away = (m.away || 0) + 1; n = M.away; } }
+    } else {      // コンピューター: その日の勝ちのごほうびの回数の中だけ（もらい終わった後は練習＝0）
+      tag = 'cpu';
+      if (w === 0) { if (!hadReward) note = '練習の試合では、メダルは出ません'; else n = M.cpu[opp.boss ? 'boss' : (opp.tier || 'same')] || M.cpu.same; }
+    }
+    var sw = !!(n && w === 0 && sweep); if (sw) n = Math.round(n * M.sweep);
+    var bs = n ? medalBoost() : null; if (bs) n = Math.round(n * bs.mul);      // 12/24 強化月間: 対戦のメダルが倍（3タテの倍の後に掛ける）
+    return { n: medalAdd(n), note: note, tag: tag, sweep: sw, boost: bs ? bs.mul : 0 };
+  }
+  // 自分の留守番デッキが勝った分（前に見た時から増えた勝ち数）。1勝10枚・1日100枚まで。返す値 = もらった枚数
+  function medalForHome(newW) {
+    var M = R.medal, m = medalRec(), room = Math.max(0, M.homeMax - (m.home || 0)), n = Math.min(room, Math.max(0, newW || 0) * M.home);
+    var bs = n ? medalBoost() : null, pay = bs ? Math.round(n * bs.mul) : n;      // 12/24 強化月間: 1日の上限（homeMax）は、倍にする前の枚数で数える
+    if (n) { m.home = (m.home || 0) + n; medalAdd(pay); }
+    return pay;
   }
   // ===== 今日のミッション・来た日のスタンプ・きょうの主役（記録は端末の中だけ。日付で決まる）=====
   var MIS = { open: 'パックを1つ開ける', fight: '対戦を1回する（勝ち負けは問わない）', stage: '対戦でステージを1つ取る', song: '曲の紹介の面を1つ開く（札を押す）', win: '対戦に1回勝つ' };
@@ -1701,7 +1897,7 @@
     }
     var me = S.deck(), P = E.deckPower(me);
     if (!VS.opps || VS.key !== vsKey()) makeOpps();
-    var h = '<h1 class="t">対戦　<small class="mu">相手を選ぶ</small></h1>' + rankPanel() + (starArtist() ? '<p class="starl one"><span class="sth">🌟 きょうの主役</span><b>' + esc(starArtist()) + '</b><span class="stx">の札は</span><em class="stu fpop">人気 +' + R.star + '</em><span class="stx sty">（自分にも相手にも）</span></p>' : '') + '<div class="pn me">' + slotBar() + '<div class="mh"><span class="mhn" data-a="prof" style="cursor:pointer">' + crownSvg(crownLv(), 40) + '<span>' + esc(myName()) + ' のデッキ</span></span><span class="pw">総合力<b>' + P + '</b></span></div><div class="mr">' + me.cards.map(function (c, i) { return '<div style="zoom:' + (((W() - 24 - 30 - 16) / 5) / 120).toFixed(3) + '">' + C.mini({ def: c.def, stack: c.stack, oshi: me.oshi === i, pop: E.popOf(c.def, c.stack) + (me.oshi === i ? E.deckSlack(me) * R.oshiPerSlack : 0) }) + '</div>'; }).join('') + '</div></div>';
+    var h = '<h1 class="t">対戦　<small class="mu">相手を選ぶ</small></h1>' + rankPanel() + boostLine() + (starArtist() ? '<p class="starl one"><span class="sth">🌟 きょうの主役</span><b>' + esc(starArtist()) + '</b><span class="stx">の札は</span><em class="stu fpop">人気 +' + R.star + '</em><span class="stx sty">（自分にも相手にも）</span></p>' : '') + '<div class="pn me">' + slotBar() + '<div class="mh"><span class="mhn" data-a="prof" style="cursor:pointer">' + crownSvg(crownLv(), 40) + '<span>' + esc(myName()) + ' のデッキ</span></span><span class="pw">総合力<b>' + P + '</b></span></div><div class="mr">' + me.cards.map(function (c, i) { return '<div style="zoom:' + (((W() - 24 - 30 - 16) / 5) / 120).toFixed(3) + '">' + C.mini({ def: c.def, stack: c.stack, oshi: me.oshi === i, pop: E.popOf(c.def, c.stack) + (me.oshi === i ? E.deckSlack(me) * R.oshiPerSlack : 0) }) + '</div>'; }).join('') + '</div></div>';
     h += (S.data.reward.left > 0 ? '<p class="rwl"><span>🎁 勝つと、その場でカードが1枚</span><b>今日はあと <i>' + S.data.reward.left + '</i> 回</b></p>'      /* 12/05 夜 内田さん「白い字で大きく・2段にしない・今日はあと◯回を目立たせる」→ 1行におさめるため「名前の下の数字が相手の強さです」は外した */ : '<div class="note" style="margin-top:10px">今日のごほうび（1日3回）は、もうもらい終わりました。対戦はできますが、カードは出ません。明日になると、また3回もらえます。' + (isTest() ? '<br><button class="btn sm" data-a="tReward" style="margin-top:8px">試作用：ごほうびの回数を戻す</button>' : '') + '</div>');      // 12/06 内田さん「ご褒美の回数を戻すボタンが残ってる・忘れ」→ 試作用の時だけ出す
     if (netOn() && INV.u && INV.u !== Online.uid && (INV.done || INV.off)) h += '<button class="btn pri wide" data-a="invAgain" style="margin:10px 0">🔗 招待してくれた人と対戦する</button>';
     h += '<div id="oppList">' + oppList(P) + '</div>';
@@ -1766,11 +1962,24 @@
 
   // ================= 対戦（盤） =================
   var B = null;
+  // 歌詞ボタン（12/23）: 対戦中は出さない（コンピューター戦も対人戦も同じ）。結果が出た後は出す
+  C.lyricOk = function () { return !(B && B.st && !B.st.over); };
+  // Fabas の曲だけ: ゲームの中の面で歌詞を出す（作詞・作曲 うっちーP 本人。歌詞は js/lyrics.js の fabas に入っている曲だけ）
+  function showLyric(id) {
+    var def = defOf(id), L = window.LYRICS, x = L && def && L.fabas[def.orig || def.id]; if (!x || !C.lyricOk()) return;
+    var p = document.getElementById('lyrp'); if (!p) { p = document.createElement('div'); p.id = 'lyrp'; p.className = 'lyrp'; document.body.appendChild(p); }
+    p.innerHTML = '<div class="lyrb"><button class="x" data-a="lyricX">✕</button><p class="lyh">歌詞</p><h3>' + esc(def.title) + '</h3><p class="lya">' + esc(def.artist) + '</p>' +
+      '<div class="lyt">' + esc(x.text) + '</div><p class="lyc">' + esc(x.credit || '作詞・作曲 うっちーP') + '</p><button class="btn wide" data-a="lyricX">✕ とじる</button></div>';
+    p.hidden = false; p.scrollTop = 0;
+  }
   function startBattle(i, net) {
     var o = typeof i === 'object' ? i : oppRef(i), me = net ? net.me : S.deck();
     if (!o) return;
-    B = { opp: o, me: me, myPower: E.deckPower(me), st: E.newMatch([me, o.deck], net ? net.fx : AI.pickFx()), venue: o.venue || 'fes', place: o.place || '', sel: { i: -1, s: -1 }, rec: null, busy: false, aiMem: {}, fresh: [], hideRes: {}, freshRes: {}, cards: me.cards.concat(o.deck.cards).map(function (c) { return c.def.id; }) };
+    B = { opp: o, me: me, myPower: E.deckPower(me), st: E.newMatch([me, o.deck], net ? net.fx : AI.pickFx(), net ? net.seed : undefined), venue: o.venue || 'fes', place: o.place || '', sel: { i: -1, s: -1 }, rec: null, busy: false, aiMem: {}, fresh: [], hideRes: {}, freshRes: {}, cards: me.cards.concat(o.deck.cards).map(function (c) { return c.def.id; }) };
     B.st.venue = B.venue;
+    if (net && B.st.skSeed !== undefined) B.st.skTag = [net.side, 1 - net.side];      // 対人: 必殺技の抽選の印を、両方の端末でそろえる（自分の側の番号）＝どちらの画面でも同じ結果
+    skillPreload();      // 12/23 必殺技の動画（試し版の時だけ。その試合で使う分だけ）
+    btPreload();         // 12/23 対戦の演出の動画（ぶつかり・紙吹雪・花火）
     if (o.edge && !net) B.st.edge = [0, o.edge];      // 12/17 貫禄（強敵・少し上の相手だけ。makeOpps）
     B.st.star = net ? (net.star || null) : starArtist();      // 人と対戦の時は、待っていた側の「きょうの主役」にそろえる（両方の盤を同じにするため）
     if (net) { B.net = net; netStart(); }
@@ -1856,7 +2065,7 @@
   function bondHint(def, st, s) {
     return st.stages[s].cards[0].some(function (p) {
       var d = p.inst.def;
-      if (E.act(d) === E.act(def)) return true;
+      if (!d.fabas && !def.fabas && E.act(d) === E.act(def)) return true;
       if (d.year && def.year && d.year === def.year) return true;
       return d.words.some(function (w) { return R.bondWords[w] && def.words.indexOf(w) >= 0; });
     });
@@ -2014,35 +2223,158 @@
     B.fresh = ev.filter(function (e) { return e.type === 'place'; });
     var closes = ev.filter(function (e) { return e.type === 'close'; }), clash = ev.filter(function (e) { return e.type === 'clash'; })[0], end = ev.filter(function (e) { return e.type === 'end'; })[0];
     B.hideRes = {}; closes.forEach(function (c) { B.hideRes[c.s] = 1; });
+    // 12/23 必殺技（試し版の時だけ ev に入る）: 演出が出るまでは、技の足し引きを数字に入れない（出た時に、数字が動くのを見せる）
+    var sks = ev.filter(function (e) { return e.type === 'skill'; });
+    sks.forEach(function (e) { e.eff.forEach(function (x) { x.hid = true; }); });
     renderBattle();
-    var t = 650;
+    var me0 = B, steps = [{ wait: 650 }];
     if (clash) {
       var pm = B.fresh[0].p.inst.def, po = B.fresh[1].p.inst.def;
-      setTimeout(function () {
-        Snd.play('clash');
+      steps.push({ run: function () {
+        Snd.play('clash'); btFx('clash', bt, 2300);
         if (clash.win === 0) toast('ぶつかり！<br><span style="white-space:nowrap">' + C.kindIcon(pm.kind) + ' は ' + C.kindIcon(po.kind) + ' に強い</span>', 'あなたの札が人気+' + R.clash, 1, clash.s);
         else if (clash.win === 1) toast('ぶつかり！<br><span style="white-space:nowrap">' + C.kindIcon(po.kind) + ' は ' + C.kindIcon(pm.kind) + ' に強い</span>', '相手の札が人気+' + R.clash, 1, clash.s);
         else toast('ぶつかり！', '相性はあいこでした', 0, clash.s);
-      }, t);
-      t += 1750;
+      }, wait: 1750 });
     }
+    sks.forEach(function (e) { steps.push({ run: function () { skillFx(e); }, wait: skillDur(e), skip: true, end: function () { skillFxEnd(e); } }); });
     if (closes.length) {
-      setTimeout(function () {
+      steps.push({ run: function () {
         B.freshRes = {}; closes.forEach(function (c) { B.freshRes[c.s] = 1; }); B.hideRes = {}; B.fresh = [];
         renderBattle();
         var c = closes[0];
         Snd.play(c.winner === 0 ? 'stageWin' : (c.winner === 1 ? 'stageLose' : 'stageDraw'));
+        if (closes.some(function (x) { return x.winner === 0; })) btFx('confetti', bt, 2500);      // 自分がステージを取った時だけ、金と銀の紙吹雪
         // 決着したステージごとに、そのステージの上へ出す（同じ時に2つ決着したら2つとも）
         closes.forEach(function (c, k) { toast(STAGE_NAMES[c.s] + ' おわり', (c.winner === 0 ? 'あなたの勝ち' : (c.winner === 1 ? '相手の勝ち' : '引き分け')) + '（' + c.tot[0] + ' － ' + c.tot[1] + '）', 0, c.s, k > 0); });
-      }, t);
-      t += 1800;
+      }, wait: 1800 });
     }
-    var me0 = B;
-    setTimeout(function () {
-      if (B !== me0 || st.over && !end) return;      // その間に、相手の退出で試合が終わった時
+    steps.push({ run: function () {
+      if (st.over && !end) return;      // その間に、相手の退出で試合が終わった時
       B.busy = false; B.fresh = []; B.freshRes = {};
       if (end) showResult(); else { if (B.net) netTurnStart(); renderBattle(); }
-    }, t);
+    } });
+    // 順番に進める。待ち時間の間に B.skipStep() を呼ぶと、その段をすぐ終える（必殺技の演出は、押せば飛ばせる）
+    var k = 0, tm = null;
+    var next = function () {
+      if (B !== me0) return;
+      var cur = steps[k - 1]; if (cur && cur.end) cur.end();
+      B.skipStep = null;
+      if (k >= steps.length) return;
+      var sp = steps[k++]; if (sp.run) sp.run();
+      if (k >= steps.length && !sp.wait) return;
+      if (sp.skip) B.skipStep = function () { clearTimeout(tm); next(); };
+      tm = setTimeout(next, sp.wait || 0);
+    };
+    next();
+  }
+  // ---- 必殺技の演出（12/23・試し版）----
+  //   重ね（持っている枚数）= まわりのキラキラの量と色（なし → 銀 → 金 → 虹）と長さ（約1.0 → 1.3 → 1.6 → 2.0秒）
+  //   レア度 = 技名の札の大きさと飾り・数字の大きさ。動画（fx/sk_*.mp4）は黒が透ける形で重ねる。読み込みが間に合わない時は、プログラムの光だけ
+  var SKV = {};      // 読み込んだ動画（技のキー → video）
+  function fxShort() { return !!S.data.fxShort; }
+  // 演出の長さ（12/24 内田さん「必殺技が出た時の文字、もう1秒ぐらい長くてもいい…ペンライトの海とかってやつが読む前に消えちゃう。読み切れる速さは計算して」）
+  //   それまで = 重ねの段だけで決めていた（1.5・1.8・2.1・2.5秒、SSSR は +0.3秒）。文字の数を見ていなかった。
+  //   今 = 「重ねの段の長さ」と「文字を読み切る時間」の長い方。
+  //   文字を読み切る時間 = 0.5秒（出てきた文字に目が行くまで。札がふくらんで止まるのに0.34秒）＋ 文字数 ÷ 6.7字（1秒に読める数。ゆっくり読む人の速さ＝1分に400字で数える）
+  //   数える文字 = 技の名前＋大きい数字＋下の1行（「あなたの必殺技」は毎回同じ言葉なので、最初の0.5秒に入れる）。空白は数えない。英語も同じ式（字は増えるが、読むのも速い）
+  //   守りが出た時 = 前半（技の名前だけ見える）＋後半（守りの名前・結果・下の1行が出てから）。後半も同じ式で数える（それまでは一律1.1秒）
+  //   「演出を短くする」にしている人は、今までどおり 0.7秒（守り +0.5秒）
+  var SKREAD = { lead: 500, cps: 6.7 };
+  function skLen(t) { return String(t === undefined || t === null ? '' : t).replace(/[\s\u3000]/g, '').length; }
+  function skReadMs(n) { return SKREAD.lead + Math.round(n / SKREAD.cps * 1000); }
+  function skillParts(e) {      // { a: 技の札が出ている間（守りが出るまで）, g: 守りが出てからの間（守りが無ければ 0） }
+    if (fxShort()) return { a: 700, g: e.guard ? 500 : 0 };
+    var base = [1500, 1800, 2100, 2500][e.sk.lv] + (e.sk.rar === 'SSSR' ? 300 : 0), tx = skillText(e);
+    if (!e.guard) return { a: Math.max(base, skReadMs(skLen(e.sk.name) + skLen(tx.big) + skLen(tx.sub))), g: 0 };
+    return { a: Math.max(base, skReadMs(skLen(e.sk.name))), g: Math.max(1100, skReadMs(skLen(tx.big) + skLen(tx.sub))) };
+  }
+  function skillDur(e) { var p = skillParts(e); return p.a + p.g; }
+  // その試合で使う技の動画だけ、対戦の始めに読み込む（ファイルが無い・間に合わない時は、プログラムの演出になる）
+  // 動画の速さ: 音（js/sound.js）は、重ねの段ごとに長さが 1.0・1.3・1.6・2.0秒で、山場を「動画の最初の2秒を、その長さに縮めた時」の位置に置いてある。
+  //   動画をそのままの速さで流すと、1〜3枚目は音が 0.1〜0.5秒ほど先に鳴る（12/24 音の部下の報告）→ 動画の方を早回しして合わせる（4枚目はそのまま）
+  function skRate(lv) { return 2 / ([1.0, 1.3, 1.6, 2.0][lv] || 2); }
+  function skillPreload() {
+    if (!R.skill.on || !B || !B.st) return;
+    if (isStill()) return;
+    var ids = {}; B.st.hands.forEach(function (h) { h.forEach(function (c) { if (c.sk) ids[c.sk.id] = 1; }); });
+    Object.keys(ids).forEach(function (id) { fxLoad(id, 'sk_' + id); });
+    if (Snd.fxWarm) Snd.fxWarm(Object.keys(ids).map(function (id) { return 'sk_' + id; }));      // その試合で出る技の音だけ、先に計算しておく
+  }
+  // 動画を1本読み込む（key = SKV の名前／file = fx/ の中のファイル名）。js/fxlist.js に無い名前は、取りに行かない（無いファイルでエラーの行を出さない）
+  function fxLoad(key, file) {
+    if (SKV[key] || isStill()) return;
+    if ((window.FXLIST || []).indexOf(file) < 0) { SKV[key] = { bad: true }; return; }
+    var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = 'fx/' + file + '.mp4';
+    v.addEventListener('error', function () { SKV[key] = { bad: true }; });
+    SKV[key] = v; try { v.load(); } catch (er) { SKV[key] = { bad: true }; }
+  }
+  // 対戦の演出の動画（12/23）: ぶつかり = bt_clash／自分がステージを取った時 = bt_confetti／完全勝利（3タテ）= bt_fireworks。
+  //   黒が透ける重ね方で、今までの演出の上に足すだけ（動画が無い・間に合わない・「演出を短くする」の時は、今までどおり）
+  function btPreload() { if (fxShort()) return; ['bt_clash', 'bt_confetti', 'bt_fireworks'].forEach(function (n) { fxLoad(n, n); }); }
+  function btFx(name, box, ms) {
+    var v = skVideo('bt_' + name); if (!v || isStill() || fxShort() || !box) return;
+    var old = v.parentNode; if (old && old.parentNode) old.parentNode.removeChild(old);
+    var w = document.createElement('div'), rm = function () { if (w.parentNode) w.parentNode.removeChild(w); };
+    w.className = 'btv bt-' + name; try { v.currentTime = 0; } catch (er) {}
+    w.appendChild(v); box.appendChild(w); v.onended = rm; setTimeout(rm, ms || 2400);
+    var pr = v.play(); if (pr && pr.catch) pr.catch(rm);
+  }
+  function isStill() { return document.body.classList.contains('still'); }
+  function skVideo(id) { var v = SKV[id]; return v && !v.bad && v.readyState >= 3 ? v : null; }
+  function skillText(e) {      // 画面に出す、効き目の言葉
+    var sk = e.sk, g = e.guard;
+    if (sk.type === 'up' || sk.type === 'team') return { big: '+' + sk.v, sub: (e.side === 0 ? 'あなた' : '相手') + 'の ' + STAGE_NAMES[e.s] + ' の合計 +' + sk.v };
+    if (g && g.sk.g === 'dodge') return { big: 'よけた！', sub: (g.side === 0 ? 'あなた' : '相手') + 'の「' + g.sk.name + '」で、何も起きなかった' };
+    if (g && g.sk.g === 'reflect') return { big: 'はね返した！', sub: (g.side === 0 ? 'あなた' : '相手') + 'の「' + g.sk.name + '」で、' + (e.side === 0 ? 'あなた' : '相手') + 'に ' + (sk.type === 'steal' ? e.v + ' うばい返し' : '−' + e.v) };
+    var blk = g && g.sk.g === 'block' ? '（' + (g.side === 0 ? 'あなた' : '相手') + 'の「' + g.sk.name + '」で半分）' : '';
+    if (sk.type === 'down') return { big: e.v ? '−' + e.v : '0', sub: (e.side === 0 ? '相手' : 'あなた') + 'の ' + STAGE_NAMES[e.s] + ' の合計 −' + e.v + blk };
+    return { big: e.v ? e.v + ' うばう' : '0', sub: (e.side === 0 ? '相手' : 'あなた') + 'から ' + e.v + ' うばった' + blk };
+  }
+  function skillFx(e) {
+    var sk = e.sk, me = e.side === 0, tx = skillText(e), sh = fxShort(), old = $('skfx'); if (old) old.remove();
+    e.eff.forEach(function (x) { x.hid = false; });      // ここで数字に入れる
+    if (B) renderBattle();      // 対戦していない時（必殺技の見本の面）は、盤が無い
+    var el = document.createElement('div'); el.id = 'skfx';
+    el.className = 'skfx t-' + sk.type + ' l' + sk.lv + ' r-' + sk.rar.toLowerCase() + (me ? ' me' : ' op') + (sh ? ' short' : '') + (e.guard ? ' hasg' : '') + (sk.own ? ' own' : '');
+    el.setAttribute('data-a', 'skSkip');
+    var stars = C.STARS[sk.lv], n = sh ? 0 : [0, 10, 18, 26][sk.lv], sp = '', i;
+    for (i = 0; i < n; i++) sp += '<i style="--a:' + Math.round(360 / n * i) + 'deg;--d:' + (i % 5) * 0.07 + 's;--r:' + (38 + (i * 7) % 12) + 'vmin"></i>';
+    el.innerHTML = '<div class="skv"></div><div class="skglow"></div>' + (sk.lv >= 2 && !sh ? '<div class="skring"></div>' : '') + '<div class="sksp">' + sp + '</div>' +
+      '<div class="skb"><small>' + (me ? 'あなたの必殺技' : '相手の必殺技') + '<u>' + stars + '</u></small><b>' + esc(sk.name) + '</b><em>' + tx.big + '</em><span>' + esc(tx.sub) + '</span></div>' +
+      (e.guard ? '<div class="skg g-' + e.guard.sk.g + '"><small>' + (e.guard.side === 0 ? 'あなたの守り' : '相手の守り') + '<u>' + C.STARS[e.guard.sk.lv] + '</u></small><b>' + esc(e.guard.sk.name) + '</b></div>' : '') +
+      '<p class="skt">押すと飛ばせます</p>';
+    bt.appendChild(el);
+    var v = !sh && !isStill() ? skVideo(sk.id) : null;
+    if (v) { try { v.currentTime = 0; v.playbackRate = skRate(sk.lv); v.onended = function () { if (v.parentNode) v.parentNode.classList.add('vend'); }; el.querySelector('.skv').appendChild(v); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (er) { /* 動画が出せない時は、光だけ */ } }
+    else el.classList.add('nov');
+    if (sk.lv >= 2 && !sh) { bt.classList.add('skshake'); setTimeout(function () { bt.classList.remove('skshake'); }, 500); }
+    if (Snd.skill) Snd.skill('sk_' + sk.id, sk.lv + 1, sk.rar); else Snd.play('rare', sk.rar === 'SSSR' ? 4 : (sk.rar === 'SSR' ? 3 : 2));
+    if (e.guard) {
+      setTimeout(function () {
+        if (!el.parentNode) return; el.classList.add('gon');
+        var gv = !sh && !isStill() ? skVideo(e.guard.sk.id) : null, box = el.querySelector('.skv');
+        if (gv && box) { try { box.innerHTML = ''; box.classList.remove('vend'); gv.currentTime = 0; gv.playbackRate = skRate(e.guard.sk.lv); gv.onended = function () { if (gv.parentNode) gv.parentNode.classList.add('vend'); }; box.appendChild(gv); var p2 = gv.play(); if (p2 && p2.catch) p2.catch(function () {}); } catch (er) { /* 光だけ */ } }
+        if (Snd.skill) Snd.skill('sk_' + e.guard.sk.id, e.guard.sk.lv + 1, e.guard.sk.rar); else Snd.play('stageDraw');
+      }, skillParts(e).a);
+    }
+  }
+  function skillFxEnd(e) {
+    var el = $('skfx'); if (el) { var v = el.querySelector('video'); if (v) { try { v.pause(); } catch (er) { /* 何もしない */ } } el.remove(); }
+    e.eff.forEach(function (x) { x.hid = false; });
+  }
+  // 札を大きく開いた面に出す、必殺技の説明と育ち方（試し版の時だけ）
+  function skillInfoHtml(def, stack) {
+    var sk = E.skillOf(def, stack); if (!sk) return '';
+    var K = R.skill, guard = sk.type === 'guard', rows = '', i, a, v;
+    for (i = 0; i < 4; i++) {
+      a = guard ? [K.def[i], 0] : K.att[def.rar][i]; v = sk.type === 'steal' ? Math.max(1, Math.ceil(a[1] * K.stealRate)) : a[1];
+      rows += '<span class="' + (i === sk.lv ? 'on' : '') + '"><small>' + (i + 1) + '枚目' + (i === 3 ? '（限定盤）' : '') + '</small><b>' + a[0] + '%</b>' + (guard ? '' : '<em>' + E.skillText({ type: sk.type, v: v, g: '' }) + '</em>') + '<u>' + C.STARS[i] + '</u></span>';
+    }
+    var what = { up: 'この札を出したステージの、自分の合計が上がります。', team: 'ファンみんなで盛り上げて、この札を出したステージの、自分の合計が上がります。', down: 'この札を出したステージの、相手の合計を下げます（0より下にはなりません）。', steal: 'この札を出したステージで、相手の合計からうばって、自分の合計に足します。' }[sk.type] ||
+      { dodge: '守りの技。このステージに相手の「下げる・うばう」が来た時に、無かった事にします。', block: '守りの技。このステージに相手の「下げる・うばう」が来た時に、半分にします。', reflect: '守りの技。このステージに相手の「下げる・うばう」が来た時に、そのまま相手に返します。' }[sk.g];
+    return '<div class="pn skinfo"><h3>必殺技「' + esc(sk.name) + '」</h3><p>' + what + '</p><div class="skgrow">' + rows + '</div>' +
+      '<p class="mu">' + (guard ? '相手の技が来た時に抽選します。' : '札をめくった時に抽選します。') + '1つのステージで出るのは、1人1回までです。同じ札を重ねるほど、出やすく・強くなります。</p><p class="sknote">試し版の間は、ランキングと対人戦には記録しません。</p></div>';
   }
   function breakdown(s) {
     var st = B.st, g = st.stages[s], sc = E.stageScore(st, s, true);
@@ -2053,7 +2385,7 @@
         var d = r.p.inst.def, mods = r.mods.map(function (m) { return esc(m.label) + (m.v >= 0 ? '+' : '') + m.v; }).join('　');
         h += '<div class="ln"><span class="n">' + C.kindIcon(d.kind) + ' ' + esc(d.title) + '<small>元の人気 ' + E.popOf(d, r.p.inst.stack) + (mods ? '　' + mods : '') + '</small></span><b>' + r.total + '</b></div>';
       });
-      sc.extra[i].forEach(function (x) { h += '<div class="ln"><span class="n" style="color:#f6df9a">' + esc(x.label) + '</span><b>+' + x.v + '</b></div>'; });
+      sc.extra[i].forEach(function (x) { h += '<div class="ln"><span class="n" style="color:' + (x.k === 'skill' ? '#ff9c8f' : '#f6df9a') + '">' + esc(x.label) + '</span><b>' + (x.v >= 0 ? '+' : '−') + Math.abs(x.v) + '</b></div>'; });
       return h;
     };
     ov2.className = 'ov';
@@ -2067,12 +2399,71 @@
     if (win) return upper ? rollCard(rollRar({ N: 0, R: 0, SR: 76, SSR: 20, SSSR: 4 }), [], null) : rollCard(rollRar({ N: 0, R: 60, SR: 32, SSR: 8, SSSR: 0 }), [], null);
     return rollCard(Math.random() < 0.92 ? 'R' : 'SR', [], null);      // 負けた時の残念賞: R が基本（92%）、たまに SR（8%）。12/05 夜 内田さん
   }
-  function rewardHtml(id, gv, win, left, small) {      // small = 結果の面の上に出す時（小さめ）
+  // ----- 勝ちのごほうびの2択（12/24）。a = あなた好みの袋／b = いろいろの袋。レア度はどちらも rewardRoll と同じ表 -----
+  var PICK = null;      // いま出している2択（{ a, b, set, left, rz, pre, done }）
+  // いちばん多く持っている年代（パック）の id。同じ数の時は、いま選んでいるパック → 並びの早い方
+  function favSet() {
+    var n = {}, best = null, cur = curPack().id;
+    S.ownedList().forEach(function (o) { var c = o.def || defOf(o.id || o); if (c && !c.fabas && !c.sea) n[c.set] = (n[c.set] || 0) + 1; });
+    PACKS.forEach(function (pp) { if (!pp.ready || pp.mix || !n[pp.id]) return; if (!best || n[pp.id] > n[best] || (n[pp.id] === n[best] && pp.id === cur)) best = pp.id; });
+    return best;
+  }
+  // あなた好みの1枚（推しの歌手か、いちばん多い年代から。そのレア度で出せる札が無ければ null）
+  function favCard(rar, taken, set) {
+    var ok = function (c) { return c.rar === rar && !c.sea && S.stack(c.id) < 3 && taken.indexOf(c.id) < 0; }, o = S.data.oshiAct, pool = [];
+    if (o && Math.random() < R.pick.oshi) pool = CARDS.filter(function (c) { return ok(c) && !c.fabas && E.act(c) === o; });
+    if (!pool.length && set) pool = CARDS.filter(function (c) { return ok(c) && c.set === set; });
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)].id : null;
+  }
+  function rewardPair(upper, boss, sweep) {
+    var set = favSet(), b = rewardRoll(true, upper, boss, sweep), rarA = defOf(rewardRoll(true, upper, boss, sweep)).rar, a = favCard(rarA, [b], set);
+    if (!a) a = rollCard(rarA, [b], null);
+    return { a: a, b: b, set: set };
+  }
+  function pkOf(pp) { pp = pp || curPack(); return '<div class="pk">' + packSvg('body', pp) + packSvg('top', pp) + '</div>'; }
+  // ごほうびのカードが下のボタンに隠れる時は、カードを縮める（showResult の中の測り方と同じ。えらんだ後にもう一度測る）
+  function rwFit() {
+    var fk = ov.querySelector('.rkm'), fb2 = ov.querySelector('.rbar'), fc = ov.querySelector('.rwtop .rwc'), ft = ov.querySelector('.rwtop'), fz = 1;
+    for (var fq = 0; fk && fb2 && fc && fq < 3; fq++) {
+      var fo = Math.max(fk.getBoundingClientRect().bottom, ft ? ft.getBoundingClientRect().bottom : 0) - fb2.getBoundingClientRect().top + 8, fhh = fc.getBoundingClientRect().height;
+      if (fo <= 0 || fhh < 40) break;
+      fz = Math.max(0.4, fz * (fhh - fo) / fhh); fc.style.zoom = fz.toFixed(3);
+    }
+  }
+  // 袋を押した: その札を渡す → 押した袋が破れて札が出る。えらばなかった袋の中身も、その場で見せる
+  function rwPick(k) {
+    var P = PICK, ft = ov.querySelector('.rwtop'), pb = ft && ft.querySelector('.rwpk2'); if (!P || P.done || !pb || (k !== 'a' && k !== 'b')) return;
+    P.done = true;
+    var id = P[k], oth = P[k === 'a' ? 'b' : 'a'], od = defOf(oth), gv = S.give(id), lv = ORDER.indexOf(defOf(id).rar), fast = fxShort();
+    delete S.data.rwPick; S.save(); header();
+    var me = pb.querySelector('.rwb[data-v="' + k + '"]'), ot = pb.querySelector('.rwb:not([data-v="' + k + '"])'), pkE = me && me.querySelector('.pk');
+    Array.prototype.forEach.call(pb.querySelectorAll('.rwb'), function (x) { x.disabled = true; });
+    pb.classList.add('picked'); if (me) me.classList.add('yes');
+    if (ot) { ot.classList.add('no'); var og = ot.querySelector('.rwbg'), ol = ot.querySelector('b'); if (og) og.innerHTML = '<div style="zoom:' + (og.getBoundingClientRect().width / 120).toFixed(3) + '">' + C.mini({ def: od, stack: 0 }) + '</div>'; if (ol) { ol.textContent = od.rar; ol.className = 'rwr r-' + od.rar; } }
+    // 場所取りの札を、えらんだ札に入れ替える（まだ袋の下に隠れている）。大きさを測り直す
+    Array.prototype.slice.call(ft.children).forEach(function (c) { if (c !== pb) c.remove(); });
+    pb.insertAdjacentHTML('beforebegin', P.pre + rewardHtml(id, gv, true, P.left, P.rz, '<i class="rwo">もう1つの袋：<b class="r-' + od.rar + '">' + od.rar + '</b></i>'));
+    rwFit();
+    if (pkE) { pkE.classList.add('shake'); Snd.play('tear'); }
+    setTimeout(function () { if (pkE && pb.isConnected) { pkE.classList.remove('shake'); pkE.classList.add('torn'); } }, fast ? 200 : 450);
+    setTimeout(function () { if (pb.isConnected) { pb.classList.add('out'); ft.classList.remove('pkwait'); ft.classList.add('pkshow'); } }, fast ? 700 : 1500);      // えらばなかった方の中身を見る時間
+    setTimeout(function () { if (pb.isConnected) pb.remove(); }, fast ? 1150 : 2000);
+    Snd.play(lv >= 2 ? 'rare' : 'card', lv >= 2 ? lv : null, fast ? 710 : 1510);
+  }
+  // えらばずに閉じた時（もう1試合・パックへ・開き直し）: 「あなた好み」の方を渡す＝もらいそこねを作らない
+  function rwPickFlush(wait) {
+    var q = S.data.rwPick; PICK = null; if (!q) return;
+    delete S.data.rwPick;
+    var id = S.def(q.a) ? q.a : (S.def(q.b) ? q.b : null); if (!id) { S.save(); return; }
+    S.give(id); S.save();
+    setTimeout(function () { toast('🎁 ごほうびのカードを受け取りました', defOf(id).rar + '「' + defOf(id).title + '」'); }, wait || 300);
+  }
+  function rewardHtml(id, gv, win, left, small, extra) {      // small = 結果の面の上に出す時（小さめ）／extra = 「あと◯回」の後ろに足す物（2択のもう1つの袋）
     var rd = defOf(id), lv = ORDER.indexOf(rd.rar), rz = Math.min(typeof small === 'number' ? small : (small ? 0.66 : 1.05), (W() - 70) / 260), cap = '<h2 class="t" style="margin-top:8px;color:#f6df9a">' + (win ? '🎁 ごほうびのカードをもらいました' : '残念賞のカードをもらいました') + '</h2>', sf = stackFx({ def: rd, isNew: gv.isNew, over: gv.over, stack: gv.stack });
     return (small ? '' : cap) +
       (sf.max ? maxBanner({ def: rd }) : (lv >= 2 ? '<div class="rbn lv' + lv + '">' + (lv === 4 ? 'SSSR!!!<small>大当たり</small>' : (lv === 3 ? 'SSR!!' : 'SR!')) + '</div>' : '')) +
       '<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div data-a="card" data-v="' + id + '" class="rv rwc' + (rd.rar === 'SR' ? ' h-sr' : (lv > 2 ? ' h-ssr' : '')) + (sf.cls ? sf.cls + ' late' : '') + '"><div class="halo"></div>' + fxHtml(sf.fxRar, 'rays') +
-      C.flip(rd, { stack: gv.stack }, 'front', { zoom: rz }) + '</div>' + (small ? cap : '') + badge({ def: rd, isNew: gv.isNew, stack: gv.stack, over: gv.over }) + '<span class="mu">今日のごほうびは あと ' + left + ' 回</span></div>' + fxHtml(sf.fxRar, 'over');
+      C.flip(rd, { stack: gv.stack }, 'front', { zoom: rz }) + '</div>' + (small ? cap : '') + badge({ def: rd, isNew: gv.isNew, stack: gv.stack, over: gv.over }) + '<span class="mu">今日のごほうびは あと ' + left + ' 回' + (extra || '') + '</span></div>' + fxHtml(sf.fxRar, 'over');
   }
   // 確かめ用: レア度を指定して、ごほうびの演出だけを出す（tools/fx_check.py が使う）
   function demoReward(rar) {
@@ -2117,15 +2508,26 @@
     var wk = Object.keys(sum).sort(function (x, y) { return sum[y] - sum[x]; })[0], gl = goalLine();
     h = h.replace('%%WHY%%', (w === 0 && wk ? '<p class="near win">勝ったわけ：「<b>' + esc(wk) + '</b>」が効きました（合わせて +' + sum[wk] + '）。</p>' : '') + (gl ? '<p class="near goal">' + gl + '</p>' : ''));
     var tier = B.opp.tier || 'same', gain = R.fanGain(curRank(), tier, w === 0 ? 'win' : (w === 1 ? 'lose' : 'draw'), st.wins[0] === 3, d.reward.left <= 0);      // 勝ちのごほうびをもらい終わった後は練習（ファン半分）
+    var mdl = medalForResult(B.opp, w, st.wins[0] === 3, d.reward.left > 0, B.net);      // 12/23 メダル（ごほうびの回数を減らす前に数える＝練習かどうか）
     var up = addFans(gain);                          // 会場ランクアップの知らせ（あれば）。カードの大きさを決めるので、ごほうびより先に数える
     var rz2 = window.innerWidth >= 900 ? Math.max(0.52, Math.min(0.95, (window.innerHeight - 340) / 372)) : Math.max(0.52, Math.min(0.95, (window.innerHeight - 430 - (up ? 150 : 0)) / 372));      // 横長の画面は、カードを左・会場とファンを右に並べるので、カードを大きくできる      // ごほうびのカードの大きさ: 1画面に、カード・ファンの帯・下のボタンがおさまる中で、いちばん大きく
     // ごほうび（1日3回まで）
+    if (d.rwPick) rwPickFlush();      // 前の試合の2択が残っていたら、先に渡す（ふつうは残らない）
+    PICK = null;
     if (d.reward.lose === undefined) d.reward.lose = R.rewardPerDay;      // 負けた時の「参加のカード」の残り（勝ちのごほうびとは別に数える）
     if (w === 0 && d.reward.left > 0) {
-      var upper = B.opp.power > B.myPower, sweep = st.wins[0] === 3, id = rewardRoll(true, upper, !!B.opp.boss, sweep), gv = S.give(id);
-      rwS = ORDER.indexOf(defOf(id).rar) >= 2 ? ['rare', ORDER.indexOf(defOf(id).rar)] : ['card', null];
+      var upper = B.opp.power > B.myPower, sweep = st.wins[0] === 3, swH = (sweep ? '<div class="swp fpop">🏆 3タテ！<small>3つとも取ったので、いいカードが出やすくなりました</small></div>' : '');
       d.reward.left--;
-      rw += (sweep ? '<div class="swp fpop">🏆 3タテ！<small>3つとも取ったので、いいカードが出やすくなりました</small></div>' : '') + rewardHtml(id, gv, true, d.reward.left, rz2);
+      if (R.pick && R.pick.on) {      // 12/24 2つの袋から1つえらぶ。札を渡すのは、えらんだ時（rwPick）。えらばずに閉じたら a を渡す（rwPickFlush）
+        var pr2 = rewardPair(upper, !!B.opp.boss, sweep);
+        d.rwPick = { a: pr2.a, b: pr2.b };
+        PICK = { a: pr2.a, b: pr2.b, set: pr2.set, left: d.reward.left, rz: rz2, pre: swH };
+        rw += swH + rewardHtml(pr2.a, { stack: 0, isNew: false }, true, d.reward.left, rz2);      // 場所取り（袋の下に隠れていて、見えない・押せない）
+      } else {
+        var id = rewardRoll(true, upper, !!B.opp.boss, sweep), gv = S.give(id);
+        rwS = ORDER.indexOf(defOf(id).rar) >= 2 ? ['rare', ORDER.indexOf(defOf(id).rar)] : ['card', null];
+        rw += swH + rewardHtml(id, gv, true, d.reward.left, rz2);
+      }
     } else if (w === 1 && d.reward.lose > 0) {
       var id2 = rewardRoll(false, false, false), gv2 = S.give(id2); rwS = ['card', null];
       d.reward.lose--;
@@ -2138,6 +2540,7 @@
     // ファンの帯（ファンの数と、次の会場までの帯）＋「次はここを目指そう」の箱（次の会場の絵・あと何人・上がるともらえる物）。12/05 夜 内田さん
     var fpk = fnx ? ['パック+1'].concat(perkList(fi + 1)) : [];
     var fh = '<div class="pn rkm' + (up ? ' up' : '') + '"><div class="rkh"><span class="fg fpop">ファン +' + gain + ' 人' + (w === 0 && st.wins[0] === 3 ? '<small>3タテで1.5倍</small>' : '') + '</span><span class="rkf">いま <b>' + ff + '</b> 人</span></div>' +
+      (mdl.n ? '<div class="mdl fpop">🏅 メダル +' + mdl.n + ' 枚' + (mdl.boost ? '<small class="bst">🔥 ' + (mdl.sweep ? '3タテで' + (R.medal.sweep * mdl.boost) : mdl.boost) + '倍</small>' : (mdl.sweep ? '<small>3タテで1.5倍</small>' : '')) + '<span>いま <b>' + fmtN(medalLeft()) + '</b> 枚</span></div>' : (mdl.note ? '<div class="mdl none">🏅 ' + mdl.note + '</div>' : '')) +      // 12/23 メダル（ファンの行のすぐ下＝下のボタンに隠れない所）
       // 左 = いまの会場（自分の今の場所）／右 = 次に目指す会場。半分ずつ（12/05 夜 内田さん「まず自分の今の箱を映して、その次に目指す所を」）
       '<div class="rk2v"><div class="vn now">' + vPic(fr, 170) + '<small>いまの会場</small><b class="fpop">' + vLab(fr.venue, fr.place) + '</b></div>' +
       (fnx ? '<i class="ar">➜</i><div class="vn nxt" data-a="ladder">' + vPic(fnx, 170) + '<small>次はここを目指そう！</small><b class="fpop">' + vLab(fnx.venue, fnx.place) + '</b><span>あと <b>' + (fnx.fans - ff) + '</b> 人</span></div>' : '') + '</div>' +
@@ -2158,6 +2561,7 @@
     h += '<div class="rbar"><button class="btn pri" data-a="rematch">もう1試合</button><button class="btn" data-a="endTo" data-v="deck">デッキを直す</button><button class="btn" data-a="endTo" data-v="pack">パックへ</button></div>';      // 画面の下に固定
     h += '</div>';
     ov.innerHTML = h; ov.hidden = false; ov.scrollTop = 0;
+    if (w === 0 && st.wins[0] === 3) btFx('fireworks', ov, 3100);      // 完全勝利（3タテ）: 花火
     // ファンの帯が下のボタンに隠れる時は、ごほうびのカードをその分だけ小さくする（1画面に、カード・会場ランクアップ・ファンの帯・ボタンをおさめる）
     // （12/05 夜に直した: 前は中の札だけを縮めていて、外の枠が大きいまま残っていた。札の外わくごと縮める。2回まで測り直す）
     var fk = ov.querySelector('.rkm'), fb2 = ov.querySelector('.rbar'), fc = ov.querySelector('.rwtop .rwc'), fz = 1;
@@ -2173,6 +2577,16 @@
     // 12/05 夜 内田さん「ボタンは押さない。自動でパックが開いて、1枚出る。カードが出る黄色い枠の中で」→ 勝ちのごほうびも、負けの参加のカードも、
     // 枠の中に袋が出る → ゆれる → 上が破れる → 袋が消えてカードがポンと出る。大きさと位置は、測る間（動きを止めている今）に決める
     var pkOn = false;
+    if (ft && fc && w === 0 && PICK && !PICK.done) {      // 12/24 2択: 袋を2つ並べて、押されるのを待つ
+      var qr = ft.getBoundingClientRect(), bh = Math.max(64, Math.min(qr.height - 70, (qr.width - 34) / 2 / 0.7, 300)), bw = bh * 0.7, bst = 'width:' + bw.toFixed(1) + 'px;height:' + bh.toFixed(1) + 'px';
+      var fp = PICK.set ? PACKS.filter(function (pp) { return pp.id === PICK.set; })[0] : null, mp = PACKS.filter(function (pp) { return pp.mix; })[0];
+      var pk2 = document.createElement('div'); pk2.className = 'rwpk rwpk2';
+      pk2.innerHTML = '<p class="rwq">🎁 ごほうびの袋を1つえらんでね</p><div class="rwbs">' +
+        '<button class="rwb" data-a="rwPick" data-v="a"><span class="rwbg" style="' + bst + '">' + pkOf(fp) + '</span><b>💗 あなた好み</b></button>' +
+        '<button class="rwb" data-a="rwPick" data-v="b"><span class="rwbg" style="' + bst + '">' + pkOf(mp) + '</span><b>🌏 いろいろ</b></button></div>' +
+        '<small class="rwn">レア度の出やすさは、どちらも同じです</small>';
+      ft.style.position = 'relative'; ft.appendChild(pk2); ft.classList.add('pkwait');
+    } else
     if (ft && fc && w === 0) {      // 袋が開く演出は、勝った時のごほうびだけ。負けた時の残念賞は、そのままカードを出す（12/05 夜 内田さん・あらためて）
       var pcr = fc.getBoundingClientRect(), ptr = ft.getBoundingClientRect(), pkh = Math.max(60, pcr.height, Math.min(ptr.height - 8, (ptr.width - 8) / 0.7)), pkw = pkh * 0.7;      /* 12/05 夜 内田さん「袋を、出てくるカードの大きさぐらいに。なるべく大きく」→ 340 の上限を外し、枠いっぱい（カードより小さくはしない） */      // 袋は、黄色い枠いっぱいの大きさ（カードが小さく縮んだスマホでも、袋は大きく見せる）
       var pkB = document.createElement('div'); pkB.className = 'rwpk';
@@ -2187,6 +2601,7 @@
     }
     if (ft) { void ft.offsetHeight; ft.style.animation = ''; }
     if (rwS) Snd.play(rwS[0], rwS[1], pkOn ? 2560 : 1050);      // カードがポンと出るのに合わせて鳴らす
+    if (mdl.n) Snd.play('medal', mdl.n >= 100 ? 3 : (mdl.n >= 40 ? 2 : 1), 600);      // メダルの「チャリン」（枚数で華やかさが変わる）
     if (B.opp.ghost && netOn()) Online.ghostResult(B.opp.ghost, w);      // 留守番ライブ: 置いた人の成績に +1
     if (B.net) netStop(true);
     if (!B.opp.ghost && !B.net && !B.opp.practice) VS.opps = null;      // 留守番・対人の後は、コンピューターの相手を入れ替えない
@@ -2194,12 +2609,12 @@
     shareDeck();
     header();
   }
-  function endBattle(to) { netStop(); Snd.bgm(false); B = null; bt.hidden = true; bt.innerHTML = ''; ov.hidden = true; ov.innerHTML = ''; document.body.style.overflow = ''; nav(to || 'vs'); }
+  function endBattle(to) { rwPickFlush(); netStop(); Snd.bgm(false); B = null; bt.hidden = true; bt.innerHTML = ''; ov.hidden = true; ov.innerHTML = ''; document.body.style.overflow = ''; nav(to || 'vs'); }
 
   // ================= ほかの人と対戦（留守番ライブ・人と対戦）=================
   // 12/06 内田さん「留守番ライブを進めてください。あと、対人も一緒に。リアルタイム対人ね。相手が退去した場合はそのまま勝ちに」
   // 置き場に置くデッキの形（名前・王冠の段・会場ランク・5枚の番号・重ね・推し）。カードの中身は番号から手元で作る（数字を書き換えられても効かない）
-  function deckPayload(d, hd) { var p = { n: S.data.name || 'ななしのファン', c: crownLv(), k: curRank(), ids: d.cards.map(function (c) { return c.def.id; }), s: d.cards.map(function (c) { return c.stack || 0; }), o: d.oshi }; if (hd && hd.length) p.h = hd; return p; }
+  function deckPayload(d, hd) { var p = { n: S.data.name || 'ななしのファン', c: crownLv(), k: curRank(), ids: d.cards.map(function (c) { return c.def.id; }), s: d.cards.map(function (c) { return c.stack || 0; }), o: d.oshi }; if (hd && hd.length) p.h = hd; if (R.skill.on) p.sk = 1; return p; }      // sk = この端末は必殺技あり（対人で、両方にこの印がある時だけ必殺技を動かす。古い版は読み飛ばす）
   function deckFrom(p) {      // 置き場のデッキ → 盤で使う形。おかしな物は null
     if (!p || !Array.isArray(p.ids) || p.ids.length !== R.deckSize) return null;
     var cards = [], seen = {};
@@ -2236,8 +2651,8 @@
   var AP = { sel: [], q: '', r: '', n: 120, auto: false, side: 'front' };
   function albumOpen() { AP = { sel: bestAlbum().map(function (d) { return d.id; }), q: '', r: '', n: 120, auto: !albumSet(), side: 'back' }; albumDraw(true); }      // 最初の自動の12曲も、上に並べた所から始める（外すのも入れ替えるのも楽）
   function albumList() {      // 持っている札を、絞り込み（レア度・曲名や歌手名）に合わせて並べる
-    var q = AP.q.trim().toLowerCase();
-    return albumAuto().filter(function (d) { return (!AP.r || d.rar === AP.r) && (!q || (d.title + ' ' + E.act(d)).toLowerCase().indexOf(q) >= 0); });
+    var q = qKey(AP.q);      // 12/23 交換所の検索と同じ決まり（ひらがな・カタカナ、全角・半角を区別しない）
+    return albumAuto().filter(function (d) { return (!AP.r || d.rar === AP.r) && (!q || qOf(d).indexOf(q) >= 0); });
   }
   // 札1枚。表＝小さい札／裏＝曲を紹介する面（小さく）。🔍＝大きく開く（裏返せる。とじるとこの画面へ戻る）
   // 小さい札の「裏」（12/06 夜 内田さん「曲の名前だけだから。歌手の名前と歌の2つが見えた方がいい」）:
@@ -2249,7 +2664,7 @@
   }
   // 空いた枠（点線）を押した時に出す「この枠に入れる札を選ぶ」（12/06 夜 内田さん「下から探すんじゃなくて、点々の所を押すと選べるように」）
   function apChoose() {
-    var q = (AP.q2 || '').trim().toLowerCase(), l = albumAuto().filter(function (d) { return AP.sel.indexOf(d.id) < 0 && (!q || (d.title + ' ' + E.act(d)).toLowerCase().indexOf(q) >= 0); });
+    var q = qKey(AP.q2), l = albumAuto().filter(function (d) { return AP.sel.indexOf(d.id) < 0 && (!q || qOf(d).indexOf(q) >= 0); });
     return (l.length ? '<div class="apgrid' + (AP.side === 'back' ? ' bk' : '') + '">' + l.slice(0, AP.n2).map(function (d) { return apMini(d, 0, 'apPick'); }).join('') + '</div>' : '<p class="mu">当てはまる札がありません。</p>') +
       (l.length > AP.n2 ? '<button class="btn wide" data-a="apMore2">もっと見る（あと ' + (l.length - AP.n2) + ' 枚）</button>' : '');
   }
@@ -2437,7 +2852,8 @@
     }
     Online.myRec().then(function (r) {
       var e = $('ghMine'); if (e) e.innerHTML = r.shared ? '🏠 あなたの留守番デッキ（デッキの「3 🏠 留守番」・5枚そろうまでは、いちばん強いデッキ）の成績　<b>' + r.w + '勝 ' + r.l + '敗</b>' : '';
-      if (r.newW + r.newL > 0 && !B) toast('🏠 留守番のあいだに', 'あなたのデッキが ' + r.newW + '勝 ' + r.newL + '敗 しました');
+      var hm = r.newW > 0 ? medalForHome(r.newW) : 0; if (hm) { S.save(); header(); }      // 12/23 留守番デッキが勝った分のメダル（1勝10枚・1日100枚まで）
+      if (r.newW + r.newL > 0 && !B) toast('🏠 留守番のあいだに', 'あなたのデッキが ' + r.newW + '勝 ' + r.newL + '敗 しました' + (hm ? '（メダル +' + hm + ' 枚）' : ''));
       Online.markSeen(r);
     }).catch(function () { /* つながらない時は出さない */ });
   }
@@ -2656,6 +3072,7 @@
     });
   }
   function pvpStop(keep) { if (!PV) return; clearInterval(PV.tick); if (!keep && PV.h) PV.h.cancel(); PV = null; }
+  function netSeed(mid) { var h = 2166136261, i, t = String(mid); for (i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }      // 文字 → 32ビットの数（FNV-1a）
   function netBegin(m) {
     var s = m.setup, side = m.side, mp, op;
     try { mp = JSON.parse(s['d' + side]); op = JSON.parse(s['d' + (1 - side)]); } catch (e) { toast('相手とつながりませんでした', 'もう一度さがしてください'); return; }
@@ -2664,7 +3081,9 @@
     var P = E.deckPower(me), p = E.deckPower(od);
     var o = { name: nm12(op.n), deck: od, power: p, label: '対人', tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: R.venue[s.v] ? s.v : 'fes', place: s.pl || '', online: true, crown: +op.c || 0, seen: [] };
     if (view !== 'vs') nav('vs');
-    startBattle(o, { me: me, fx: fx, star: s.star || null, side: side, mid: m.mid });
+    // 12/24 必殺技: 両方のデッキに「必殺技あり」の印（sk）がある時だけ動かす。抽選の種は試合の番号から作る（両方の端末で同じ）。片方が古い版なら、その試合は必殺技なし
+    var seed = (R.skill.on && mp.sk && op.sk && m.mid) ? netSeed(m.mid) : false;
+    startBattle(o, { me: me, fx: fx, star: s.star || null, side: side, mid: m.mid, seed: seed });
   }
   // ----- 人と対戦: 試合の最中 -----
   // 1手ずつ置き場に書く（m/<試合>/mv/<自分の側>/<ターン>）。両方そろったら、どちらの端末も同じ決まりでめくる
@@ -2737,6 +3156,59 @@
       stp(4, E.deckBonds(dk).length > 0, 'deck', '絆をそろえよう', '同じ歌手・同じ年の札をデッキに入れると「絆」ができて、人気が上がります。5枚ぜんぶ同じ歌手なら「推しの5枚」。', 'デッキへ') + '</div>';
   }
   var HOWM = 'easy';      // 遊び方の面の見せ方: easy = かんたん／detail = くわしく
+  // 遊び方に足した説明（12/24 内田さん「遊び方の詳しいところにも、必殺技とかいろいろ細かく書いたやつを入れてあげて。簡単な方にも簡単に説明を、わかりやすく」）
+  //   数字は RULES から出す（数字を変えた時に、ここも同じになる）。必殺技の所は、試し版（?sk=1）の時だけ出す。
+  //   英語にする時に1文ずつ当てるので、1つの文の中に太字などの飾りを入れていない（js/i18n.js の「12/24 遊び方」）
+  function howNewEasy() {
+    return '<h3 class="ezh">遊んでいると出てくる物</h3><ul class="ezt w6">' +
+      '<li><b>会場ランク</b><span>対戦するとファンが増えて、ライブの会場が大きくなっていきます（全部で' + R.rank.length + '）。</span></li>' +
+      '<li><b>メダル</b><span>対戦に勝った時と、会場が上がった時にもらえます。「交換所」で、好きなカードと交換できます。</span></li>' +
+      (R.pick && R.pick.on ? '<li><b>ごほうび</b><span>対戦に勝つと、袋が2つ出ます。好きな方を1つえらぶと、カードが1枚もらえます。</span></li>' : '') +
+      '<li><b>今日の1問</b><span>パックの面に、毎日1問のクイズが出ます。答えると、メダルがもらえます。</span></li>' +
+      '<li><b>歌詞カード</b><span>カードを押して大きく開くと、下に「歌詞カードを表示する」のボタンが出ます。</span></li>' +
+      (R.skill.on ? '<li><b>必殺技</b><span>強いカード（SR より上）を出すと、ときどき必殺技が出て、人気の合計が変わります。押すボタンはありません。</span></li>' : '') + '</ul>';
+  }
+  function howNewDetail() {
+    var M = R.medal, K = R.skill, L = window.LYRICS, site = L ? L.jp.name : '歌詞サイト', caps = [], md = 0, mn = 1e9, mx = 0, i;
+    for (i = 1; i < R.rank.length; i++) {
+      if (R.rank[i].cap > R.rank[i - 1].cap) caps.push('<span>' + esc(R.rank[i].place) + '</span> → <b>' + R.rank[i].cap + '</b>');
+      if (!md && R.rank[i].medal) md = i + 1;
+      if (R.rank[i].medal) { mn = Math.min(mn, R.rank[i].medal); mx = Math.max(mx, R.rank[i].medal); }
+    }
+    var pc = function (r) { return '<b>' + r + '</b> ' + K.att[r][0][0] + '% → ' + K.att[r][3][0] + '%'; };
+    return '<div class="pn"><h3>会場ランクとファン</h3><p>・対戦するとファンが増えます。勝つと多く、負け・引き分けでも少し増えます。強い相手に勝つほど多く増えます。<br>' +
+        '・ファンが決まった数になると、会場が1つ上がります。会場は全部で ' + R.rank.length + ' あります。<br>' +
+        '・会場が上がるたびに、パックが1つもらえます。会場によっては、毎日のパックの数・勝ちのごほうびの回数・推しの歌手の出やすさも増えます。<br>' +
+        '・デッキの重さの上限は ' + R.rank[0].cap + ' から始まり、会場が上がると増えます：<br>　' + caps.join('　／　') +
+        (md === 2 ? '<br>・会場が上がるたびに、メダルももらえます（' + fmtN(mn) + '〜' + fmtN(mx) + ' 枚。大きい会場ほど多い）。' : (md ? '<br>・会場ランク ' + md + ' から上（海外の会場）では、上がるたびにメダルももらえます。' : '')) + '</p></div>' +
+      '<div class="pn"><h3>メダルと交換所</h3><p>・対戦に勝つと、メダルがもらえます（人との対戦は、負け・引き分けでももらえます）。会場が上がった時にも、もらえます。<br>' +
+        '・下の「交換所」で、好きなカードと交換できます。SSSR は ' + fmtN(M.price.SSSR) + ' 枚、SSR は ' + fmtN(M.price.SSR) + ' 枚です。<br>' +
+        '・毎週の新カードは、NEW の ' + M.newDays + ' 日が終わってから交換できます。季節の限定カードは交換できません。<br>' +
+        '・すでに持っているカードと交換すると、重ねが1つ進みます（最大まで重ねたカードは交換できません）。' + howBoost() + '</p>' +
+        '<p style="margin:8px 0 0"><button class="btn sm" data-a="shHow">🏅 メダルのもらい方（枚数の表）</button></p></div>' +
+      (R.pick && R.pick.on ? '<div class="pn"><h3>勝った時のごほうび（2つの袋）</h3><p>・対戦に勝つと、ごほうびの袋が2つ出ます。1つえらぶと、中のカードが1枚もらえます（1日にもらえる回数は、会場で決まります）。<br>' +
+        '・「💗 あなた好み」は、推しの歌手か、いちばん多く持っている年代のカードが出やすい袋です。「🌏 いろいろ」は、全部のカードから出ます。<br>' +
+        '・レア度（SR・SSR・SSSR）の出やすさは、どちらの袋も同じです。えらばなかった袋の中身も、その場で見られます。<br>' +
+        '・えらばずに次へ進んだ時は、「あなた好み」の袋のカードが届きます。負けた時の残念賞は、袋は1つです。</p></div>' : '') +
+      '<div class="pn"><h3>今日の1問（毎日のクイズ）</h3><p>・パックの面の「🎵 今日の1問」を押すと、曲名と歌手名が出ます。その曲が何年の歌かを、3つの年から1つえらびます。<br>' +
+        '・正解で、メダルが ' + M.quiz.ok + ' 枚もらえます。外れても、参加賞の ' + M.quiz.ng + ' 枚がもらえます。<br>' +
+        '・答えた後に、正解の年と、その曲のカード・紹介が出ます。<br>' +
+        '・答えられるのは1日1回です。問題は毎日かわります（その日は、みんな同じ問題です）。</p></div>' +
+      '<div class="pn"><h3>歌詞カード</h3><p>・カードを押して大きく開くと、カードの下に「歌詞カードを表示する」のボタンが出ます。<br>' +
+        '・押すと、歌詞サイト「' + esc(site) + '」の、その曲のページ（曲によっては検索の一覧）が、新しいタブで開きます。<br>' +
+        '・歌詞の権利を守るため、ゲームの中には歌詞を入れていません。<br>' +
+        '・対戦中は出ません（結果が出た後は出ます）。洋楽は、歌詞のページがある曲にだけ出ます。</p></div>' +
+      (!K.on ? '' : '<div class="pn"><h3>必殺技</h3><p>・SR・SSR・SSSR のカードに、1つずつ付いています。カードの表の赤い字が、技の名前と効き目です。<br>' +
+        '・押すボタンはありません。カードをステージに出して、めくられた時に抽選します。当たると演出が出て、人気の合計が変わります（演出は、押すと飛ばせます）。<br>' +
+        '・上げる技：そのカードを出したステージの、自分の合計が上がります。<br>' +
+        '・下げる技：そのステージの、相手の合計を下げます（0より下にはなりません）。<br>' +
+        '・うばう技：そのステージで、相手の合計からうばって、自分の合計に足します。<br>' +
+        '・守りの技：そのステージに相手の「下げる・うばう」が来た時に抽選して、よける・半分にする・はね返す、のどれかをします（カードごとに決まっています）。<br>' +
+        '・出る割合（同じカードを 1枚 → 4枚 持っている時）：<br>　' + pc('SR') + '　／　' + pc('SSR') + '　／　' + pc('SSSR') + '　／　<b>守りの技</b> ' + K.def[0] + '% → ' + K.def[3] + '%<br>' +
+        '・同じカードを重ねるほど、出やすく・強くなります。1つのステージで出るのは、1人1回までです。<br>' +
+        '・SSSR には、その歌だけの専用の名前が付いています。カードを大きく開くと、下に、そのカードの必殺技のくわしい数字が出ます。<br>' +
+        '・人と対戦する時も、両方の画面で同じ結果になります（相手が古い版のままの時は、その試合だけ必殺技なしになります）。</p></div>');
+  }
   function renderHow() {
     var k = C.kindIcon;
     // 12/05 夜 内田さん「遊び方は2種類。すごく簡単な方（字を大きく）と、いまの細かい方。押して選ぶ」→ はじめは「かんたん」
@@ -2747,14 +3219,14 @@
       '<li><i>4</i><div><b>出たカードを押して、曲を聴く</b><span>カードを押すと裏返って、その曲を少し聴けます。「なつかしいな」と思えたら、それがこのゲームのいちばんの楽しみです。</span></div><button class="btn sm" data-a="nav" data-v="zukan">図鑑へ ›</button></li>' +
       '</ol><h3 class="ezh">下のボタンの意味</h3><ul class="ezt">' +
       '<li><b>パック</b><span>カードを引く所。</span></li><li><b>デッキ</b><span>対戦に使う5枚を決める所。</span></li><li><b>対戦</b><span>相手を選んで戦う所。</span></li>' +
-      '<li><b>図鑑</b><span>集めたカードを見て、曲を聴く所（集めるのが好きな人向け）。</span></li></ul><p class="ezn">「絆」（いっしょに出すと強くなる札の組み合わせ）の一覧は、デッキの面の上のボタンから見られます（もっと勝ちたい人向け）。</p>' +
+      '<li><b>図鑑</b><span>集めたカードを見て、曲を聴く所（集めるのが好きな人向け）。</span></li><li><b>交換所</b><span>対戦でためたメダルを、好きなカードと交換する所。</span></li></ul>' + howNewEasy() + '<p class="ezn">「絆」（いっしょに出すと強くなる札の組み合わせ）の一覧は、デッキの面の上のボタンから見られます（もっと勝ちたい人向け）。</p>' +
       '<p class="ezn" style="text-align:center"><button class="btn pri" data-a="cardGuide" style="font-size:18px">🃏 カードの見方（図で見る）</button></p><p class="ezn"><b>パック・デッキ・対戦の3つだけで遊べます。</b>使わない物は、使わなくて大丈夫です。</p><p class="ezn">むずかしい決まりは、知らなくても遊べます。もっと知りたくなったら、上の「くわしく」を押してください。</p></div>';
     main.innerHTML = '<div class="how md-' + HOWM + '"><h1 class="t">遊び方</h1>' +
       '<div class="hwt"><button class="' + (HOWM === 'easy' ? 'on' : '') + '" data-a="howMode" data-v="easy">🔰 かんたん<small>これだけ読めば遊べます</small></button><button class="' + (HOWM === 'detail' ? 'on' : '') + '" data-a="howMode" data-v="detail">📖 くわしく<small>決まりをぜんぶ読みたい人へ</small></button></div>' +
       easy + '<div class="hwd"><p style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px"><button class="btn pri" data-a="cardGuide">🃏 カードの見方（図で見る）</button><button class="btn" data-a="bondList">🔗 絆の一覧（ぜんぶ見る）</button></p>' + stepsHtml() +
       '<div class="pn easy"><h3>いちばんかんたんな遊び方</h3><p><b>ぜんぶ「おまかせ」で遊べます。</b><br>① デッキの画面で「おまかせで組む」<br>② 対戦で「おまかせ」→「決定」を5回くり返す<br>これだけです。ぜんぶおまかせでも、同じ強さの相手には10回のうち6〜7回ほど、少し下の相手には8〜9回ほど勝てます。</p><p>同じ相手・同じデッキでも、ステージのお題が毎回変わるので、勝ち負けも変わります。<b>負けても、もう1回どうぞ。</b>同じ相手に3回続けて負けたら、相手を変えるか、デッキを直すのがおすすめです。</p></div>' +
       '<div class="pn"><h3>相手のことが分かる所</h3><p>・<b>相手を選ぶ面</b>：わくの色が強さです（青＝ふつうにやれば勝てる／黄＝なかなか勝てない／赤＝相当がんばらないと勝てない）。相手のデッキは5枚のうち3枚が見えます。下の「ここを押すと…」を押すと、その3枚をくわしく見られます。対戦は「対戦を申し込む」のボタンで始まります。<br>・<b>対戦の間</b>：上に相手の手札が並びます。分かっている3枚は表、あとの2枚は裏のままです。その横の「相手の札の言葉」は、相手の札の歌手・年・称号です。<b>金色で「×2」と出ている言葉は、同じステージにそろうと絆になります</b>（相手の人気が上がります）。相手が札を出すと、その分は消えます。</p></div>' +
-      '<div class="pn"><h3>プレゼント</h3><p>パックの5枚目が、決まった人気以上になります。<br>・<b>はじめてのパック</b>：SSR 以上が1枚<br>・<b>遊んだ日数</b>（休んでも減りません）：3日目に SR 以上、7日目に SSSR、そのあとは7日ごとに SSR 以上、30日ごとに SSSR<br>・<b>初めて開ける種類のパック</b>：SSR 以上が1枚（1日に1回まで）<br>・<b>10パックごと</b>：SSR 以上が1枚</p></div>' +
+      '<div class="pn"><h3>プレゼント</h3><p>パックの5枚目が、決まった人気以上になります。<br>・<b>はじめてのパック</b>：SSR 以上が1枚と、Fabas のカード（SR）が1枚<br>・<b>遊んだ日数</b>（休んでも減りません）：3日目に SR 以上、7日目に SSSR、そのあとは7日ごとに SSR 以上、30日ごとに SSSR<br>・<b>初めて開ける種類のパック</b>：SSR 以上が1枚（1日に1回まで）<br>・<b>10パックごと</b>：SSR 以上が1枚<br>・<b>プレゼントコード</b>：SNS などで配っているコードを、パックの面の「🎁 プレゼントコードを入れる」に入れると、パックの券・カード・メダルがもらえます（1つのコードは1回まで）</p></div>' +
       '<div class="pn"><h3>パックの種類</h3><p>・<b>年代のパック</b>（〜70年代・80年代…・洋楽）：その年代の札だけが出ます。好きな年代をねらえて、同じ札が重なりやすく、同じ歌手や同じ年の絆を作りやすいです。<br>・<b>ミックス</b>：ぜんぶの年代から出ます。<b>SR・SSR・SSSR が少し出やすい</b>です（SSR 以上が出る割合は、ほかのパックの約1.25倍）。図鑑を広く集めたい時に向きます。<br>・パックの名前の下の数字は「持っている札の数／そのパックの札の数」です。<br>・<b>年代のパックに、ちがう年の曲が入っていることがあります。</b>札は<b>歌手ごと</b>に、その歌手がいちばん活躍した年代のパックへまとめて入れているためです（たとえば 80年代のパックの松任谷由実には、1994年の「春よ、来い」も入っています）。同じ歌手の札を1つのパックで集められます。</p></div>' +
       '<div class="pn"><h3>1. 勝ち方</h3><p>ステージは3つ（昼の部・夕方の部・夜の部）。毎ターン、札を1枚ずつ同時に出します。<b>人気の合計が多い方がそのステージを取り、2つ取った方の勝ち</b>です。</p></div>' +
       '<div class="pn"><h3>勝ち負けの決まり方（くわしく）</h3><p>・ステージを<b>2つ取った方の勝ち</b>です。<br>・引き分けのステージがあって、<b>取った数が同じ</b>（1対1 など）の時は、<b>3つのステージの人気の合計が多い方の勝ち</b>です。昼が引き分け・夕方を取られても、夜を取って合計で上回れば勝てます。<br>・<b>相手が先に2つ取った</b>時は、負けが決まります。のこりの札は自動で出して、すぐ結果へ進みます（負けた時にもらえるファンと参加のカードは、取ったステージの数では変わりません）。<br>・<b>こちらが先に2つ取った</b>時は、最後まで続きます。3つとも取ると「完全勝利（3タテ）」で、ファンが' + R.fansSweep + '倍になり、ごほうびのカードも良くなります。</p></div>' +
@@ -2764,15 +3236,104 @@
       '<div class="pn"><h3>知らなくても遊べるもの</h3><p><b>特性</b>・<b>絆</b>（同じ歌手や同じ年の札を同じステージに出す）・<b>ステージの効き目</b>は、ゲームが自動で足し算します。数字が動いた理由は、ステージの「うちわけ」を押すと見られます。迷ったら「おまかせ」を押してください。</p></div>' +
       '<div class="pn"><h3>「おまかせ」の使い方</h3><p><b>デッキの画面</b>：「おまかせで組む」を押すと、いちばん強い組み合わせが入ります。<b>もう1回押すと次のおすすめ</b>（同じ歌手や同じ年の絆でそろえた形・ちがう札で組んだ形）に変わり、押すたびに順番に出ます。気に入った所で止めて「このデッキで対戦へ」。<b>残したい札</b>は、デッキの札を押して「推し」（主役の1枚・軽いデッキだと人気が上がる）か「固定」にすると、おまかせで入れ替わりません（合わせて4枚まで）。<br><b>対戦の画面</b>：「おまかせ」を押すと、出す札と置き場所を選んでくれます。よければ「決定」。自分で選び直すこともできます。</p></div>' +
       '<div class="pn"><h3>重さ</h3><p>札の左上の丸の数字が重さです（N は1・R は2・SR は3・SSR は4・SSSR は5）。デッキ5枚の合計を' + R.cap + 'までにします。強い札ほど重いので、強い札ばかりは入れられません。</p></div>' +
-      '<div class="pn"><h3>推しと重ね</h3><p>デッキが上限より軽い時は、「推し」に決めた1枚がその分だけ強くなります。同じ札がまた出ると自動で重なり、3回まで少しずつ強くなります。</p></div><div class="pn about"><h3>このゲームについて</h3>' + (window.I18N ? I18N.btn() : '') + '<p>非公式のファンメイドです。無料・広告なし。記録は、この端末の中だけに残ります。<br>曲名・歌手名は、曲を紹介するために載せています。曲の試聴は Apple Music のプレーヤーで、曲とジャケットの権利は、それぞれの権利者にあります。<br>このゲームの音楽・効果音・絵・データを取り出して、ゲームの外で使うことはできません。</p>' +
+      '<div class="pn"><h3>推しと重ね</h3><p>デッキが上限より軽い時は、「推し」に決めた1枚がその分だけ強くなります。同じ札がまた出ると自動で重なり、3回まで少しずつ強くなります。</p></div>' + howNewDetail() + '<div class="pn about"><h3>このゲームについて</h3>' + (window.I18N ? I18N.btn() : '') + '<p>非公式のファンメイドです。無料・広告なし。記録は、この端末の中だけに残ります。<br>曲名・歌手名は、曲を紹介するために載せています。曲の試聴は Apple Music のプレーヤーで、曲とジャケットの権利は、それぞれの権利者にあります。<br>このゲームの音楽・効果音・絵・データを取り出して、ゲームの外で使うことはできません。</p>' +
       '<p class="mu" style="margin:8px 0 0;font-size:12.5px">効果音の一部：効果音ラボ／そのほかの音と対戦の音楽、絵は、このゲームのために作ったものです。</p></div></div></div>';
+  }
+
+  // ================= メダル交換所（12/23）=================
+  // 内田さん「図鑑とデッキの間ぐらいのところ…メダル交換所みたいな感じで…そこで選んで、交換する」「S3 つと SSR まででいい。SR は多分欲しいとは思わない…数があるから、名前検索も入れといた方がいい」
+  //   置く物: SSSR と SSR だけ。季節の限定カードは置かない（CARDS に入っていない）。毎週の新カードは NEW の14日が終わってから（wkOn の間は置かない）。
+  //   持っている札を選ぶと「重ね」になる。最大まで重ねた札は交換できない。値段は RULES.medal.price。
+  var SH = { rar: 'SSSR', q: '', set: '', own: '', n: 96, z: 0.4 };
+  // さがす言葉をそろえる（ひらがな・カタカナ、全角・半角、大文字・小文字を区別しない。空白と記号は無視）。アルバムの「曲名・歌手名でさがす」と同じ決まり
+  function qKey(t) {
+    t = String(t || ''); try { t = t.normalize('NFKC'); } catch (e) { /* 古いブラウザは、そのまま */ }
+    return t.toLowerCase().replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }).replace(/[\s\u3000・'’`´"“”\-‐－―〜~!！?？.,、。()（）&＆]/g, '');
+  }
+  var QK = {};
+  function qOf(d) { return QK[d.id] || (QK[d.id] = qKey(d.title + ' ' + d.artist + ' ' + E.act(d))); }
+  function shopOk(c) { return !!c && (c.rar === 'SSSR' || c.rar === 'SSR') && !c.sea && !wkOn(c) && !!R.medal.price[c.rar]; }
+  function shopList() {
+    var q = qKey(SH.q);
+    return CARDS.filter(function (c) {
+      if (c.rar !== SH.rar || !shopOk(c)) return false;
+      if (SH.set && c.set !== SH.set) return false;
+      if (SH.own === 'y' && !S.has(c.id)) return false;
+      if (SH.own === 'n' && S.has(c.id)) return false;
+      return !q || qOf(c).indexOf(q) >= 0;
+    });
+  }
+  function shCard(c) {
+    var own = S.has(c.id), st = S.stack(c.id), price = R.medal.price[c.rar], left = medalLeft(), full = own && st >= 3;
+    var tag = full ? '<span class="shx full">重ね最大</span>' : (left >= price ? '<span class="shx ok">' + (own ? '重ねられます' : '交換できます') + '</span>' : '<span class="shx ng">あと ' + fmtN(price - left) + ' 枚</span>');
+    return '<div class="gc shc' + (full ? ' full' : '') + '" data-a="shPick" data-v="' + c.id + '">' + (own ? '<span class="shown">持っている' + (st ? '・重ね' + st : '') + '</span>' : '') +
+      C.front(c, own ? ownOf(c.id) : {}, { pile: false }).replace('class="card ', 'style="zoom:' + SH.z.toFixed(3) + '" class="card ') + tag + '</div>';
+  }
+  function shopGrid() {
+    var l = shopList(); SH.list = l; SH.n = Math.min(l.length, Math.max(96, SH.n || 96));
+    if (!l.length) return '<p class="note" style="margin:10px 0">当てはまる札がありません。さがす言葉や、しぼりこみを変えてみてください。</p>';
+    return '<p class="mu" style="margin:0 0 8px">' + l.length + ' 枚　札を押すと、交換の確認が開きます。</p><div class="grid" id="shgrid">' + l.slice(0, SH.n).map(shCard).join('') + '</div>' +
+      (l.length > SH.n ? '<div class="row" style="justify-content:center;margin:14px 0"><button class="btn" data-a="shMore">つづきを見る（あと ' + (l.length - SH.n) + ' 枚）</button></div>' : '');
+  }
+  function renderShop() {
+    var cols = W() >= 520 ? 4 : 3, pr = R.medal.price, left = medalLeft(); SH.z = ((W() - 24 - (cols - 1) * 8) / cols - 2) / 260;
+    var h = '<h1 class="t">メダル交換所　<small class="mu">メダルを、好きな SSSR・SSR と交換</small></h1>' +
+      '<div class="pn shtop"><span class="shm">🏅 メダル <b>' + fmtN(left) + '</b> 枚</span><button class="btn sm" data-a="shHow">メダルのもらい方</button></div>' +
+      '<div class="fl shrar" style="align-items:center"><button data-a="shRar" data-v="SSSR"' + (SH.rar === 'SSSR' ? ' class="on"' : '') + '>SSSR<small>🏅 ' + fmtN(pr.SSSR) + ' 枚</small></button><button data-a="shRar" data-v="SSR"' + (SH.rar === 'SSR' ? ' class="on"' : '') + '>SSR<small>🏅 ' + fmtN(pr.SSR) + ' 枚</small></button></div>' +
+      '<input id="shQ" class="shq" placeholder="曲名・歌手名でさがす" value="' + esc(SH.q) + '">' +
+      '<div class="fl" style="align-items:center"><span class="flb">年代</span><button data-a="shSet" data-v=""' + (SH.set ? '' : ' class="on"') + '>ぜんぶ</button>' + PACKS.filter(function (p) { return p.ready && !p.mix; }).map(function (p) { return '<button data-a="shSet" data-v="' + p.id + '"' + (SH.set === p.id ? ' class="on"' : '') + '>' + esc(p.short) + '</button>'; }).join('') + '</div>' +
+      '<div class="fl" style="align-items:center"><span class="flb">持ち物</span>' + [['', 'ぜんぶ'], ['n', '持っていない'], ['y', '持っている']].map(function (x) { return '<button data-a="shOwn" data-v="' + x[0] + '"' + (SH.own === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div id="shBody">' + shopGrid() + '</div>' +
+      '<p class="mu" style="margin:14px 0 0;font-size:12.5px">持っている札を選ぶと「重ね」になります（最大まで重ねた札は交換できません）。季節の限定カードは交換できません。毎週の新カードは、NEW の印が消えてから（14日後）並びます。</p>';
+    main.innerHTML = h;
+  }
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'shQ') { SH.q = e.target.value; e.target.setAttribute('value', SH.q); SH.n = 96; $('shBody').innerHTML = shopGrid(); } });
+  // メダルのもらい方（枚数は RULES.medal から出す＝数字を変えた時に、ここも同じになる）
+  function showMedalHow() {
+    var M = R.medal, m = medalRec(), bs = medalBoost(), x = bs ? bs.mul : 1;      // x = 強化月間の倍（ふだんは 1）
+    var row = function (a, b, c) { return '<tr><td>' + a + '</td><td><b>' + b + '</b></td><td>' + c + '</td></tr>'; };
+    var h = '<button class="x" data-a="close2">✕</button><div class="bd"><h3 style="font-size:20px;margin-top:0">🏅 メダルのもらい方</h3><p class="mu" style="margin:0 0 10px">対戦に勝つと、メダルがもらえます。ためたメダルは、交換所で好きな SSSR・SSR と交換できます。</p>' + (bs ? boostLine().replace(' data-a="shHow"', '') + '<p class="mu" style="margin:0 0 10px">下の表は、' + bs.mul + '倍になった後の枚数です。</p>' : '') + '<table class="mdt"><tr><th>対戦</th><th>勝つと</th><th>決まり</th></tr>' +
+      row('コンピューター（下・同じ強さ）', M.cpu.same * x + ' 枚', '今日のごほうびの回数の中だけ') + row('コンピューター（少し上）', M.cpu.up * x + ' 枚', '同じ') + row('コンピューター（強敵）', M.cpu.boss * x + ' 枚', '同じ') +
+      row('留守番デッキに挑む', M.away * x + ' 枚', '1日 ' + M.awayMax + ' 勝分まで（今日 ' + (m.away || 0) + '）') + row('自分の留守番デッキが勝つ', '1勝 ' + M.home * x + ' 枚', '1日 ' + M.homeMax * x + ' 枚まで（今日 ' + (m.home || 0) * x + '）') +
+      row('対人（リアルタイム）', M.pvpWin * x + ' 枚', '負け・引き分けでも ' + M.pvpLose * x + ' 枚。同じ相手は1日 ' + M.pvpSame + ' 試合まで') + '</table>' +
+      '<p class="mu" style="margin:10px 0 0">3タテ（3つとも取る）は ' + M.sweep + ' 倍。ごほうびをもらい終わった後の「練習」の試合では、メダルは出ません。会場が上がった時にも、メダルがもらえます。' + (bs ? '<br>会場のメダルは、強化月間でも同じ枚数です。' : '') + '</p>' +
+      '<p class="mu" style="margin:8px 0 0">パックの面の「今日の1問」は、正解で ' + M.quiz.ok + ' 枚、外れても ' + M.quiz.ng + ' 枚です（1日1回）。</p>' +
+      '<p class="mu" style="margin:8px 0 0">これまでにもらった合計 <b>' + fmtN(m.got || 0) + '</b> 枚／交換に使った合計 <b>' + fmtN(m.used || 0) + '</b> 枚</p><button class="btn wide" data-a="close2" style="margin-top:12px">✕ とじる</button></div>';
+    ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
+  }
+  // 交換の確認（札・値段・交換のあとの残り・重ねになるか）
+  function shopConfirm(id) {
+    var c = defOf(id); if (!shopOk(c)) return;
+    var own = S.has(id), st = S.stack(id), price = R.medal.price[c.rar], left = medalLeft(), full = own && st >= 3, ok = !full && left >= price;
+    var z = Math.max(0.5, Math.min(1.2, (W() - 60) / 260, (window.innerHeight - 380) / 372));
+    var h = '<button class="x" data-a="close2">✕</button><div class="bd shcf"><h3 style="font-size:20px;margin:0 0 8px">🏅 メダルと交換</h3><div class="shcc" style="zoom:' + z.toFixed(3) + '">' + C.front(c, own ? ownOf(id) : {}) + '</div>' +
+      '<p class="shcn"><b>' + esc(c.title) + '</b><small>' + esc(c.artist) + '　' + c.rar + '</small></p>' +
+      '<p class="shcp">🏅 <b>' + fmtN(price) + '</b> 枚<span>いま ' + fmtN(left) + ' 枚' + (ok ? ' → 交換のあと ' + fmtN(left - price) + ' 枚' : '') + '</span></p>' +
+      (full ? '<p class="note">この札は、もう最大まで重ねています。交換できません。</p>' : (own ? '<p class="note">持っている札なので「重ね」になります（重ね ' + st + ' → ' + (st + 1) + '）。重ねるほど、札が強くなります。</p>' : '')) +
+      (!full && left < price ? '<p class="note">メダルが あと <b>' + fmtN(price - left) + '</b> 枚 足りません。対戦に勝つと、メダルがもらえます。</p>' : '') +
+      '<div class="row" style="justify-content:center;margin-top:12px">' + (ok ? '<button class="btn pri" data-a="shBuy" data-v="' + id + '">交換する</button>' : '') + '<button class="btn" data-a="close2">' + (ok ? 'やめる' : '✕ とじる') + '</button></div>' +
+      '<p style="margin:10px 0 0"><button class="btn sm" data-a="shLook" data-v="' + id + '">🔍 この曲の紹介（裏）を見る</button></p></div>';
+    ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
+  }
+  // 交換する: メダルを使う → 札を渡す → 記録 → 演出。押し直しで2回使わないよう、確かめてから使う
+  function shopBuy(id) {
+    var c = defOf(id); if (!shopOk(c)) return;
+    if (S.has(id) && S.stack(id) >= 3) return;
+    var price = R.medal.price[c.rar]; if (!medalUse(price)) return;
+    var gv = S.give(id); S.save(); header();
+    var z = Math.max(0.5, Math.min(1.35, (W() - 50) / 260, (window.innerHeight - 300) / 372));
+    var h = '<div class="bd shdone"><p class="shdt fpop">🎉 交換しました！</p><div class="shdc" style="zoom:' + z.toFixed(3) + '">' + C.front(c, ownOf(id)) + '</div>' +
+      '<p class="shcn"><b>' + esc(c.title) + '</b><small>' + (gv.isNew ? '図鑑に入りました。デッキにも入れられます。' : '重ね ' + gv.stack + ' になりました。') + '</small></p>' +
+      '<p class="shcp">🏅 のこり <b>' + fmtN(medalLeft()) + '</b> 枚</p><div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" data-a="shDone">つづけて見る</button><button class="btn" data-a="shToDeck">デッキへ</button></div></div>';
+    ov2.className = 'ov shfx r-' + c.rar.toLowerCase(); ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
+    Snd.play('exchange'); Snd.play('rare', ORDER.indexOf(c.rar), 450);
   }
 
   // ================= 共通 =================
   // 王冠と名前の1組（上の欄のまん中と、せまい画面のパックの面の上に出す）
   function meHtml(px) {
     var r = R.rank[curRank()];
-    return crownSvg(crownLv(), px) + '<span><b>' + esc(myName()) + '</b>' + rankBadge() + '<small>会場ランク ' + (curRank() + 1) + '／' + R.rank.length + '　' + esc(r.place) + '　' + S.data.rec.win + '勝</small></span>';
+    return crownSvg(crownLv(), px) + '<span><b>' + esc(myName()) + '</b>' + (curTitle() ? '<em class="ttlb">🌏 ' + curTitle() + '</em>' : '') + rankBadge() + '<small>会場ランク ' + (curRank() + 1) + '／' + R.rank.length + '　' + esc(r.place) + '　' + S.data.rec.win + '勝</small><small class="hmd">🏅 メダル <b>' + fmtN(medalLeft()) + '</b> 枚</small></span>';      // 12/23 メダルの枚数を上の自分の箱にも出す
   }
   // 最初の画面（パックの面）の後ろに、いまの会場の絵をうっすら大きく出す（12/05 内田さん「自分がどのランクにいるかが分かるように」）
   function homeBg() {
@@ -2799,7 +3360,7 @@
     }
     misNote();
     Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
-    ({ pack: renderPack, zukan: renderZukan, deck: renderDeck, vs: renderVs, how: renderHow })[v]();
+    ({ pack: renderPack, zukan: renderZukan, shop: renderShop, deck: renderDeck, vs: renderVs, how: renderHow })[v]();
     header(); window.scrollTo(0, 0); homeBgm();
     if (v === 'pack') setTimeout(preRoll, 300);      // パックの面を出したら、次のパックの中身を先に決めて先読み
   }
@@ -2851,7 +3412,7 @@
 
   var ACT = {
     nav: function (v) { nav(v); },
-    open: openPack, tear: tear, next: nextPull, skip: showSum,
+    open: openPack, tear: tear, next: nextPull, skip: skipPull, sssqSkip: function () { if (SSQ) { if (SSQ.r && SSQ.r.seq !== 2 && Snd.fxStop) Snd.fxStop(); SSQ.end(); } },
     again: function () { openPack(); },
     close: function () { ov.hidden = true; ov.innerHTML = ''; OP = null; nav(view); },
     closeTo: function (v) { ov.hidden = true; ov.innerHTML = ''; OP = null; nav(v); },
@@ -2869,6 +3430,7 @@
     cardBack: function (v) { showCard(v); },      // 絆の一覧の「← カードに戻る」: 戻る先は増やさない（とじると、札を開く前の画面へ）
     flip: function (v, el) { var f = el.querySelector('.flip'); if (!f) return; f.classList.toggle('on'); },      // 12/05 夜: 裏の面でも、札を押せば表に戻る（前は裏では動かず、音だけ鳴っていた。再生の枠の中は Apple の物なので、押してもここには来ない）
     close2: function () { closeBack(); },
+    lyric: function (v) { showLyric(v); }, lyricX: function () { var p = document.getElementById('lyrp'); if (p) { p.hidden = true; p.innerHTML = ''; } },
     kindHelp: function () { ov2.className = 'ov'; ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd how bth"><h3 style="font-size:20px;margin-top:0">印の相性</h3>' + kindBlock(250) + '<button class="btn wide" data-a="close2" style="margin-top:12px">✕ とじる</button></div>'; ov2.hidden = false; },
     btHelp: function () { ov2.className = 'ov'; ov2.innerHTML = '<button class="x" data-a="close2">✕</button><div class="bd how bth"><h3 style="font-size:20px;margin-top:0">見方</h3>' + helpLeft() + helpRight() + '<button class="btn wide" data-a="close2" style="margin-top:12px">✕ とじる</button></div>'; ov2.hidden = false; },
     bondList: showBonds, bondOf: showBondOf, cardGuide: showCardGuide, deckBacks: showDeckBacks,
@@ -2889,6 +3451,17 @@
     zset: function (v) { ZK.set = v; ZK.act = ''; renderZukan(); },
     zmore: function () { zMore(); },
     ladder: function () { showLadder(); },
+    // 12/23 メダル交換所
+    shRar: function (v) { SH.rar = v === 'SSR' ? 'SSR' : 'SSSR'; SH.n = 96; renderShop(); },
+    shSet: function (v) { SH.set = v || ''; SH.n = 96; renderShop(); },
+    shOwn: function (v) { SH.own = v || ''; SH.n = 96; renderShop(); },
+    shMore: function () { SH.n = (SH.n || 96) + 96; var y = window.scrollY; $('shBody').innerHTML = shopGrid(); window.scrollTo(0, y); },
+    shHow: function () { showMedalHow(); },
+    shPick: function (v) { shopConfirm(v); },
+    shBuy: function (v) { shopBuy(v); },
+    shLook: function (v) { showCard(v, 'back', true); },
+    shDone: function () { close2(); if (view === 'shop') { var y = window.scrollY; renderShop(); window.scrollTo(0, y); } },
+    shToDeck: function () { close2(); nav('deck'); },
     // 会場の道のりで会場を押す → その行の下に、大きい絵と特典を開く（もう一度押すと閉じる）。12/05 夕方 内田さん「押すと大きく見えるように。効果も絵も、このままだと見えない」
     ladBig: function (v) {
       var k = +v, row = ov2.querySelector('.ldr .lr[data-v="' + k + '"]'), r = R.rank[k], old = row.querySelector('.lbig'), f = S.data.fans || 0, i = curRank();
@@ -2978,6 +3551,9 @@
     pvpGhost: function () { pvpStop(); close2(); var e = document.querySelector('.ghl'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
     ghostMore: function () { VS.ghosts = null; VS.gkey = ''; netAfterVs(true); },
     rematch: function () { endBattle('vs'); },
+    rwPick: function (v) { rwPick(v); },
+    quizOpen: function () { quizOpen(); },
+    quizPick: function (v) { quizPick(v); },
     endTo: function (v) { endBattle(v); },
     tReward: function () { S.data.reward.left = R.rewardPerDay; S.data.reward.lose = R.rewardPerDay; S.save(); toast('ごほうびの回数を戻しました', '次の試合から、またカードがもらえます'); if (view === 'vs' && !B) renderVs(); },
     tPacks: function () { S.data.packs.left += 5; S.save(); renderPack(); },
@@ -2996,11 +3572,14 @@
     sndOn: function () { Snd.toggle(); sndBtn(); volPanel(true); },
     vol: function (v) { if (!Snd.on) Snd.toggle(); Snd.setVol(+v); sndBtn(); volPanel(true); Snd.play('stageWin', null, 120); },
     volX: function () { volPanel(false); },
+    skSkip: function () { if (Snd.fxStop) Snd.fxStop(); if (B && B.skipStep) B.skipStep(); },      // 12/23 必殺技の演出は、押せば飛ばせる
+    fxShort: function () { S.data.fxShort = !S.data.fxShort; S.save(); volPanel(true); },      // 「演出を短く」の設定（覚える）
     tAll: function () { CARDS.forEach(function (c) { if (!S.has(c.id)) S.give(c.id); }); S.save(); nav(view); toast('全部の札を1枚ずつ入れました'); },
-    tReset: function () { if (confirm(T('記録を消して、最初からやり直しますか？'))) { S.reset(); VS.opps = null; nav('pack'); } }
+    tReset: function () { if (confirm(T('記録を消して、最初からやり直しますか？'))) { S.reset(); VS.opps = null; nav('pack'); } },
+    tTrial: function () { if (trialSeed(true)) { VS.opps = null; nav('deck'); toast('お試しデッキを入れ直しました', 'デッキ3つ・ファン 2,500人から'); } }
   };
   // 押した時に鳴らす音（'' = ここでは鳴らさない＝動きの中で別の音を鳴らす）
-  var SND = { nav: 'tab', hand: 'pick', stage: 'pick', go: '', open: 'tap', tear: 'tear', next: '', skip: '', flip: 'flip', sumside: 'flip', luside: 'flip', zside: 'flip', infoFlip: 'flip', deckBacks: 'flip',
+  var SND = { nav: 'tab', hand: 'pick', stage: 'pick', go: '', open: 'tap', tear: 'tear', next: '', skip: '', sssqSkip: '', flip: 'flip', sumside: 'flip', luside: 'flip', zside: 'flip', infoFlip: 'flip', deckBacks: 'flip',
     close: 'back', close2: 'back', closeTo: 'back', quit: 'back', snd: '', card: 'card', wkOpen: '', wkCard: 'flip', info: 'card', song: 'card', fight: 'tab', omakase: 'pick',
     // 内田さん 12/10「パックを選ぶと音が鳴って、引いたと勘違いした・音はいらない」→ パックの種類を選ぶ時は鳴らさない。
     //   左の欄・帯・窓のボタンも、パックを開ける音（tap・rare）に聞こえないよう、窓を開く音（flip）だけにする
@@ -3013,6 +3592,7 @@
     var h = '<div class="vh"><b>音の大きさ</b><button class="x2" data-a="volX">✕</button></div><div class="vn">';
     for (var i = 1; i <= 10; i++) h += '<button data-a="vol" data-v="' + i + '" class="' + (Snd.on && i <= Snd.vol ? 'on' : '') + (Snd.on && i === Snd.vol ? ' cur' : '') + '" style="--h:' + (30 + i * 7) + '%"><i></i>' + i + '</button>';
     h += '</div><div class="vf"><button class="btn sm" data-a="vol" data-v="' + Math.max(1, Snd.vol - 1) + '">－ 小さく</button><button class="btn sm" data-a="vol" data-v="' + Math.min(10, Snd.vol + 1) + '">＋ 大きく</button><button class="btn sm' + (Snd.on ? '' : ' pri') + '" data-a="sndOn">' + (Snd.on ? '🔇 音を消す' : '🔊 音を出す') + '</button></div>' +
+      '<div class="vf vfx"><button class="btn sm' + (S.data.fxShort ? ' pri' : '') + '" data-a="fxShort">' + (S.data.fxShort ? '✅ 演出を短くしています' : '⏩ 演出を短くする') + '</button></div>' +
       '<p>数字を押すと、その大きさで鳴ります。選んだ大きさは、次に開いた時もそのままです。<br><b>6 がふつう</b>です（曲の試し聞き＝Apple Music の音と、同じくらいの大きさ）。試し聞きの音そのものは、ここでは変わりません。</p>';
     p = document.createElement('div'); p.id = 'volp'; p.className = 'volp'; p.innerHTML = h; document.body.appendChild(p);
   }
@@ -3029,8 +3609,90 @@
     if (f) f(el.getAttribute('data-v'), el);
   });
 
+  // ================= 必殺技の見本の面（12/24 内田さん「各種の必殺技を見たい。見るにはカードが要るから、見せてほしい」）=================
+  //   アドレスに ?test=1&sk=1&waza=1 を付けて、この PC のファイル（file:）で開いた時だけ効く（お試しデッキ trial=1 と同じ守り方）。公開した物では何もしない。
+  //   札を集めなくても、全部の技の演出を1つずつ押して見られる。演出そのものは対戦と同じ skillFx／skillDur／skillFxEnd を使う（札の記録は変えない）
+  function wazaOn() { return /[?&]waza=1(&|$)/.test(location.search) && isLocalTest() && R.skill.on; }
+  var WZ = { side: 0, end: null };      // side: 0 = 自分が出した時／1 = 相手が出した時。end: 演出中だけ入る「すぐ終える」
+  var WZ_TYPES = [
+    ['up', '自分を上げる', 'この札を出したステージの、自分の合計が上がります。'],
+    ['team', '仲間ごと上げる', 'ファンみんなで盛り上げて、自分の合計が上がります。'],
+    ['down', '相手を下げる', 'このステージの、相手の合計を下げます。'],
+    ['steal', 'うばう', '相手の合計からうばって、自分の合計に足します。'],
+    ['guard', '守り', '相手の「下げる・うばう」が来た時に出ます（相手の技 → こちらの守り の順）。']
+  ];
+  var WZ_GUARD = { dodge: 'よける', block: '半分にする', reflect: 'はね返す' };
+  // 技 id の、レア度の段 ri（0=SR・1=SSR・2=SSSR）の sk を作る。段の名前が出るよう、重ねも同じ段（★の数 = ri+1）にする。
+  //   本物の札があればそれを使う。無い時（SSSR は全部の札が専用の名前を持つ）は、その場だけの札を作って、すぐ消す
+  function wazaTierSk(id, ri) {
+    var K = R.skill, rar = K.rars[ri], def = CARDS.filter(function (c) { return c.rar === rar && R.skillId(c) === id && !K.own[c.orig || c.id]; })[0], sk;
+    if (def) return E.skillOf(def, ri);
+    K.own.__waza = { base: id, name: K.moves[id].names[ri] };
+    sk = E.skillOf({ id: '__waza', rar: rar }, ri); sk.own = false; delete K.own.__waza;
+    return sk;
+  }
+  // 対戦（E.skills）が作る物と同じ形にする。守りの技は「相手の技を受けた時」の形（攻めの技 + guard）
+  function wazaEvent(sk) {
+    var g = null, side = WZ.side, v;
+    if (sk.type === 'guard') {
+      g = { side: WZ.side, sk: sk }; side = 1 - WZ.side;
+      sk = wazaTierSk('yaji', g.sk.rar === 'SSSR' ? 2 : (g.sk.rar === 'SSR' ? 1 : 0));      // 受ける相手の技は「ヤジ」（下げる技）
+    }
+    v = sk.v;
+    if (g && g.sk.g === 'dodge') v = 0; else if (g && g.sk.g === 'block') v = Math.floor(v * R.skill.blockRate);
+    return { type: 'skill', side: side, s: 1, sk: sk, guard: g, eff: [], v: v };
+  }
+  function wazaPlay(v) {
+    if (WZ.end) return;
+    var a = v.split(':'), sk = a[0] === 't' ? wazaTierSk(a[1], +a[2]) : E.skillOf(defOf(a[1]), 3);      // 専用の技は、最大まで重ねた形（虹）
+    var e = wazaEvent(sk), box = $('wz'), top = box.scrollTop, tm;
+    close2(); box.hidden = true;
+    bt.innerHTML = ''; bt.hidden = false;      // 演出は対戦の面（#bt）の上に出る作りなので、何も置かない面を黒っぽい地として敷く
+    WZ.end = function () {
+      clearTimeout(tm); WZ.end = null;
+      skillFxEnd(e); bt.hidden = true; box.hidden = false; box.scrollTop = top;
+    };
+    skillFx(e);
+    tm = setTimeout(WZ.end, skillDur(e));
+  }
+  function wazaHtml() {
+    var K = R.skill, h = '<div class="wzb"><h2>必殺技の見本</h2><p class="mu">見たい技を押すと、対戦の時と同じ演出が出ます</p>' +
+      '<button class="btn wide" data-a="wzClose">✕ とじる</button><div class="wzsd">' +
+      ['自分が出した時', '相手が出した時'].map(function (t, i) { return '<button class="btn sm' + (WZ.side === i ? ' pri' : '') + '" data-a="wzSide" data-v="' + i + '" aria-pressed="' + (WZ.side === i) + '">' + t + '</button>'; }).join('') + '</div>';
+    h += '<h3>技の種類（' + Object.keys(K.moves).length + '種）</h3>';
+    WZ_TYPES.forEach(function (t) {
+      h += '<h4 class="t-' + t[0] + '">' + t[1] + '</h4><p class="wzd">' + t[2] + '</p>';
+      Object.keys(K.moves).forEach(function (id) {
+        var m = K.moves[id]; if (m.type !== t[0]) return;
+        if (m.g) h += '<p class="wzg">' + WZ_GUARD[m.g] + '</p>';
+        h += '<div class="wzr">' + m.names.map(function (n, i) {      // 名前が空の段は出さない（列の位置はそろえる）
+          return n ? '<button class="btn wzt" data-a="wzPlay" data-v="t:' + id + ':' + i + '"><small>' + C.STARS[i] + '</small>' + esc(n) + '</button>' : '<i></i>';
+        }).join('') + '</div>';
+      });
+    });
+    var own = Object.keys(K.own).filter(function (id) { return defOf(id); });
+    h += '<h3>その札だけの技（専用の名前・' + own.length + '枚）</h3><div class="wzo">' + own.map(function (id) {
+      var d = defOf(id);
+      return '<button class="btn" data-a="wzPlay" data-v="o:' + id + '"><small>' + esc(d.title) + (d.fabas ? '' : '／' + esc(d.artist)) + '</small>' + esc(K.own[id].name) + '</button>';
+    }).join('') + '</div><button class="btn wide" data-a="wzClose">✕ とじる</button></div>';
+    return h;
+  }
+  function wazaInit() {
+    var box = document.createElement('div'); box.id = 'wz'; box.className = 'ov wz'; box.innerHTML = wazaHtml(); document.body.appendChild(box);
+    ACT.wzPlay = wazaPlay; SND.wzPlay = '';      // 押した音は鳴らさない（技の音とまざらないように）
+    ACT.wzSide = function (v) { var top = box.scrollTop; WZ.side = +v; box.innerHTML = wazaHtml(); box.scrollTop = top; };
+    ACT.wzClose = function () { box.hidden = true; }; SND.wzClose = 'back';
+    var skip0 = ACT.skSkip;      // 演出の途中で画面を押したら、すぐ終わって見本の面に戻る
+    ACT.skSkip = function () { if (!WZ.end) return skip0(); if (Snd.fxStop) Snd.fxStop(); WZ.end(); };
+    var ids = Object.keys(R.skill.moves);      // 対戦の始めと同じように、動画と音を先に用意する
+    if (!isStill()) ids.forEach(function (id) { fxLoad(id, 'sk_' + id); });
+    if (Snd.fxWarm) Snd.fxWarm(ids.map(function (id) { return 'sk_' + id; }));
+  }
+
   // 最初の画面（ロゴと「はじめる」）。自動の確かめ（navigator.webdriver）の時は出さない。?title=1 を付けると必ず出る
+  function isLocalTest() { return isTest() && (location.protocol === 'file:' || !!navigator.webdriver); }      // 12/24: この PC のファイルで開いた時だけ（公開した https の物では、?test=1 を付けても効かない）
   function isTest() { return /[?&]test=1/.test(location.search) || !!navigator.webdriver; }      // 試作用の物を出すか（公開の物では出さない）
+  if (isLocalTest()) window.__codeTest = function (code, def) { CODES[fnv('oshifes:' + codeNorm(code))] = def; };      // 確かめ用: その場だけの合言葉を足す（公開した https の物では作られない）
   // 確かめ用: ?test=1&seapull=100 で、季節の間はパックの3枚目が必ず限定カードになる（公開の画面では効かない）
   (function () { var m = isTest() && /[?&]seapull=(\d+)/.exec(location.search); if (m) R.seasonPull = Math.min(100, +m[1]); })();
   function titleScreen() {
@@ -3048,6 +3710,47 @@
       '<div class="tbt"><button class="btn pri tgo" data-a="tStart" data-v="1">▶ はじめる<small>音楽が流れます</small></button><button class="btn sm tmu" data-a="tStart" data-v="0">音を出さずに はじめる</button>' + (window.I18N ? I18N.btn() : '') + '</div>';
     document.body.appendChild(t);
   }
+  // ---- お試しデッキ（12/24 内田さん「初めっからなので、必殺技とかが出やすいデッキをちょっと組んでほしい。それでお試し版をやってみたい」）----
+  //   アドレスに ?test=1&sk=1&trial=1 を付けて、この PC のファイル（file:）で開いた時だけ効く。公開した物では何もしない（isLocalTest）。
+  //   やる事: ファンを 2,500 人（日本武道館＝重さの上限16）に／必殺技つきの札を最大まで重ねて持たせる（SSSR 55%・SSR 50%・SR 30%）／デッキ3つを入れる／パックを10に。
+  //   1回だけ入れる（記録に trial の印）。入れ直しは、パックの面の下の「試作用: お試しデッキを入れ直す」。
+  //   デッキはどれも重さ16。攻めの技（上げる・仲間ごと・下げる・うばう）はめくった時に抽選で出る。守りは、相手の「下げる・うばう」が来た時だけ出る
+  var TRIAL = {
+    fans: 2500,
+    decks: [
+      ['90b-001', 'shob-002', 'shod-007', 'sho-006'],      // 1: 攻めの4種（SSSR 下げる・SSR うばう・SR 自分を上げる・SR 仲間ごと上げる）＋N
+      ['sho-001', '00b-001', 'sho-009'],                    // 2: SSSR 2枚（うばう・仲間ごと上げる）＋SR 下げる＋R＋N
+      ['00a-002', 'shoc-002', 'sho-005', 'sho-008']        // 3: 守りの3種（SSSR はね返す・SSR 受ける・SR よける）＋SR 自分を上げる＋N
+    ],
+    extra: ['80f-001', 'ww-018', '80c-001', '90d-001', '90f-001', 'sho-003', 'shoe-005', 'shod-005', 'sho-002', 'sho-010', 'shob-011']      // 入れ替え用（どれも必殺技つき）
+  };
+  function trialSeed(force) {
+    if (!isLocalTest()) return false;
+    var d = S.data; if (d.trial && !force) return false;
+    var used = {}, fill = { N: CARDS.filter(function (c) { return c.rar === 'N'; }), R: CARDS.filter(function (c) { return c.rar === 'R'; }) };
+    function max(id) { if (!defOf(id)) return; if (!d.owned[id]) S.give(id); d.owned[id].n = 4; }      // 4枚＝最大まで重ねた形
+    function next(rar) { var c = fill[rar].filter(function (x) { return !used[x.id]; })[0]; used[c.id] = 1; if (!d.owned[c.id]) S.give(c.id); return c.id; }
+    TRIAL.decks.concat([TRIAL.extra]).forEach(function (ids) { ids.forEach(max); });
+    d.fans = Math.max(d.fans || 0, TRIAL.fans); applyRank();
+    d.decks = TRIAL.decks.map(function (ids) {
+      var a = ids.filter(defOf), w = a.reduce(function (t, id) { return t + R.weight[defOf(id).rar]; }, 0);
+      while (a.length < 5) { var r = (R.cap - w) - (5 - a.length - 1) >= R.weight.R ? 'R' : 'N', id = next(r); a.push(id); w += R.weight[r]; }      // 残りの重さに入る札で5枚にする
+      return { ids: a, oshi: a[0], keep: [], hide: [] };
+    });
+    d.deckNo = 0; d.deck = d.decks[0]; d.capSeen = R.cap;
+    d.packs.left = Math.max(d.packs.left, 10); d.trial = 1; S.save();
+    return true;
+  }
+  // 会場のメダルの受け取りもれを渡す（12/24）: はじめの会場（2〜30番目）にもメダルを付けたので、その前から遊んでいた人が通りすぎた会場の分を、開いた時に1回だけまとめて渡す。
+  //   記録 d.rkm = メダルを渡し終わった会場の番号（0 始まり。上がった時に addFans が進める）。この印が無い記録（＝この決まりより前の記録）だけが対象。印がある記録には何もしない（2回渡さない）
+  function rankMedalCatch(wait) {
+    var d = S.data, cur = curRank(), sum = 0, r;
+    if (d.rkm !== undefined) return;
+    for (r = 1; r <= cur; r++) sum += R.rank[r].medal || 0;
+    d.rkm = cur;
+    if (sum) { medalAdd(sum, 'rank'); setTimeout(function () { toast('🏅 メダル ' + fmtN(sum) + ' 枚', 'これまでに上がった会場の分を、まとめて受け取りました', false, 0, true); }, wait || 1800); }
+    S.save();
+  }
   function init() {
     main = $('main'); ov = $('ov'); ov2 = $('ov2'); bt = $('bt');
     $('defs').innerHTML = C.defs;
@@ -3055,12 +3758,16 @@
     if (window.Sync) { Sync.onChange = syncChanged; Sync.start(); }      // 合言葉が入っている端末だけ、開いた時にそろえる
     sndBtn();
     if (S.data.fans === undefined) S.data.fans = 0;
+    var trialNew = /[?&]trial=1/.test(location.search) && trialSeed(false);      // お試しデッキ（この PC のファイルで開いた時だけ）
     applyRank();
+    rankMedalCatch(trialNew ? 5200 : 1800);      // 会場のメダルの受け取りもれ（前から遊んでいた人の分）
     stampCheck();
+    rwPickFlush(2200);      // 12/24 2択をえらぶ前に閉じていた時は、ここで渡す
     if (location.search.indexOf('still') >= 0) document.body.classList.add('still');
     var bgm = /[?&]bg=(\d)/.exec(location.search); if (bgm) document.body.classList.add('bg' + bgm[1]);
     nav('pack');
-    titleScreen();
+    if (wazaOn()) wazaInit(); else titleScreen();      // 見本の面（waza=1）の時は、最初の絵は出さない
+    if (trialNew) setTimeout(function () { toast('お試しデッキを入れました', 'デッキの面に3つあります。必殺技は対戦でめくった時に出ます', false, 0, true); }, 1200);
     setTimeout(fbCheck, 2500);      // ご意見箱のお礼が届いていれば受け取る（最初の画面はふだん出ないので、開いた時に見る）
     var rs; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(function () { if (B) renderBattle(); else if (ov.hidden) nav(view); }, 150); });
   }
