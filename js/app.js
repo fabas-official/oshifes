@@ -28,7 +28,7 @@
   //   NEW の印は、入った日から14日だけ（内田さん「ずっとではなく、入った週だけ」）。日付は日本の時間で数える
   var WK = window.WEEKLY || [];
   function wkNow() {          // 確かめ用: ?wknow=2026-12-30 でその日のつもりで見る（14日を過ぎて印が消えるか）
-    var m = /[?&]wknow=(\d{4}-\d\d-\d\d)/.exec(location.search);
+    var m = isTest() && /[?&]wknow=(\d{4}-\d\d-\d\d)/.exec(location.search);      // 12/25: 確かめの時だけ（公開の住所では効かない）
     return m ? Date.parse(m[1] + 'T12:00:00+09:00') : Date.now();
   }
   function wkOn(d) {
@@ -498,7 +498,9 @@
       '<p class="abst">📺 <b>実況・配信・動画は自由にどうぞ</b><span>連絡はいりません。収益化もOKです。</span><small>札の裏の Apple Music の試聴は、配信や動画には入れないでください（曲の権利は歌手・レコード会社のものです）。</small>' +
         // 12/10 内田さん「ゲーム配信しているから、YouTube に直で飛べるやつを入れてもいい」。うっちーP本人のチャンネル（@uccheep は使えなくなったので UC… のアドレス）。推しフェスの再生リストができたら、そこへ差し替える
         '<a class="abyt" href="https://www.youtube.com/channel/UCGkI3Cpu_a6yvizyqQLbKKA" target="_blank" rel="noopener">▶ YouTube でゲーム実況を見る ›</a></p>' +
-      '<p class="ab3">これは<b>非公式のファンメイド作品</b>です。歌手・レコード会社・Apple とは関係ありません。<br>曲名・歌手名は、曲を紹介するために載せています。記録はこの端末の中だけに残ります。</p></div>';
+      '<p class="ab3">これは<b>非公式のファンメイド作品</b>です。歌手・レコード会社・Apple とは関係ありません。<br>曲名・歌手名は、曲を紹介するために載せています。記録はこの端末の中だけに残ります。</p>' +
+      // 12/25 効き目メーターを入れたので、数えている事をここに書く（何を数えて、何を数えないか）
+      '<p class="ab3 ab3m">どの入口から来た人が何人遊んだかを、名前の無い数だけ数えています（宣伝の効き目を知るためです）。</p></div>';
     h += '<div class="foot">' +
       // 試作用のボタンと、手元専用の「音を選ぶページ」への道は、アドレスに ?test=1 を付けた時（と、確かめの道具）だけ出す。公開した物には出さない
       (!isTest() ? '</div>' : '<br>試作用： <button data-a="tPacks">パックを5つ足す</button>　<button data-a="tAll">全部の札を1枚ずつもらう</button>　<button data-a="tReward">ごほうびの回数を戻す</button>　<button data-a="tFans">ファン+250</button>　<a class="sndlink" href="sim/sound_picker.html" data-act="link">🔊 音を選ぶページ</a>　<button data-a="tReset">最初からやり直す</button>' + (isLocalTest() ? '　<button data-a="tTrial">お試しデッキを入れ直す</button>' : '') + '</div>');
@@ -1346,6 +1348,8 @@
                                                                              // 期限なし（12/12 内田さん「これずっと継続してもらっていい？…YouTube のやつに使っちゃうんで」）＝ until を書かない（codeUse は until がある時だけ期限を見る）
     ,'0ca999d0': { n: 3, give: { SSSR: 1 }, medal: 5000, until: '2027-03-31', lab: '第2弾の記念' }      // OHAKO。12/24 夜 内田さん（PV 第2弾のチャット）「コインプラス SSS カード1枚…プレゼントコード的なやつ…あなたが打ち込んでください」「先ほど話したメダル的なコード的なやつを入れといてあげてください」
                                                                              // PV 第2弾の YouTube の固定コメントと SNS で配る。中身は 12/24 昼に確かめたセットと同じ（券3・SSSR 1・メダル5,000）。期限はスタート特典と同じ日。案の紙 = video/pv2/pv2_upload_kit.md
+    ,'1f324fe3': { n: 3, give: { SSR: 1 }, medal: 2027, from: '2027-01-01', until: '2027-01-15', lab: 'お年玉' }      // OTOSHIDAMA。12/25 朝 内田さん（課長のチャット・原文）「お年玉コードは、合言葉 OTOSHIDAMA・券3・SSR 1枚・メダル 2027枚・1/1〜1/15 で入れて公開して。」
+                                                                             // from = この日から使える（それより前に入れると「まだ使えません」と出る）。お正月に、顔なじみへのあいさつと自分の投稿で配る。案の紙 = outputs/pm/fable_1225/proposal_before_reset.md
   };
   function codeNorm(t) { t = String(t || ''); try { t = t.normalize('NFKC'); } catch (e) { /* 古い端末はそのまま */ } return t.toUpperCase().replace(/[\s\-ー_・.]/g, ''); }
   function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
@@ -1417,6 +1421,7 @@
       return;
     }
     if (!f) return say('そのコードは見つかりませんでした。もう一度たしかめてください');
+    if (f.from && S.today() < f.from) return say('このコードは、まだ使えません（' + f.from.replace(/-/g, '/') + ' から）');      // 12/25: 始まる日のあるコード（お年玉）。日付は期限と同じく端末の今日で見る
     if (f.until && S.today() > f.until) return say('このコードは期限が切れています（' + f.until.replace(/-/g, '/') + ' まで）');
     S.data.codes = S.data.codes || {};
     if (S.data.codes[k]) return say('このコードは、もう使いました');
@@ -1425,6 +1430,7 @@
     var gift = '';
     if (f.give) gift = giftCards(f.give);
     S.save();
+    mtCode(c);      // 効き目メーター（どのコードが使われたか。名前は書かない）
     var ln = [];
     if (np) ln.push('パックの券を <b>' + np + '</b> 枚 もらいました！');
     if (md) ln.push('🏅 メダルを <b>' + fmtN(md) + '</b> 枚 もらいました！');
@@ -1453,6 +1459,7 @@
     QZ = { day: day, def: def, years: [def.year, def.year + offs[0].o, def.year + offs[1].o].sort(function (a, b) { return a - b; }) };      // 年の小さい順に並べる
     return QZ;
   }
+  var QZ_SHOWN = null;      // 12/25: いま画面に出している問題の日（開いたまま0時を過ぎたかを見る）
   function quizDone() { var q = S.data.quiz; return q && q.day === seaDay() ? q : null; }
   // パックの面の入口。帯 = スマホ（今週の新カード・季節の限定カードの帯のすぐ下）／ボタン = 右の欄（プレゼントコードのすぐ上）
   function quizBar() {
@@ -1483,12 +1490,14 @@
       h += '<p class="qzs"><b class="qzd">' + esc(d.title) + '</b><span class="qzd">' + esc(d.artist) + '</span></p><p class="qzq">この曲は、何年の歌？</p>' +
         '<div class="qzy">' + z.years.map(function (y) { return '<button class="btn qzyb" data-a="quizPick" data-v="' + y + '">' + y + '年</button>'; }).join('') + '</div>' +
         '<p class="mu qzh">正解で 🏅 ' + R.medal.quiz.ok + ' 枚。外れても参加賞 ' + R.medal.quiz.ng + ' 枚。</p><p class="mu qzh">答えられるのは、1日1回です。</p>';
+      QZ_SHOWN = z.day;
       btPreload();      // 正解の紙ふぶきを、先に読んでおく
     }
     ov2.className = 'ov'; ov2.innerHTML = h + '</div>'; ov2.hidden = false; ov2.scrollTop = 0;
   }
   function quizPick(y) {
     var z = quizToday(); if (!z) return; if (quizDone()) return quizOpen();
+    if (QZ_SHOWN && QZ_SHOWN !== z.day) return quizOpen();      // 12/25: 開いたまま日付が変わった → 新しい日の問題を出し直す（前は、押しても無反応か、別の曲で採点された）
     y = +y; if (z.years.indexOf(y) < 0) return;
     var ok = y === z.def.year, got = medalAdd(ok ? R.medal.quiz.ok : R.medal.quiz.ng), fast = fxShort();
     S.data.quiz = { day: z.day, id: z.def.id, pick: y, ok: ok, got: got }; S.save(); header();
@@ -1825,7 +1834,7 @@
     var M = R.medal, m = medalRec(), n = 0, note = '', tag;
     if (net || opp.online) {      // リアル対人: 勝ち100・負けと引き分け20。同じ相手は1日3試合まで
       tag = 'pvp';
-      var key = String((opp.online !== true && opp.online) || opp.person || opp.name || '?').slice(0, 40), c = m.pvp[key] || 0;
+      var key = String((opp.online !== true && opp.online) || opp.uid || opp.person || opp.name || '?').slice(0, 40)      /* 12/25: 対人の相手は番号（uid）で数える。前は名前で数えていたので、名前なしの人はみんな同じ相手になっていた */, c = m.pvp[key] || 0;
       if (c >= M.pvpSame) note = '同じ相手とのメダルは、1日' + M.pvpSame + '試合までです';
       else { m.pvp[key] = c + 1; n = w === 0 ? M.pvpWin : M.pvpLose; }
     } else if (opp.ghost || opp.official) {      // 留守番デッキに挑む: 勝ち40。1日5勝分まで
@@ -2483,9 +2492,10 @@
     var st = B.st, w = st.winner, d = S.data, h = '<div class="result">', mid = '', rw = '', rwS = null;   // rw=ごほうび（いちばん上に出す）／mid=ステージの結果
     if (w === 0) { d.rec.win++; if (B.opp.boss) d.rec.boss = (d.rec.boss || 0) + 1; else if (B.opp.tier === 'up') d.rec.up = (d.rec.up || 0) + 1; if (st.wins[0] === 3) d.rec.sweep = (d.rec.sweep || 0) + 1; } else if (w === 1) d.rec.lose++; else d.rec.draw++;      // 強敵・少し上の相手に勝った数と3タテの数も数える（12/05 夜）
     mission('fight'); if (st.wins[0] >= 1) mission('stage'); if (w === 0) mission('win');
+    mtBattle();      // 効き目メーター（対戦の数。1・3・10・30・100 戦目の時だけ書く）
     if (w === 0) buzz([60, 50, 120]);
     h += '<div class="rhead"><img class="rk ' + (w === 0 ? (st.wins[0] === 3 ? 'w3' : 'w') : (w === 1 ? (st.wins[1] === 3 ? 'l3' : 'l') : 'd')) + '" alt="" src="img/' + (w === 0 ? (st.wins[0] === 3 ? 'kieru_win' : 'kieru_ureshii') : (w === 1 ? 'kieru_shiku' : 'kieru_bust')) + '.png"><div class="big fpop ' + (w === 0 ? 'w' : 'l') + '">' + (w === 0 ? '<i class="ry"></i>' + (st.wins[0] === 3 ? '完全勝利！' : '勝利！') : (w === 1 ? (st.wins[1] === 3 ? '完敗…' : '負け…') : '引き分け')) + '</div></div><p class="rtot">取ったステージ　あなた ' + st.wins[0] + ' － ' + st.wins[1] + ' 相手' + (st.byTotal ? '　（同じ数なので人気の合計 ' + st.byTotal[0] + ' － ' + st.byTotal[1] + ' で決定）' : '') + '</p>' +
-      (B.leave ? '<p class="near win lvw">' + (B.leave === 'slow' ? '相手が戻ってきませんでした。' : '相手が退出しました。') + 'あなたの勝ちです。</p>' : '');
+      (B.leave === 'cut' ? '<p class="near lvw">通信が切れたため、この試合は負けになりました。</p>' : (B.leave ? '<p class="near win lvw">' + (B.leave === 'slow' ? '相手が戻ってきませんでした。' : '相手が退出しました。') + 'あなたの勝ちです。</p>' : ''));
     h += '%%RW%%';
     if (w === 1) {
       var nb = -1, nd = 1e9;
@@ -2615,7 +2625,7 @@
   // ================= ほかの人と対戦（留守番ライブ・人と対戦）=================
   // 12/06 内田さん「留守番ライブを進めてください。あと、対人も一緒に。リアルタイム対人ね。相手が退去した場合はそのまま勝ちに」
   // 置き場に置くデッキの形（名前・王冠の段・会場ランク・5枚の番号・重ね・推し）。カードの中身は番号から手元で作る（数字を書き換えられても効かない）
-  function deckPayload(d, hd) { var p = { n: S.data.name || 'ななしのファン', c: crownLv(), k: curRank(), ids: d.cards.map(function (c) { return c.def.id; }), s: d.cards.map(function (c) { return c.stack || 0; }), o: d.oshi }; if (hd && hd.length) p.h = hd; if (R.skill.on) p.sk = 1; return p; }      // sk = この端末は必殺技あり（対人で、両方にこの印がある時だけ必殺技を動かす。古い版は読み飛ばす）
+  function deckPayload(d, hd) { var p = { n: S.data.name || 'ななしのファン', c: crownLv(), k: curRank(), ids: d.cards.map(function (c) { return c.def.id; }), s: d.cards.map(function (c) { return c.stack || 0; }), o: d.oshi }; if (hd && hd.length) p.h = hd; if (R.skill.on) p.sk = 1; p.cp = R.cap; return p; }      /* cp = このデッキの持ち主の重さの上限（12/25。相手の端末でも、持ち主の上限で推しの上乗せを数える） */      // sk = この端末は必殺技あり（対人で、両方にこの印がある時だけ必殺技を動かす。古い版は読み飛ばす）
   function deckFrom(p) {      // 置き場のデッキ → 盤で使う形。おかしな物は null
     if (!p || !Array.isArray(p.ids) || p.ids.length !== R.deckSize) return null;
     var cards = [], seen = {};
@@ -2624,7 +2634,11 @@
       if (!df || seen[df.id] || !(sk >= 0 && sk <= 3)) return null;
       seen[df.id] = 1; cards.push({ def: df, stack: sk | 0 });
     }
-    return { cards: cards, oshi: typeof p.o === 'number' && p.o >= -1 && p.o < cards.length ? p.o | 0 : -1 };
+    var out = { cards: cards, oshi: typeof p.o === 'number' && p.o >= -1 && p.o < cards.length ? p.o | 0 : -1 };
+    // 12/25: 持ち主の重さの上限（cp）。会場ランク（k）の上限と合っている時だけ使う。無い時（古い版の相手）は、今までどおり自分の上限で数える
+    //   前は、どちらの端末も「自分の上限」で相手の推しの上乗せまで数えていたので、上限のちがう2人の対人戦では、2台の点数が食いちがっていた
+    var rk = R.rank[+p.k | 0]; if (typeof p.cp === 'number' && rk && rk.cap === p.cp) out.cap = p.cp;
+    return out;
   }
   // 留守番ライブ: 留守番デッキ（3つ目の置き場。そろっていなければ、いちばん強いデッキ）を置いておく（中身が同じなら6時間に1回だけ書く）
   //   h = 隠す2枚（置き場の r/<uid>/d の文字の中なので、Firebase の決まりは変えなくてよい）
@@ -2911,6 +2925,52 @@
   window.addEventListener('pagehide', function () { if (LB.on) Online.leave(true); });
   // ----- 友だちを呼ぶリンク（12/06 夕方 内田さん「みんながこのゲームをしてくれないと対人も増えない」→ 知り合いどうしなら、時間を合わせて対人ができる）-----
   //   リンク = 公開アドレス + ?vs=<自分の番号>。開いた人は、デッキがそろって対戦の画面に来ると、呼んだ人へ自動で申し込む（呼んだ人は対戦の画面で待つ）
+  // ===== 効き目メーター（12/25 朝 内田さん・原文「効き目メーター（名前なしの数だけ数える物）をゲームに入れて公開して。」）=====
+  //   宣伝をどこに出すと人が来て、そのうち何人が1戦するのかを知るための物。書くのは「入口の印・最初に開いた時刻・言葉・スマホか PC か・対戦の数・使ったプレゼントコード」だけ。
+  //   名前・ひとこと・持っている札・端末のくわしい情報は書かない。置き場 v/<名前の無いログインの番号>。読めるのは管理用の番号だけ（決まり firebase_rules.json の v）。
+  //   入口の印: アドレスの ?s=yt など（英数字と - _ で16文字まで）→ 無ければ、対戦の招待（?vs=）は inv → 無ければ、来る前にいたサイトの名前だけ（r:youtube.com。ページのアドレスは読まない）→ 無ければ '-'
+  //   メーターを入れる前から遊んでいた人は 'old'（入口が分からないので、新しく来た人の数に混ぜない）。印は最初の1回で決まり、後から変わらない。
+  //   数える道具 = tools/meter_report.py（PM 用・公開の束には入らない）。通信に失敗しても遊びは止めない。自動の確かめ（webdriver）では書かない（netOn）。
+  //   ※ 下の INV が ?vs= をアドレスから消す前に、入口の印を読む（順番を入れ替えない）
+  var MT_KEY = 'oshifes_meter' + (window.OSHI_SLOT || ''), MT_STEPS = [1, 3, 10, 30, 100];
+  var MT_SRC = (function () {
+    try {
+      var q = /[?&]s=([A-Za-z0-9_\-]{1,16})(?:&|$)/.exec(location.search); if (q) return q[1].toLowerCase();
+      if (/[?&]vs=[A-Za-z0-9]{10,40}/.test(location.search)) return 'inv';
+      var h = document.referrer ? new URL(document.referrer).hostname.replace(/^(www|m|l|lm)\./, '') : '';
+      if (!h) return '-';
+      return h === location.hostname ? 'site' : ('r:' + h).replace(/[^a-z0-9:.\-]/gi, '').slice(0, 32);
+    } catch (e) { return '-'; }
+  })();
+  function mtGet() { try { return JSON.parse(localStorage.getItem(MT_KEY) || 'null'); } catch (e) { return null; } }
+  function mtSet(m) { try { localStorage.setItem(MT_KEY, JSON.stringify(m)); } catch (e) { /* 入らなくても遊べる */ } }
+  function mtSend(m, o, done) {      // 届いた時だけ done（端末の覚えを進める）。届かなければ、次に開いた時・次の対戦の後にもう一度
+    try { Online.meter(o).then(function () { done(); mtSet(m); }, function () { /* 数えられなくても遊びは止めない */ }); } catch (e) { /* 同じ */ }
+  }
+  function mtStart() {      // ゲームを開いた時に1回
+    if (!netOn() || wazaOn()) return;
+    var m = mtGet();
+    if (!m) {
+      var d = S.data, r = d.rec || {}, played = (d.opened || 0) > 0 || ((r.win || 0) + (r.lose || 0) + (r.draw || 0)) > 0 || (d.days || 1) > 1;
+      m = { s: played ? 'old' : MT_SRC, t: Date.now(), ok: 0, n: 0, b: 0, g: '' }; mtSet(m);
+    }
+    if (!m.ok) mtSend(m, { t: m.t, s: m.s, l: (window.I18N && I18N.lang) === 'en' ? 'en' : 'ja', d: /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 'sp' : 'pc' }, function () { m.ok = 1; });
+    else mtBattle();      // 前に届かなかった分があれば、ここで書く
+  }
+  function mtBattle() {      // 対戦が1つ終わるたびに呼ぶ。書くのは 1・3・10・30・100 戦目をこえた時だけ（置き場を混ませない）
+    if (!netOn()) return; var m = mtGet(); if (!m || !m.ok) return;
+    var r = S.data.rec || {}, tot = (r.win || 0) + (r.lose || 0) + (r.draw || 0), step = 0;
+    MT_STEPS.forEach(function (x) { if (tot >= x) step = x; });
+    if (step <= (m.n || 0)) return;
+    var o = { n: tot }; if (!m.b && m.s !== 'old') o.b = Date.now();      // b = 最初の対戦が終わった時刻（前から遊んでいた人には付けない）
+    mtSend(m, o, function () { m.n = step; m.b = 1; });
+  }
+  function mtCode(c) {      // 使ったプレゼントコードの名前（合っていたコードだけ）。配った所に対して、どれだけ使われたかを見る
+    if (!netOn()) return; var m = mtGet(); if (!m || !m.ok) return;
+    var g = m.g ? m.g.split(',') : []; if (g.indexOf(c) >= 0) return; g.push(c);
+    var s = g.join(',').slice(0, 80);
+    mtSend(m, { g: s }, function () { m.g = s; });
+  }
   var INV = (function () {
     var u = null, m = /[?&]vs=([A-Za-z0-9]{10,40})/.exec(location.search);
     try { if (m) { sessionStorage.setItem('oshifes_inv', m[1]); var rest = location.search.replace(/([?&])vs=[^&]*&?/, '$1').replace(/[?&]$/, ''); history.replaceState(null, '', location.pathname + rest); /* 招待の印だけ消す（ほかの印は残す） */ } u =sessionStorage.getItem('oshifes_inv'); } catch (e) { u = m && m[1]; }
@@ -3080,7 +3140,7 @@
     var me = deckFrom(mp), od = deckFrom(op), fx = (s.fx || []).map(function (i) { return window.STAGE_FX[i]; });
     if (!me || !od || fx.length !== 3 || fx.some(function (f) { return !f; })) { toast('相手とつながりませんでした', 'もう一度さがしてください'); return; }
     var P = E.deckPower(me), p = E.deckPower(od);
-    var o = { name: nm12(op.n), deck: od, power: p, label: '対人', tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: R.venue[s.v] ? s.v : 'fes', place: s.pl || '', online: true, crown: +op.c || 0, seen: [] };
+    var o = { name: nm12(op.n), deck: od, power: p, label: '対人', tier: p > P ? 'up' : (p < P ? 'down' : 'same'), venue: R.venue[s.v] ? s.v : 'fes', place: s.pl || '', online: true, uid: String(s['u' + (1 - side)] || ''), crown: +op.c || 0, seen: [] };
     if (view !== 'vs') nav('vs');
     // 12/24 必殺技: 両方のデッキに「必殺技あり」の印（sk）がある時だけ動かす。抽選の種は試合の番号から作る（両方の端末で同じ）。片方が古い版なら、その試合は必殺技なし
     var seed = (R.skill.on && mp.sk && op.sk && m.mid) ? netSeed(m.mid) : false;
@@ -3107,7 +3167,7 @@
   function netTick() {
     var n = B.net, e = $('nTm'); if (B.st.over) return;
     if (e) { e.textContent = netClock(); e.classList.toggle('hot', !B.wait && n.deadline - Date.now() < 11000); }
-    if (Date.now() - n.seenHb > 25000) return netWin('left');
+    if (Date.now() - n.seenHb > 25000) return (n.api && n.api.myOk && Date.now() - n.api.myOk() > 15000) ? netLose('cut') : netWin('left');      // 12/25: 自分の合図も届いていない＝切れたのは自分
     if (B.wait && n.waitSince && Date.now() - n.waitSince > 45000) return netWin('slow');
     if (!B.busy && Date.now() > n.deadline) { omakase(); go(); }      // 時間切れ: おまかせで出す
   }
@@ -3135,6 +3195,11 @@
   function netWin(why) {
     var st = B.st; if (st.over) return;
     netStop(); st.over = true; st.winner = 0; B.leave = why; B.busy = false; B.wait = false;
+    showResult();
+  }
+  function netLose(why) {      // 12/25: 自分の通信が切れた時。相手の側では「合図がとだえた＝勝ち」になるので、こちらは負けにそろえる（前は、切れた側も勝ちになっていた）
+    var st = B.st; if (st.over) return;
+    netStop(); st.over = true; st.winner = 1; B.leave = why; B.busy = false; B.wait = false;
     showResult();
   }
   function netStop() {
@@ -3692,7 +3757,7 @@
 
   // 最初の画面（ロゴと「はじめる」）。自動の確かめ（navigator.webdriver）の時は出さない。?title=1 を付けると必ず出る
   function isLocalTest() { return isTest() && (location.protocol === 'file:' || !!navigator.webdriver); }      // 12/24: この PC のファイルで開いた時だけ（公開した https の物では、?test=1 を付けても効かない）
-  function isTest() { return /[?&]test=1/.test(location.search) || !!navigator.webdriver; }      // 試作用の物を出すか（公開の物では出さない）
+  function isTest() { return !!navigator.webdriver || (/[?&]test=1/.test(location.search) && (location.protocol === 'file:' || /^(localhost$|127\.|192\.168\.|10\.)/.test(location.hostname))); }      // 12/25: 公開の住所では ?test=1 を付けても効かない（前は、付けるだけで札・ファン・パックが取り放題だった）。この PC のファイル・家の中のアドレス・自動の確かめでは今までどおり      // 試作用の物を出すか（公開の物では出さない）
   if (isLocalTest()) window.__codeTest = function (code, def) { CODES[fnv('oshifes:' + codeNorm(code))] = def; };      // 確かめ用: その場だけの合言葉を足す（公開した https の物では作られない）
   // 確かめ用: ?test=1&seapull=100 で、季節の間はパックの3枚目が必ず限定カードになる（公開の画面では効かない）
   (function () { var m = isTest() && /[?&]seapull=(\d+)/.exec(location.search); if (m) R.seasonPull = Math.min(100, +m[1]); })();
@@ -3770,6 +3835,7 @@
     if (wazaOn()) wazaInit(); else titleScreen();      // 見本の面（waza=1）の時は、最初の絵は出さない
     if (trialNew) setTimeout(function () { toast('お試しデッキを入れました', 'デッキの面に3つあります。必殺技は対戦でめくった時に出ます', false, 0, true); }, 1200);
     setTimeout(fbCheck, 2500);      // ご意見箱のお礼が届いていれば受け取る（最初の画面はふだん出ないので、開いた時に見る）
+    setTimeout(mtStart, 1500);      // 効き目メーター（どの入口から来たかを、名前なしで1回だけ書く）
     var rs; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(function () { if (B) renderBattle(); else if (ov.hidden) nav(view); }, 150); });
   }
   window.App = { toast: toast, vsOpps: function () { if (!VS.opps) makeOpps(); return VS.opps; }, myDeck: function () { return S.deck(); }, crown: crownSvg, logo: logoSvg, pack: packSvg, nav: nav, S: S, battle: function () { return B; }, init: init, demoReward: demoReward, demoStackReward: function (rar, k) { var c = CARDS.filter(function (x) { return x.rar === rar; })[0]; ov.innerHTML = '<div class="result"><div class="big w">勝ち！</div>' + rewardHtml(c.id, { stack: k, isNew: false, over: false }, true, 2) + '</div>'; ov.hidden = false; }, demoSum: demoSum, opps: function () { return VS.opps; },

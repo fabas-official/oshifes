@@ -99,6 +99,13 @@
       else if (mb.day && (!ma.day || mb.day > ma.day)) { ma.day = mb.day; ma.away = mb.away || 0; ma.home = mb.home || 0; ma.pvp = mb.pvp || {}; }
       m.medal = ma;
     }
+    // 12/25: 使ったプレゼントコード・今日の1問・紹介とご意見箱のごほうびの印も合わせる（前は、古い端末を後から開くと印が消えて、同じコードがもう一度使えた）
+    if (od.codes) { m.codes = m.codes || {}; Object.keys(od.codes).forEach(function (k) { if (!m.codes[k]) m.codes[k] = od.codes[k]; }); }
+    if (od.quiz && (!m.quiz || String(od.quiz.day || '') > String(m.quiz.day || ''))) m.quiz = JSON.parse(JSON.stringify(od.quiz));
+    if ((od.refGot || 0) > (m.refGot || 0)) m.refGot = od.refGot;
+    if (od.refBy && !m.refBy) m.refBy = od.refBy;
+    if (od.refTitle) m.refTitle = true;
+    if (od.fbGot) { m.fbGot = m.fbGot || {}; Object.keys(od.fbGot).forEach(function (k) { if (!m.fbGot[k]) m.fbGot[k] = od.fbGot[k]; }); }
     if (od.stamp && (!m.stamp || (od.stamp.days || 0) > (m.stamp.days || 0))) m.stamp = JSON.parse(JSON.stringify(od.stamp));
     if (od.sets) { m.sets = m.sets || {}; Object.keys(od.sets).forEach(function (k) { if (od.sets[k]) m.sets[k] = od.sets[k]; }); }
     // その日のパックとごほうびの残り: 同じ日なら少ない方（2台で2倍もらえないように）

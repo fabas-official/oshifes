@@ -223,6 +223,10 @@
   // 自分の紹介で始めた人の数
   O.myRefs = function () { return auth().then(function () { return call('GET', '/f/' + O.uid, undefined, '&shallow=true'); }).then(function (v) { return v ? Object.keys(v).length : 0; }); };
 
+  // ===== 効き目メーター（12/25）。v/<自分> に、入口の印・最初に開いた時刻・対戦の数などを書く（名前は書かない・自分の分だけ書ける・読めるのは管理用の番号だけ）=====
+  //   中身を決めるのは app.js（mtStart・mtBattle・mtCode）。PATCH にするのは、前に書いた欄を消さないため
+  O.meter = function (o) { return auth().then(function () { return call('PATCH', '/v/' + O.uid, o); }); };
+
   // ===== みんなのランキング（12/06 夕方）。k/<自分> に 名前・王冠・会場ランク・ファン・勝ち・集めた札 を置く（自分の分だけ書ける）=====
   var LS_RANK = 'oshifes_online_rank' + SL;
   O.rankPut = function (o, force) {      // force: 自分で「決める」を押した時（紹介文・ベストアルバム）。すぐ見えるように、1分待ちを10秒にする
@@ -277,7 +281,8 @@
     };
     startEs();
     // 自分の合図（5秒ごと）。知らせが60秒来ない時は、念のため読みに行く形に切り替える
-    var beat = function () { if (!closed) call('PUT', path + '/hb/' + m.side, now()).catch(function () {}); if (es && now() - lastEv > 60000) { es.close(); es = null; startPoll(); } };
+    var okHb = now();      // 12/25: 自分の合図が最後に届いた時刻（切れたのが自分か相手かを、app.js が見分ける）
+    var beat = function () { if (!closed) call('PUT', path + '/hb/' + m.side, now()).then(function () { okHb = now(); }, function () {}); if (es && now() - lastEv > 60000) { es.close(); es = null; startPoll(); } };
     beat(); hb = setInterval(beat, 5000);
     var api = {
       mid: m.mid, side: m.side,
@@ -288,7 +293,8 @@
         if (es) es.close(); if (poll) clearInterval(poll); if (hb) clearInterval(hb);
         if (del) setTimeout(function () { call('DELETE', path).catch(function () {}); }, del);
       },
-      data: function () { return mirror; }
+      data: function () { return mirror; },
+      myOk: function () { return okHb; }
     };
     return api;
   };

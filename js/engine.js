@@ -37,7 +37,7 @@
   E.deckWeight = function (deck) {
     var w = 0; for (var i = 0; i < deck.cards.length; i++) w += E.weightOf(deck.cards[i].def); return w;
   };
-  E.deckSlack = function (deck) { return Math.max(0, R.cap - E.deckWeight(deck)); };
+  E.deckSlack = function (deck) { return Math.max(0, (deck.cap > 0 ? deck.cap : R.cap) - E.deckWeight(deck)); };      // 12/25: デッキに持ち主の上限（cap）が付いていればそれで数える（ほかの人のデッキ。app.js deckFrom）
   // デッキの中でそろっている絆（画面の表示と総合力に使う）
   E.deckBonds = function (deck) {
     var by = {}, yr = {}, fab = 0, out = [], k, c;
