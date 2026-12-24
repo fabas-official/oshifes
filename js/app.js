@@ -1619,7 +1619,7 @@
                         : { boss: { k: 80, loose: 0 }, up: { k: 40, loose: 0 }, same: { k: 12, loose: 0.32 }, down: { k: 6, loose: 0.65 } };      // 同じ強さの相手: おまかせを5回押すだけでも6〜7割勝てるように（12/05 夕方 内田さん「おじいちゃんおばあちゃんでも、選ばずにポンポン押して勝てるように」）      // 12/05 夕方: ゲームの中で数えたら「勝ちやすい」が 72%（看板は10回に8回）だった → 下の相手を少し弱く・うっかりを多く（scratchpad/autowin.py）
     if (games >= 3 && rk < 17) AIK.same = { k: 10, loose: rk >= 10 ? 0.68 : 0.58 };      // 12/05 夜: 300試合ずつ数え直した。ホールの段（10〜16）は 57% 前後と低めだったので、もう少しゆるく      // 17段より下の会場は、同じ強さの相手がもう少しうっかりする（数えたら 43% だったので。ねらいは6〜7割）
     else if (games >= 3 && P >= 70) AIK.same = { k: 12, loose: 0.45 };      // 12/17: 総合力70より上は、同じ数字のデッキが強く組めるようになり、同じ強さの相手に 47〜57% しか勝てなかった（ねらいは6割前後）
-    var STEP = { boss: 2, up: 1, same: 0, down: -1 }, used = {}, recent = VS.recent || [];
+    var STEP = { boss: 2, up: 1, same: 0, down: -1 }, used = {}, recent = (S.data.rvSeen || VS.recent || []).slice();      // 12/24 夜: 最近会った相手（新しい順・60人まで）を記録に残す＝日をまたいでも、ちがう顔ぶれが出る
     // 印でそろえる相手（c=1）: その印の札だけでは自分より強くできない時（総合力が高い時）は、全部の札で組む（「おはこが通じない」わけも出さない）
     //   12/17 数えた: 線を「自分−4」まで下げると、総合力72〜74で強敵に 56〜70% 勝ててしまった（印でそろえても数字が足りないデッキは弱い）→ 自分+1 のまま
     var cOK = cpool.length >= R.deckSize && AI.ceiling(cpool, 3, { key: 'k' + ck }) >= P + 1;
@@ -1659,7 +1659,8 @@
       if (t === 'up' && shown <= P) lab = '同じ数字・腕前が上';
       return { name: rv ? rv.name : 'コンピューター', rv: rv ? rv.id : '', icon: rv ? rv.icon : '', style: rv ? rv.style : 'steady', line: rv ? rv.line : '', edge: edge, deck: d, power: shown, label: lab, ai: AIK[t], boss: t === 'boss', tier: t, venue: v.venue, place: v.place, why: useC ? { ck: ck, mk: mk } : null };
     });
-    VS.recent = Object.keys(used);      // 「相手を入れ替える」と、なるべく ちがうキャラが出る
+    VS.recent = Object.keys(used);
+    S.data.rvSeen = VS.recent.concat((S.data.rvSeen || []).filter(function (id) { return !used[id]; })).slice(0, 60); S.save();      // 60人ぶん = 12回ぶんの並び（強敵12人をひと回りするまで覚えておく）      // 「相手を入れ替える」と、なるべく ちがうキャラが出る
     VS.key = vsKey();
   }
   // 相手の行の下: わけ（印でそろえた相手）と、デッキ5枚のうち3枚（強い順の 1・3・5 枚目）

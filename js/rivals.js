@@ -14,14 +14,21 @@
   'use strict';
   var REG = ['up', 'same', 'down'];
   var LIST = [
-    // ---- 強敵（6人）----
+    // ---- 強敵（12人）----
     { id: 'saburo',  name: '紅白のトリ 大御所サブロー', icon: '🎤', style: 'late',   like: { w: ['紅白'] },            line: '真打ちは、夜の部に出るもんだ',           tiers: ['boss'] },
     { id: 'pro',     name: '伝説のプロデューサー',     icon: '🎛️', style: 'steady', like: {},                         line: 'きみの手は、もう読めているよ',           tiers: ['boss'] },
     { id: 'reiko',   name: 'ミリオンの女王 レイコ',     icon: '👑', style: 'rush',   like: { w: ['ミリオン'] },        line: 'ヒットは最初の一音で決まるの',           tiers: ['boss'] },
     { id: 'goro',    name: '武道館の主 ゴロー',         icon: '🥁', style: 'focus',  like: { y: [1970, 1999] },        line: 'ねらうのは2つ。それで十分だ',            tiers: ['boss'] },
     { id: 'joe',     name: '全米チャートのジョー',      icon: '🗽', style: 'bond',   like: { w: ['洋楽'] },            line: '仲間をそろえて、一気に盛り上げるぜ',     tiers: ['boss'] },
     { id: 'madoka',  name: 'ヒットの魔術師 マドカ',     icon: '🎩', style: 'follow', like: { y: [2000, 2029] },        line: 'あなたの出した所、ぜんぶ追いかけるわ',   tiers: ['boss'] },
-    // ---- ふつうの相手（16人）----
+    // 12/24 夜 +6人（内田さん「いつも似通ってるやつが出る…キャラクターを何人か作って」）
+    { id: 'kyoko', name: 'レコード会社の女社長 キョウコ', icon: '💼', style: 'steady', like: { w: ['ロングヒット', 'ミリオン'] }, line: '売れる曲は、聴けばわかります', tiers: ['boss'] },
+    { id: 'kantoku', name: '歌謡祭の総監督 イワオ', icon: '🎬', style: 'late', like: { y: [1960, 1989] }, line: 'クライマックスは、最後にとっておくものだ', tiers: ['boss'] },
+    { id: 'hikaru', name: '永遠のアイドル ヒカル', icon: '🌟', style: 'rush', like: { k: 'heart' }, line: '登場した瞬間が、いちばんの見せ場さ', tiers: ['boss'] },
+    { id: 'ginji', name: '指揮者 マエストロ銀次', icon: '🎚️', style: 'bond', like: { y: [1990, 2009] }, line: 'そろえて鳴らす。それがハーモニーだ', tiers: ['boss'] },
+    { id: 'stella', name: '世界ツアーの歌姫 ステラ', icon: '🌍', style: 'focus', like: { w: ['全米1位', 'グラミー'] }, line: 'ねらった会場は、必ず満員にするわ', tiers: ['boss'] },
+    { id: 'tsuyoshi', name: '生放送の鬼ディレクター ツヨシ', icon: '⏱️', style: 'follow', like: { w: ['主題歌'] }, line: 'きみの動きは、モニターで全部見えている', tiers: ['boss'] },
+    // ---- ふつうの相手（37人）----
     { id: 'midori',  name: 'フェスの常連 ミドリ',       icon: '🎪', style: 'rush',   like: { k: 'flame' },             line: '昼の部から一気にいくよ！',               tiers: REG },
     { id: 'ken',     name: '夜ふかしDJ ケン',           icon: '🎧', style: 'late',   like: { w: ['洋楽'] },            line: '本番は夜から。昼はウォーミングアップさ', tiers: REG },
     { id: 'tamotsu', name: '歌番組の司会 タモツ',       icon: '📺', style: 'steady', like: { y: [1980, 1999] },        line: 'さあ、今週のランキングです！',           tiers: REG },
@@ -37,7 +44,29 @@
     { id: 'gensan',  name: '盆踊り名人 ゲンさん',       icon: '🏮', style: 'wild',   like: { y: [1950, 1979] },        line: '踊ったもん勝ち！ どんどん出すぞ',        tiers: REG },
     { id: 'sora',    name: '路上ライブのソラ',          icon: '🎒', style: 'focus',  like: { k: 'drop' },              line: '勝負は2つで十分。1つはあげるよ',         tiers: REG },
     { id: 'mai',     name: 'ダンス部キャプテン マイ',   icon: '💃', style: 'rush',   like: { w: ['5人組', '6人以上', '4人組'] }, line: '最初から全力ダンス！',          tiers: REG },
-    { id: 'haru',    name: '合唱団のハルおばあちゃん',  icon: '🎼', style: 'steady', like: { y: [1950, 1989] },        line: 'ゆっくり、よく聴いてから置きますよ',     tiers: REG }
+    { id: 'haru',    name: '合唱団のハルおばあちゃん',  icon: '🎼', style: 'steady', like: { y: [1950, 1989] },        line: 'ゆっくり、よく聴いてから置きますよ',     tiers: REG },
+    // 12/24 夜 +21人
+    { id: 'piano', name: '駅前ピアノのシオリ', icon: '🎹', style: 'steady', like: { k: 'drop' }, line: 'ゆっくり聴いていってくださいね', tiers: REG },
+    { id: 'yoshie', name: '商店街の歌姫 ヨシエ', icon: '🛍️', style: 'rush', like: { y: [1965, 1984] }, line: '1曲目から、商店街じゅうに響かせるわよ', tiers: REG },
+    { id: 'taxi', name: '深夜タクシーのゲンジ', icon: '🚕', style: 'late', like: { y: [1970, 1989] }, line: '夜の道なら、まかせてください', tiers: REG },
+    { id: 'master', name: '純喫茶のマスター', icon: '☕', style: 'steady', like: { y: [1960, 1979] }, line: 'この一曲には、この一杯。ごゆっくり', tiers: REG },
+    { id: 'chindon', name: 'ちんどん屋の三人衆', icon: '🎊', style: 'wild', like: { w: ['3人組'] }, line: 'チンチンドンドン！ にぎやかにいくよ', tiers: REG },
+    { id: 'nana', name: '文化祭実行委員 ナナ', icon: '🏫', style: 'bond', like: { y: [2000, 2019] }, line: 'クラスみんなで、同じステージに！', tiers: REG },
+    { id: 'mama', name: 'スナックのママ ユキエ', icon: '🍸', style: 'late', like: { b: 1 }, line: '十八番は、夜がふけてからよ', tiers: REG },
+    { id: 'hiro', name: '校内放送のヒロ', icon: '📢', style: 'follow', like: { w: ['主題歌'] }, line: 'リクエスト、追いかけて流します！', tiers: REG },
+    { id: 'yui', name: '吹奏楽部のユイ', icon: '🎺', style: 'rush', like: { k: 'mega' }, line: '一音目から、思いっきり吹くよ！', tiers: REG },
+    { id: 'kazu', name: '映画館のもぎり カズ', icon: '🎞️', style: 'focus', like: { y: [1980, 1999] }, line: '見どころは2つ。そこだけは外さない', tiers: REG },
+    { id: 'yatai', name: '夏祭りの屋台のおやじ', icon: '🍧', style: 'wild', like: { k: 'flame' }, line: 'らっしゃい！ どんどん持ってきな', tiers: REG },
+    { id: 'emily', name: '留学生のエミリー', icon: '✈️', style: 'bond', like: { w: ['洋楽'] }, line: '同じ年のヒット、並べるのが好きなの', tiers: REG },
+    { id: 'takumi', name: '録画マニアのタクミ', icon: '📀', style: 'focus', like: { w: ['主題歌', 'CMソング'] }, line: 'ここ一番のステージだけ、全力で', tiers: REG },
+    { id: 'tome', name: '縁側のトメばあちゃん', icon: '🍵', style: 'late', like: { y: [1950, 1974] }, line: 'お茶を飲んでから、ゆっくり出すよ', tiers: REG },
+    { id: 'miku', name: '新人マネージャー ミク', icon: '📋', style: 'follow', like: { y: [2010, 2029] }, line: '先輩の動き、しっかり見てます！', tiers: REG },
+    { id: 'shinji', name: 'ドライブ好きのシンジ', icon: '🚗', style: 'rush', like: { w: ['CMソング'] }, line: 'アクセル全開、1曲目からいくぜ', tiers: REG },
+    { id: 'utagoe', name: '歌声喫茶の常連さん', icon: '🎻', style: 'bond', like: { y: [1950, 1979] }, line: 'みんなで同じ歌を。それがいちばん', tiers: REG },
+    { id: 'ren', name: 'ゲームセンターのレン', icon: '🕹️', style: 'wild', like: { y: [1990, 2009] }, line: 'とりあえず連打！ 考えるのは後', tiers: REG },
+    { id: 'daisuke', name: '親衛隊長 ダイスケ', icon: '📣', style: 'focus', like: { k: 'heart' }, line: '声を合わせろ！ ここが勝負のステージだ', tiers: REG },
+    { id: 'hama', name: '演歌ひとすじ ハマさん', icon: '🌊', style: 'steady', like: { w: ['紅白'] }, line: 'こぶしは、じっくり回すもんだ', tiers: REG },
+    { id: 'mameta', name: 'おつかい帰りのマメ太', icon: '🧒', style: 'wild', like: { r: 'light' }, line: 'えっと…これ、出していい？', tiers: ['same', 'down'] }
   ];
   // 戦い方の名前（短い札）・説明・こちらの作戦のヒント
   var STYLE = {
@@ -74,7 +103,10 @@
     var all = LIST.filter(function (c) { return c.tiers.indexOf(t) >= 0 && !used[c.id]; }), sty = {};
     Object.keys(used).forEach(function (id) { if (BY[id]) sty[BY[id].style] = 1; });
     // なるべく ①前の並びに出ていない ②この並びの ほかの相手と戦い方がちがう 人から選ぶ（いつも同じ相手・同じ攻め方にならないように）
-    var fresh = all.filter(function (c) { return recent.indexOf(c.id) < 0; }), best = fresh.filter(function (c) { return !sty[c.style]; });
+    // 12/24 夜: recent = 最近会った相手（新しい順・記録に残す）。まだ会っていない人から先に出す。全員に会った後は、会ってからいちばん時間がたった人たちから（＝名簿をひと回りするまで、同じ人が出ない）
+    var fresh = all.filter(function (c) { return recent.indexOf(c.id) < 0; });
+    if (!fresh.length && all.length > 2) fresh = all.slice().sort(function (x, y) { return recent.indexOf(y.id) - recent.indexOf(x.id); }).slice(0, Math.max(2, Math.ceil(all.length / 4)));
+    var best = fresh.filter(function (c) { return !sty[c.style]; });
     var from = best.length ? best : (fresh.length ? fresh : all);
     return from.length ? from[Math.floor(rnd() * from.length)] : null;
   }
