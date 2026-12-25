@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クリスマスカードが1通、届いています｜うっちーP</title>
+<meta name="description" content="今年、来てくれたあなたへ。封をあけると、クリスマスカードが出てきます。">
+<meta name="theme-color" content="#fbf7ee">
+<link rel="canonical" href="https://fabas-official.github.io/oshifes/xmas/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fabas-official.github.io/oshifes/xmas/">
+<meta property="og:title" content="クリスマスカードが1通、届いています">
+<meta property="og:description" content="今年、来てくれたあなたへ。封をあけてみてください。">
+<meta property="og:image" content="https://fabas-official.github.io/oshifes/xmas/img/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<style>
+/* 2026-12-25 クリスマスカードのページ。外の読み込みなし・記録なし（入力も登録も無い） */
+:root{--paper:#fbf7ee;--ink:#543e34;--soft:#7a6257;--red:#cc3034;--green:#348054;--gold:#d6aa54;--line:#e8dcc4}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{min-height:100vh;min-height:100svh;background:radial-gradient(120% 70% at 50% 0,#fffdf8 0,var(--paper) 60%,#f6eedd 100%) fixed;color:var(--ink);font-family:"Klee One","Klee","UD Digi Kyokasho N-R","UD Digi Kyokasho NP-R","Hiragino Maru Gothic ProN","Yu Mincho","YuMincho",serif;line-height:1.9;text-align:center;word-break:auto-phrase;text-wrap:pretty;-webkit-text-size-adjust:100%;overflow-x:hidden}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.holly{position:fixed;width:min(26vw,150px);z-index:1;pointer-events:none}
+.holly.tl{left:-6px;top:-6px}.holly.br{right:-6px;bottom:-6px;transform:rotate(180deg)}
+main{position:relative;z-index:2;max-width:640px;margin:0 auto;padding:max(40px,7vh) 20px 90px}
+.title{display:block;width:min(74vw,430px);height:auto;margin:0 auto 6px}
+h1{font-size:clamp(20px,5.4vw,27px);font-weight:600;margin:.2em 0 .1em;letter-spacing:.03em}
+p{margin:.5em 0}
+.mu{color:var(--soft);font-size:15px}
+section[hidden]{display:none}
+section{animation:in .7s ease both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+button,.btn{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,.btn:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+/* 封筒 */
+.env{position:relative;display:block;width:min(84vw,430px);aspect-ratio:3/2;margin:58px auto 22px;border:0;padding:0;background:none;perspective:1100px;filter:drop-shadow(0 14px 22px rgba(120,90,60,.22));animation:sway 4.5s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-1.1deg)}50%{transform:rotate(1.1deg) translateY(-4px)}}
+.env .back{position:absolute;inset:0;border-radius:10px;background:#ecd9b6}
+.env .peek{position:absolute;left:9%;right:9%;top:7%;height:86%;border-radius:8px;background:#fffdf7;border:3px solid var(--red);box-shadow:inset 0 0 0 5px #fffdf7,inset 0 0 0 6px var(--gold);transition:transform .9s cubic-bezier(.2,.8,.25,1) .45s;display:flex;justify-content:center;padding-top:7%}
+.env .peek img{width:66%;height:auto;align-self:flex-start}
+.env .front{position:absolute;inset:0;border-radius:10px;background:linear-gradient(180deg,#fdf3df,#f6e6c8);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%)}
+.env .front::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom right,transparent 49.7%,rgba(150,115,70,.28) 50%,transparent 50.4%) left bottom/50% 100% no-repeat,linear-gradient(to bottom left,transparent 49.7%,rgba(150,115,70,.28) 50%,transparent 50.4%) right bottom/50% 100% no-repeat;opacity:.55}
+.env .flap{position:absolute;left:0;right:0;top:0;height:62%;transform-origin:50% 0;transition:transform .65s ease,opacity .2s linear .4s;background:linear-gradient(180deg,#fbeed4,#efdcb6);clip-path:polygon(0 0,100% 0,54% 96%,50% 100%,46% 96%);border-radius:10px 10px 0 0}
+.env .seal{position:absolute;left:50%;top:57%;width:18%;aspect-ratio:1;margin:-9% 0 0 -9%;border-radius:47% 53% 50% 50%/52% 48% 54% 46%;background:radial-gradient(circle at 36% 30%,#ec6a62,#c62c31 58%,#9f1d24);box-shadow:0 3px 6px rgba(120,30,30,.38),inset 0 0 0 5px rgba(255,255,255,.13);display:grid;place-items:center;transition:transform .35s ease,opacity .35s ease}
+.env .seal svg{width:56%;height:56%}
+.env.open{animation:none;cursor:default}
+.env.open .seal{transform:scale(1.25);opacity:0}
+.env.open .flap{transform:rotateX(178deg);opacity:.0}
+.env.open .peek{transform:translateY(-27%)}
+.hint{display:inline-block;margin-top:2px;padding:.35em 1.4em;border-radius:99px;border:0;background:var(--red);color:#fff;font-size:17px;letter-spacing:.06em}
+
+/* えらぶ */
+.pick{display:grid;gap:12px;margin:20px auto 0;max-width:430px}
+.pick button{display:flex;align-items:center;gap:14px;text-align:left;padding:12px 18px 12px 12px;border-radius:16px;border:2px solid var(--line);background:rgba(255,255,255,.82);font-size:17px;transition:transform .15s,border-color .15s}
+.pick button:hover{transform:translateY(-2px);border-color:var(--gold)}
+.pick .th{flex:none;width:62px;height:62px;border-radius:12px;background-color:#fbf7ee;background-repeat:no-repeat}
+.pick b{display:block;font-weight:600;line-height:1.5}
+.pick small{color:var(--soft);font-size:13.5px;line-height:1.5}
+
+/* カード */
+.card{display:block;width:min(88vw,470px);height:auto;margin:4px auto 18px;border-radius:10px;box-shadow:0 16px 34px rgba(120,90,60,.24);animation:rise 1s cubic-bezier(.2,.8,.25,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(60px) scale(.86) rotate(-2deg)}to{opacity:1;transform:none}}
+.letter{max-width:470px;margin:0 auto;font-size:clamp(16px,4.3vw,17.5px);text-align:left;padding:4px 10px}
+.letter p{margin:.7em 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px 0 6px}
+.btn{display:inline-block;padding:.5em 1.3em;border-radius:99px;border:2px solid var(--line);background:rgba(255,255,255,.86);text-decoration:none;color:var(--ink);font-size:15.5px;white-space:nowrap}
+.btn.go{background:var(--green);border-color:var(--green);color:#fff}
+
+/* 小さなプレゼント */
+.gift{max-width:470px;margin:34px auto 0;border-radius:18px;border:2px dashed #dcc59a;background:rgba(255,255,255,.72);text-align:left}
+.gift summary{list-style:none;cursor:pointer;padding:15px 20px;font-size:16.5px;text-align:center}
+.gift summary::-webkit-details-marker{display:none}
+.gift summary::after{content:"（あける）";color:var(--soft);font-size:14px}
+.gift[open] summary::after{content:""}
+.gift .in{padding:0 18px 20px;font-size:16px}
+.code{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 10px;padding:10px;border-radius:12px;background:#fff7e2}
+.code b{font:700 clamp(20px,6vw,25px)/1.2 Georgia,"Times New Roman",serif;letter-spacing:.12em;color:var(--red);user-select:all}
+.code button{flex:none;white-space:nowrap;padding:.25em .9em;border-radius:99px;border:2px solid var(--gold);background:#fff;font-size:14.5px}
+.tiny{font-size:13px;color:var(--soft);line-height:1.75}
+footer{margin-top:44px;font-size:13px;color:var(--soft);line-height:1.9}
+footer a,.lang{color:var(--soft)}
+.lang{background:none;border:0;text-decoration:underline;font-size:13px;padding:4px 8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#snow{display:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<img class="holly tl" src="img/holly.png" alt=""><img class="holly br" src="img/holly.png" alt="">
+<main>
+  <section id="s1">
+    <img class="title" src="img/title.png" alt="Merry Christmas" width="900" height="173">
+    <h1 data-t="h1">カードが1通、<br>届いています。</h1>
+    <button class="env" id="env" type="button" aria-label="封筒をあける">
+      <span class="back"></span>
+      <span class="peek"><img src="img/title.png" alt=""></span>
+      <span class="front"></span>
+      <span class="flap"></span>
+      <span class="seal"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" fill-opacity=".9" d="M12 2.2l2.7 6.2 6.7.6-5.1 4.4 1.5 6.6L12 16.5 6.2 20l1.5-6.6L2.6 9l6.7-.6z"/></svg></span>
+    </button>
+    <button class="hint" id="open" type="button" data-t="open">封をあける</button>
+  </section>
+
+  <section id="s2" hidden>
+    <h1 data-t="q">今年は、どのくらい<br>来てくれましたか？</h1>
+    <p class="mu" data-t="q2">えらぶと、あなたのカードが出てきます。</p>
+    <div class="pick">
+      <button type="button" data-c="a"><span class="th" style="background-image:url(img/card_a.jpg);background-size:250px;background-position:-92px -66px"></span><span><b data-t="pa">1回くらい</b><small data-t="pa2">一度、お話しした</small></span></button>
+      <button type="button" data-c="b"><span class="th" style="background-image:url(img/card_b.jpg);background-size:210px;background-position:-76px -72px"></span><span><b data-t="pb">いつも来ている</b><small data-t="pb2">何度も、来てくれた</small></span></button>
+      <button type="button" data-c="c"><span class="th" style="background-image:url(img/card_c.jpg);background-size:230px;background-position:-72px -108px"></span><span><b data-t="pc">見ていただけ</b><small data-t="pc2">そっと、のぞいていた</small></span></button>
+    </div>
+  </section>
+
+  <section id="s3" hidden>
+    <img class="card" id="card" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="1080" height="1350">
+    <div class="letter" id="letter"></div>
+    <div class="row"><a class="btn" id="save" href="#" download data-t="save">カードを保存する</a><button class="btn" id="again" type="button" data-t="again">ほかのカードも見る</button></div>
+
+    <details class="gift">
+      <summary data-t="g0">🎁 小さなプレゼントも、入れておきました</summary>
+      <div class="in" id="gift"></div>
+    </details>
+  </section>
+
+  <footer>
+    <p><span data-t="by">うっちーP（音楽グループ Fabas）より</span><br><a href="https://fabas-official.github.io/" data-t="site">Fabas の公式サイト</a></p>
+    <p data-t="ai">絵は生成AIで描き、色鉛筆ふうに仕上げました。</p>
+    <button class="lang" id="lang" type="button">English</button>
+  </footer>
+</main>
+<script>
+(function () {
+  'use strict';
+  var T = {
+    ja: {
+      title: 'クリスマスカードが1通、届いています｜うっちーP',
+      h1: 'カードが1通、<br>届いています。', open: '封をあける', q: '今年は、どのくらい<br>来てくれましたか？', q2: 'えらぶと、あなたのカードが出てきます。',
+      pa: '1回くらい', pa2: '一度、お話しした', pb: 'いつも来ている', pb2: '何度も、来てくれた', pc: '見ていただけ', pc2: 'そっと、のぞいていた',
+      save: 'カードを保存する', again: 'ほかのカードも見る', g0: '🎁 小さなプレゼントも、入れておきました', by: 'うっちーP（音楽グループ Fabas）より', site: 'Fabas の公式サイト', ai: '絵は生成AIで描き、色鉛筆ふうに仕上げました。', lang: 'English',
+      la: '<p>今年、一度でも足をとめてくださったあなたへ。</p><p>たくさんある中から、ここをのぞいてくださって、ありがとうございました。あの一回が、ちゃんと励みになっています。</p><p>寒い日が続きます。風邪に気をつけて、あたたかくお過ごしくださいね。</p>',
+      lb: '<p>いつも来てくださるあなたへ。</p><p>名前をお見かけするたびに、ほっとしています。今年も続けてこられたのは、待っていてくださる方がいたからです。本当に、ありがとうございます。</p><p>どうか風邪をひかずに、よい年をお迎えください。来年も、どうぞよろしくお願いします。</p>',
+      lc: '<p>そっと見ていてくださったあなたへ。</p><p>何も書かなくて、大丈夫です。見に来てくださったことは、ちゃんと伝わっています。ありがとうございました。</p><p>また、気が向いた時に、のぞきに来てください。風邪に気をつけてくださいね。</p>',
+      alt: { a: 'プレゼントを持ったサンタ姿の女の子のクリスマスカード', b: '楽譜を持って歌うふたりのクリスマスカード', c: 'プレゼントの箱から猫がのぞいているクリスマスカード' },
+      gift: '<p>この冬、ヒット曲がカードになったゲーム「推しフェス おはこカードバトル」を、個人で作りました。</p><p>ゲームの中の「🎁 プレゼントコードを入れる」に、この合言葉を入れると、いちばん上のランク（SSSR）のカードが1枚もらえます。</p><div class="code"><b>OHAKO</b><button type="button" id="copy">コピー</button></div><p>お正月のひまつぶしに、もしよろしかったら。</p><div class="row"><a class="btn go" href="../?s=xmas">ゲームをのぞいてみる</a></div><p class="tiny">無料・登録なし。パックの券3枚とメダル5,000枚もいっしょに入っています。非公式のファンメイドで、歌手・レコード会社の公認ではありません。</p>',
+      copied: 'コピーしました'
+    },
+    en: {
+      title: 'A Christmas card is waiting for you | Uchi-P',
+      h1: 'A card is waiting for you.', open: 'Open the envelope', q: 'How often did you<br>stop by this year?', q2: 'Pick one, and your card will appear.',
+      pa: 'Once or so', pa2: 'We said hello', pb: 'All the time', pb2: 'Again and again', pc: 'Just watching', pc2: 'Quietly peeking in',
+      save: 'Save the card', again: 'See the other cards', g0: '🎁 There is a little gift inside, too', by: 'From Uchi-P (music group Fabas)', site: 'Fabas official site', ai: 'The pictures were made with generative AI and finished in a colored-pencil style.', lang: '日本語',
+      la: '<p>To you, who stopped by this year.</p><p>Out of so many places, you took a moment to look in here. Thank you. That one visit really did cheer me on.</p><p>Stay warm, and please take good care of yourself.</p>',
+      lb: '<p>To you, who always comes back.</p><p>I feel at ease every time I see your name. I could keep going this year because someone was there. Thank you so much.</p><p>Stay well, have a happy New Year, and see you again next year.</p>',
+      lc: '<p>To you, who watched quietly.</p><p>You never had to write a thing. Your visits reached me all the same. Thank you.</p><p>Peek in again whenever you like. Stay warm.</p>',
+      alt: { a: 'Christmas card: a girl in a Santa outfit holding a present', b: 'Christmas card: two children singing from a music sheet', c: 'Christmas card: a cat peeking out of a gift box' },
+      gift: '<p>This winter I made a small indie game. Japanese hit songs become cards, and you battle with a deck of five. It is called “Oshi Fes”.</p><p>Tap the 🎁 gift code button in the game and enter this code. You will get one card of the top rank (SSSR).</p><div class="code"><b>OHAKO</b><button type="button" id="copy">Copy</button></div><p>If you ever have a quiet moment, please give it a try.</p><div class="row"><a class="btn go" href="../?lang=en&amp;s=xmas">Take a look at the game</a></div><p class="tiny">Free, no sign-up. Three pack tickets and 5,000 medals come with it. It is an unofficial fan-made game, not endorsed by the artists or labels. Song titles stay in Japanese.</p>',
+      copied: 'Copied'
+    }
+  };
+  var q = location.search, m = /[?&]lang=(ja|en)/.exec(q), L = m ? m[1] : (/^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en');
+  var pre = (/[?&]c=([abc])(?:&|$)/.exec(q) || [])[1] || '', cur = '';
+  var $ = function (i) { return document.getElementById(i); };
+  function show(id) { ['s1', 's2', 's3'].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+  function img(c) { return 'img/card_' + c + (L === 'en' ? '_en' : '') + '.jpg'; }
+  function words() {
+    var t = T[L]; document.documentElement.lang = L; document.title = t.title;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (e) { var k = e.getAttribute('data-t'); if (t[k] != null) e.innerHTML = t[k]; });
+    $('lang').textContent = t.lang; $('env').setAttribute('aria-label', t.open); $('gift').innerHTML = t.gift;
+    $('copy').addEventListener('click', copy); if (cur) card(cur, true);
+  }
+  function copy() {
+    var b = $('copy'), done = function () { b.textContent = T[L].copied; };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText('OHAKO').then(done, function () { }); return; }
+    var r = document.createRange(); r.selectNodeContents(document.querySelector('.code b')); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { if (document.execCommand('copy')) done(); } catch (e) { /* 選んだ状態のまま残るので、手で写せる */ }
+  }
+  function card(c, quiet) {
+    cur = c; var e = $('card'), src = img(c); e.alt = T[L].alt[c]; e.src = src; $('letter').innerHTML = T[L]['l' + c];
+    $('save').href = src; $('save').setAttribute('download', 'christmas-card-2026.jpg');
+    if (!quiet) { show('s3'); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
+  }
+  var opened = false;
+  function open() {
+    if (opened) return; opened = true; $('env').classList.add('open'); if (pre) { new Image().src = img(pre); }
+    setTimeout(function () { if (pre) card(pre); else show('s2'); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 60 : 1500);
+  }
+  $('env').addEventListener('click', open); $('open').addEventListener('click', open);
+  Array.prototype.forEach.call(document.querySelectorAll('.pick button'), function (b) { b.addEventListener('click', function () { card(b.getAttribute('data-c')); }); });
+  $('again').addEventListener('click', function () { show('s2'); });
+  $('lang').addEventListener('click', function () { L = L === 'ja' ? 'en' : 'ja'; words(); });
+  words();
+
+  // 雪（カードの絵と同じ、淡い水色・金・赤の粒）
+  var cv = $('snow'), x = cv.getContext('2d'), F = [], W, H, D = Math.min(2, window.devicePixelRatio || 1), COL = ['rgba(168,205,228,.62)', 'rgba(240,206,120,.55)', 'rgba(236,150,140,.42)'];
+  function size() { W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; x.setTransform(D, 0, 0, D, 0, 0); }
+  function mk(y) { return { x: Math.random() * W, y: y, r: 1.6 + Math.random() * 3.4, v: .25 + Math.random() * .55, p: Math.random() * 6.3, c: COL[Math.floor(Math.random() * 3)] }; }
+  size(); addEventListener('resize', size);
+  for (var i = 0; i < 34; i++) F.push(mk(Math.random() * H));
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) (function tick() {
+    x.clearRect(0, 0, W, H);
+    F.forEach(function (f, n) { f.y += f.v; f.p += .012; if (f.y > H + 8) F[n] = f = mk(-8); x.beginPath(); x.fillStyle = f.c; x.arc(f.x + Math.sin(f.p) * 14, f.y, f.r, 0, 6.3); x.fill(); });
+    requestAnimationFrame(tick);
+  })();
+})();
+</script>
+</body>
+</html>
