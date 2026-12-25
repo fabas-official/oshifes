@@ -80,6 +80,7 @@
       return { w: w, l: l, newW: Math.max(0, w - s.w), newL: Math.max(0, l - s.l), shared: !!e };
     });
   };
+  O.recNew = function (r) { var s = lsGet(LS_SEEN) || { w: 0, l: 0 }; return { newW: Math.max(0, r.w - s.w), newL: Math.max(0, r.l - s.l) }; };      // 12/25: 「前に見た後」の勝ち負けを、今の覚えで数え直す（app.js netAfterVs が払う直前に使う）
   O.markSeen = function (r) { lsSet(LS_SEEN, { w: r.w, l: r.l }); };
 
   // ===== 人と対戦（リアルタイム）=====

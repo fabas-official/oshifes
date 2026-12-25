@@ -16,8 +16,9 @@
   var KEY = 'oshifes_trial_v1' + SL, R = root.RULES;
   var S = {};
 
-  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  function md() { var d = new Date(); return (d.getMonth() + 1) + '/' + ('0' + d.getDate()).slice(-2); }
+  function CK() { return root.OshiClock ? root.OshiClock.now() : Date.now(); }      // 12/25: 日付を数える時の「今」（js/clock.js）
+  function today() { var d = new Date(CK()); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function md() { var d = new Date(CK()); return (d.getMonth() + 1) + '/' + ('0' + d.getDate()).slice(-2); }
   function fresh() {
     return { v: 1, pack: '80a', owned: {}, deck: { ids: [], oshi: null }, packs: { day: today(), left: R.packsFirstDay }, opened: 0, hist: [], reward: { day: today(), left: R.rewardPerDay }, rec: { win: 0, lose: 0, draw: 0 }, fans: 0, seenNew: {}, days: 1, dayLast: today(), gift: null, sets: {} };
   }
@@ -35,6 +36,9 @@
     // 遊んだ日数（通算）。日が変わって開いた時に1つ進む。決まった日には、次のパックにプレゼントが付く
     // （数えるのは app.js の stampCheck。スタンプと同じ数）
     if (!d2.sets) d2.sets = {};
+    // 12/25: 先の日付の印（時計を進めていた時に付いた物）は「今日の分はもう受け取った」と数える＝時計を戻しても、もう一度は戻らない
+    if (d2.packs.day > t2) d2.packs.day = t2;
+    if (d2.reward.day > t2) d2.reward.day = t2;
     if (d2.packs.day !== t2) { d2.packs = { day: t2, left: Math.max(d2.packs.left, rk.packs) }; }      // 日が変わったらパックが戻る（余りは消さない）
     if (d2.reward.day !== t2) { d2.reward = { day: t2, left: rk.reward, lose: rk.reward }; }
     return d2;

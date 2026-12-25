@@ -27,9 +27,10 @@
   //   札の wk = 入った日（tools/build_data.py が data/weekly/ から入れる）。WEEKLY[0] = いちばん新しい週の3枚。
   //   NEW の印は、入った日から14日だけ（内田さん「ずっとではなく、入った週だけ」）。日付は日本の時間で数える
   var WK = window.WEEKLY || [];
+  function CK() { return window.OshiClock ? window.OshiClock.now() : Date.now(); }      // 12/25: 日付を数える時の「今」（js/clock.js。端末の時計を動かしても、日付が進まない・戻らない）
   function wkNow() {          // 確かめ用: ?wknow=2026-12-30 でその日のつもりで見る（14日を過ぎて印が消えるか）
     var m = isTest() && /[?&]wknow=(\d{4}-\d\d-\d\d)/.exec(location.search);      // 12/25: 確かめの時だけ（公開の住所では効かない）
-    return m ? Date.parse(m[1] + 'T12:00:00+09:00') : Date.now();
+    return m ? Date.parse(m[1] + 'T12:00:00+09:00') : CK();
   }
   function wkOn(d) {
     if (!d || !d.wk) return false;
@@ -78,7 +79,7 @@
   var ALLC = CARDS.concat(SEAC);      // 絆の一覧など「言葉で札をさがす」所だけ、限定カードもふくめる（CARDS は図鑑の数・パック・コンピューターが使うので混ぜない）
   function seaDay() {      // 今日（日本の時間・'2026-12-10' の形）。確かめ用: ?test=1&date=2026-12-27 でその日のつもりにする（公開の画面では効かない）
     var m = isTest() && /[?&]date=(\d{4}-\d\d-\d\d)/.exec(location.search);
-    return m ? m[1] : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    return m ? m[1] : new Date(CK() + 9 * 3600e3).toISOString().slice(0, 10);
   }
   function seaById(id) { return SEAS.filter(function (s) { return s.id === id; })[0] || null; }
   function seaCur() { var t = seaDay(); return SEAS.filter(function (s) { return s.start <= t && t <= s.end; })[0] || null; }
@@ -1460,7 +1461,7 @@
     return QZ;
   }
   var QZ_SHOWN = null;      // 12/25: いま画面に出している問題の日（開いたまま0時を過ぎたかを見る）
-  function quizDone() { var q = S.data.quiz; return q && q.day === seaDay() ? q : null; }
+  function quizDone() { var q = S.data.quiz; return q && q.day >= seaDay() ? q : null; }      // 12/25: >= ＝ 先の日付で答えた印（時計を進めていた時）があれば、時計を戻しても「もう答えた」のまま
   // パックの面の入口。帯 = スマホ（今週の新カード・季節の限定カードの帯のすぐ下）／ボタン = 右の欄（プレゼントコードのすぐ上）
   function quizBar() {
     if (!quizToday()) return ''; var q = quizDone();
@@ -1529,7 +1530,7 @@
     var txt = String(e.value || '').trim().slice(0, 500), kk = document.querySelector('input[name=fbk]:checked');
     if (!txt) return say('書いてから「送る」を押してください');
     if (!window.Online) return say('いまは送れません。時間をおいて、もう一度押してください');
-    var d = S.data.fbDay || {}; if (d.day !== S.today()) d = { day: S.today(), n: 0 };
+    var d = S.data.fbDay || {}; if (d.day > S.today()) d.day = S.today(); if (d.day !== S.today()) d = { day: S.today(), n: 0 };
     if (d.n >= FB_MAX) return say('今日はもう送れません（1日 ' + FB_MAX + ' 件まで）。また明日お願いします');
     var btn = document.querySelector('[data-a=fbSend]'); if (btn) btn.disabled = true;
     say('送っています…', true);
@@ -1810,7 +1811,8 @@
   //   「もらった合計」と「使った合計」を別々に持つ（残り＝差）。2台の端末で記録をそろえる時は、どちらも大きい方を取る（sync.js）＝交換で使った分が戻らない
   function medalRec() {
     var d = S.data, t = S.today(); if (!d.medal) d.medal = { got: 0, used: 0 };
-    var m = d.medal; if (m.day !== t) { m.day = t; m.away = 0; m.home = 0; m.pvp = {}; }
+    var m = d.medal; if (m.day > t) m.day = t;      /* 12/25: 先の日付の印は、今日の分として数える（時計を戻しても1日の上限が戻らない） */
+    if (m.day !== t) { m.day = t; m.away = 0; m.home = 0; m.pvp = {}; }
     if (!m.pvp) m.pvp = {};
     return m;
   }
@@ -1825,7 +1827,10 @@
   function boostDay(t) { var p = String(t).split('-'); return (+p[1]) + '/' + (+p[2]); }
   // 知らせの1行（対戦の面・メダルの表）。強化月間でない日は ''
   function boostLine() { var b = medalBoost(); return b ? '<p class="mdboost" data-a="shHow"><span>🔥 ' + esc(b.name) + '</span><b>対戦のメダル ' + b.mul + '倍</b><small>' + boostDay(b.to) + ' まで</small></p>' : ''; }
-  function medalUse(n) { var m = medalRec(); if (!(n > 0) || medalLeft() < n) return false; m.used = (m.used || 0) + n; return true; }
+  // 12/25: 交換に使った枚数は、端末ごとにも数える（ud）。2台をそろえている人が、同じ時に別々の札を交換した時、そろえる側（sync.js merge）が両方の分を足せるように
+  //   前は「使った合計の大きい方」にそろえていたので、2台で1枚ずつ交換すると、1枚ぶんのメダルで2枚もらえた
+  function devId() { var k = 'oshifes_dev' + (window.OSHI_SLOT || ''), v = ''; try { v = localStorage.getItem(k) || ''; if (!/^[a-z0-9]{6,12}$/.test(v)) { v = (Math.random().toString(36).slice(2, 10) + '000000').slice(0, 8); localStorage.setItem(k, v); } } catch (e) { v = v || 'x'; } return v; }
+  function medalUse(n) { var m = medalRec(); if (!(n > 0) || medalLeft() < n) return false; m.used = (m.used || 0) + n; var k = devId(); if (!m.ud) m.ud = {}; m.ud[k] = (m.ud[k] || 0) + n; return true; }
   function fmtN(n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   // 対戦の結果でもらえるメダルを数えて、その場で足す。
   //   opp = 相手／w = 0勝ち 1負け 2引き分け／sweep = 3タテ／hadReward = この試合の前に、その日の勝ちのごほうびが残っていたか（残っていなければ「練習」）／net = リアルタイムの対人の時だけ
@@ -1857,9 +1862,9 @@
   }
   // ===== 今日のミッション・来た日のスタンプ・きょうの主役（記録は端末の中だけ。日付で決まる）=====
   var MIS = { open: 'パックを1つ開ける', fight: '対戦を1回する（勝ち負けは問わない）', stage: '対戦でステージを1つ取る', song: '曲の紹介の面を1つ開く（札を押す）', win: '対戦に1回勝つ' };
-  function dayNo() { var d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+  function dayNo() { var d = new Date(CK()); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
   function misList() { return ['open', 'fight', ['stage', 'song', 'win'][dayNo() % 3]]; }        // 3つ目は日替わり
-  function misState() { var d = S.data, t = S.today(); if (!d.mis || d.mis.day !== t) d.mis = { day: t, done: {}, got: false }; return d.mis; }
+  function misState() { var d = S.data, t = S.today(); if (d.mis && d.mis.day > t) d.mis.day = t; if (!d.mis || d.mis.day !== t) d.mis = { day: t, done: {}, got: false }; return d.mis; }
   function mission(k) {
     var m = misState(), list = misList();
     if (list.indexOf(k) < 0 || m.done[k]) return;
@@ -1879,7 +1884,7 @@
   }
   function stampCheck() {
     var d = S.data, sp = d.stamp || (d.stamp = { days: 0, last: '' });
-    if (sp.last === S.today()) return;
+    if (sp.last >= S.today()) return;      // 12/25: >= ＝ 時計を戻しても、スタンプは増えない
     sp.days++; sp.last = S.today();
     d.days = sp.days;                                // 遊んだ日数 = スタンプの数（12/05 夜に1つにまとめた。前は7つごとに記念のカードを直接渡していた）
     var dg = R.dayGift(sp.days); if (dg) { d.gift = dg; setTimeout(function () { toast('スタンプ ' + sp.days + ' 個目のプレゼント', '今日のパックの5枚目が ' + GLAB[dg] + ' になります'); }, 900); }
@@ -2496,7 +2501,7 @@
     if (w === 0) buzz([60, 50, 120]);
     h += '<div class="rhead"><img class="rk ' + (w === 0 ? (st.wins[0] === 3 ? 'w3' : 'w') : (w === 1 ? (st.wins[1] === 3 ? 'l3' : 'l') : 'd')) + '" alt="" src="img/' + (w === 0 ? (st.wins[0] === 3 ? 'kieru_win' : 'kieru_ureshii') : (w === 1 ? 'kieru_shiku' : 'kieru_bust')) + '.png"><div class="big fpop ' + (w === 0 ? 'w' : 'l') + '">' + (w === 0 ? '<i class="ry"></i>' + (st.wins[0] === 3 ? '完全勝利！' : '勝利！') : (w === 1 ? (st.wins[1] === 3 ? '完敗…' : '負け…') : '引き分け')) + '</div></div><p class="rtot">取ったステージ　あなた ' + st.wins[0] + ' － ' + st.wins[1] + ' 相手' + (st.byTotal ? '　（同じ数なので人気の合計 ' + st.byTotal[0] + ' － ' + st.byTotal[1] + ' で決定）' : '') + '</p>' +
       (B.leave === 'cut' ? '<p class="near lvw">通信が切れたため、この試合は負けになりました。</p>' : (B.leave ? '<p class="near win lvw">' + (B.leave === 'slow' ? '相手が戻ってきませんでした。' : '相手が退出しました。') + 'あなたの勝ちです。</p>' : ''));
-    h += '%%RW%%';
+    h += '%%MDL%%%%RW%%';      // %%MDL%% = メダルの行（12/25）
     if (w === 1) {
       var nb = -1, nd = 1e9;
       st.stages.forEach(function (g0, k) { if (g0.winner === 1 && g0.tot && g0.tot[1] - g0.tot[0] < nd) { nd = g0.tot[1] - g0.tot[0]; nb = k; } });
@@ -2550,8 +2555,10 @@
     var fi = curRank(), fr = R.rank[fi], fnx = R.rank[fi + 1], ff = d.fans || 0, fpct = fnx ? Math.max(3, Math.round((ff - fr.fans) / (fnx.fans - fr.fans) * 100)) : 100;
     // ファンの帯（ファンの数と、次の会場までの帯）＋「次はここを目指そう」の箱（次の会場の絵・あと何人・上がるともらえる物）。12/05 夜 内田さん
     var fpk = fnx ? ['パック+1'].concat(perkList(fi + 1)) : [];
+    var mh = (mdl.n ? '<div class="mdl mdt fpop">🏅 メダル +' + mdl.n + ' 枚' + (mdl.boost ? '<small class="bst">🔥 ' + (mdl.sweep ? '3タテで' + (R.medal.sweep * mdl.boost) : mdl.boost) + '倍</small>' : (mdl.sweep ? '<small>3タテで1.5倍</small>' : '')) + '<span>いま <b>' + fmtN(medalLeft()) + '</b> 枚</span></div>' : (mdl.note ? '<div class="mdl mdt none">🏅 ' + mdl.note + '</div>' : ''));
+    h = h.replace('%%MDL%%', function () { return mh; });
     var fh = '<div class="pn rkm' + (up ? ' up' : '') + '"><div class="rkh"><span class="fg fpop">ファン +' + gain + ' 人' + (w === 0 && st.wins[0] === 3 ? '<small>3タテで1.5倍</small>' : '') + '</span><span class="rkf">いま <b>' + ff + '</b> 人</span></div>' +
-      (mdl.n ? '<div class="mdl fpop">🏅 メダル +' + mdl.n + ' 枚' + (mdl.boost ? '<small class="bst">🔥 ' + (mdl.sweep ? '3タテで' + (R.medal.sweep * mdl.boost) : mdl.boost) + '倍</small>' : (mdl.sweep ? '<small>3タテで1.5倍</small>' : '')) + '<span>いま <b>' + fmtN(medalLeft()) + '</b> 枚</span></div>' : (mdl.note ? '<div class="mdl none">🏅 ' + mdl.note + '</div>' : '')) +      // 12/23 メダル（ファンの行のすぐ下＝下のボタンに隠れない所）
+      // 12/25: メダルの行は、ここ（ファンの箱の中）から勝ち負けのすぐ下へ移した。スマホでは、ごほうびや会場ランクアップが出た試合で、下のボタンの陰に入って見えなかった
       // 左 = いまの会場（自分の今の場所）／右 = 次に目指す会場。半分ずつ（12/05 夜 内田さん「まず自分の今の箱を映して、その次に目指す所を」）
       '<div class="rk2v"><div class="vn now">' + vPic(fr, 170) + '<small>いまの会場</small><b class="fpop">' + vLab(fr.venue, fr.place) + '</b></div>' +
       (fnx ? '<i class="ar">➜</i><div class="vn nxt" data-a="ladder">' + vPic(fnx, 170) + '<small>次はここを目指そう！</small><b class="fpop">' + vLab(fnx.venue, fnx.place) + '</b><span>あと <b>' + (fnx.fans - ff) + '</b> 人</span></div>' : '') + '</div>' +
@@ -2865,12 +2872,13 @@
       Online.ghosts(function (p) { return !!deckFrom(p); }).then(function (list) { VS.ghosts = pickGhosts(list); }, function () { VS.ghosts = []; })
         .then(function () { VS.gload = false; paintOpp(); });
     }
-    Online.myRec().then(function (r) {
+    if (!VS.recBusy) { VS.recBusy = true; Online.myRec().then(function (r) {      // 12/25: 問い合わせが重ならないようにし、「前に見た後の勝ち」は払う直前に数え直す（重なると、同じ勝ちの分を2回払う道があった）
+      var nw = Online.recNew ? Online.recNew(r) : r;
       var e = $('ghMine'); if (e) e.innerHTML = r.shared ? '🏠 あなたの留守番デッキ（デッキの「3 🏠 留守番」・5枚そろうまでは、いちばん強いデッキ）の成績　<b>' + r.w + '勝 ' + r.l + '敗</b>' : '';
-      var hm = r.newW > 0 ? medalForHome(r.newW) : 0; if (hm) { S.save(); header(); }      // 12/23 留守番デッキが勝った分のメダル（1勝10枚・1日100枚まで）
-      if (r.newW + r.newL > 0 && !B) toast('🏠 留守番のあいだに', 'あなたのデッキが ' + r.newW + '勝 ' + r.newL + '敗 しました' + (hm ? '（メダル +' + hm + ' 枚）' : ''));
+      var hm = nw.newW > 0 ? medalForHome(nw.newW) : 0; if (hm) { S.save(); header(); }      // 12/23 留守番デッキが勝った分のメダル（1勝10枚・1日100枚まで）
+      if (nw.newW + nw.newL > 0 && !B) toast('🏠 留守番のあいだに', 'あなたのデッキが ' + nw.newW + '勝 ' + nw.newL + '敗 しました' + (hm ? '（メダル +' + hm + ' 枚）' : ''));
       Online.markSeen(r);
-    }).catch(function () { /* つながらない時は出さない */ });
+    }).catch(function () { /* つながらない時は出さない */ }).then(function () { VS.recBusy = false; }); }
   }
   // ----- 人と対戦: 待合（12/06 夕方 内田さん「探すより、人がいたら画面に出ていて自分が押す」「1分は長い。30秒、下手すりゃ10秒」）-----
   //   対戦の画面を開いている間だけ、待合に今のデッキを出す（10秒ごと）。ほかの人を6秒ごとに読み、総合力の差が5までの人を相手の並びへ入れる。
@@ -3364,7 +3372,7 @@
       row('対人（リアルタイム）', M.pvpWin * x + ' 枚', '負け・引き分けでも ' + M.pvpLose * x + ' 枚。同じ相手は1日 ' + M.pvpSame + ' 試合まで') + '</table>' +
       '<p class="mu" style="margin:10px 0 0">3タテ（3つとも取る）は ' + M.sweep + ' 倍。ごほうびをもらい終わった後の「練習」の試合では、メダルは出ません。会場が上がった時にも、メダルがもらえます。' + (bs ? '<br>会場のメダルは、強化月間でも同じ枚数です。' : '') + '</p>' +
       '<p class="mu" style="margin:8px 0 0">パックの面の「今日の1問」は、正解で ' + M.quiz.ok + ' 枚、外れても ' + M.quiz.ng + ' 枚です（1日1回）。</p>' +
-      '<p class="mu" style="margin:8px 0 0">これまでにもらった合計 <b>' + fmtN(m.got || 0) + '</b> 枚／交換に使った合計 <b>' + fmtN(m.used || 0) + '</b> 枚</p><button class="btn wide" data-a="close2" style="margin-top:12px">✕ とじる</button></div>';
+      '<p class="mu" style="margin:8px 0 0">これまでにもらった合計 <b>' + fmtN(m.got || 0) + '</b> 枚／交換に使った合計 <b>' + fmtN(m.used || 0) + '</b> 枚</p>' + ((m.used || 0) > (m.got || 0) ? '<p class="mu" style="margin:6px 0 0">2台で同じ時に交換した分があるので、あと ' + fmtN(m.used - m.got) + ' 枚ぶんは、これからもらうメダルから引かれます。</p>' : '') + '<button class="btn wide" data-a="close2" style="margin-top:12px">✕ とじる</button></div>';
     ov2.className = 'ov'; ov2.innerHTML = h; ov2.hidden = false; ov2.scrollTop = 0;
   }
   // 交換の確認（札・値段・交換のあとの残り・重ねになるか）
@@ -3866,5 +3874,6 @@
       ['SR', 'SSR', 'SSSR', 'any'].forEach(function (k) { out[k] = Math.round(out[k] / runs * 1000) / 10; });
       return out;
     } };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  function boot() { if (window.OshiClock && window.OshiClock.ready) window.OshiClock.ready(init); else init(); }      // 12/25: 前に遊んだ端末では、正しい時刻を確かめてから始める（長くても1.5秒。js/clock.js）
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

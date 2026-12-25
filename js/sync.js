@@ -94,7 +94,12 @@
     // メダル（12/23）: もらった合計・使った合計を、それぞれ大きい方に（＝片方の端末で交換に使った分が、そろえた時に戻らない）。その日の上限の数え方も、同じ日なら多い方
     if (od.medal || m.medal) {
       var ma = m.medal || { got: 0, used: 0 }, mb = od.medal || { got: 0, used: 0 };
-      ma.got = Math.max(ma.got || 0, mb.got || 0); ma.used = Math.max(ma.used || 0, mb.used || 0);
+      // 12/25: 使った合計は、端末ごとの数（ud）を足し合わせる。ud に入っていない分（前からの合計）は小さい方＝二重に数えない。古い版の端末（ud なし）とは、今までどおり大きい方
+      var su = function (o) { var n = 0; Object.keys(o).forEach(function (k) { n += +o[k] || 0; }); return n; };
+      var ua = ma.ud || {}, ub = mb.ud || {}, ud = {}, ba = (ma.used || 0) - su(ua), bb = (mb.used || 0) - su(ub);
+      Object.keys(ua).concat(Object.keys(ub)).forEach(function (k) { ud[k] = Math.max(+ua[k] || 0, +ub[k] || 0); });
+      ma.got = Math.max(ma.got || 0, mb.got || 0); ma.used = Math.max(ma.used || 0, mb.used || 0, Math.max(0, Math.min(ba, bb)) + su(ud));
+      if (Object.keys(ud).length) ma.ud = ud;
       if (mb.day && mb.day === ma.day) { ma.away = Math.max(ma.away || 0, mb.away || 0); ma.home = Math.max(ma.home || 0, mb.home || 0); ma.pvp = ma.pvp || {}; Object.keys(mb.pvp || {}).forEach(function (k) { ma.pvp[k] = Math.max(ma.pvp[k] || 0, mb.pvp[k] || 0); }); }
       else if (mb.day && (!ma.day || mb.day > ma.day)) { ma.day = mb.day; ma.away = mb.away || 0; ma.home = mb.home || 0; ma.pvp = mb.pvp || {}; }
       m.medal = ma;

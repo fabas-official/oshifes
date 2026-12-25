@@ -2700,6 +2700,7 @@ body.still .sssq,body.still .sssq *{animation:none!important}
 .ov .mdboost{cursor:default;margin:0 0 6px}
 .result .mdl small.bst{background:rgba(255,120,60,.38);color:#fff}
 @media (max-width:520px){.mdboost{font-size:13.5px;gap:4px 8px;padding:6px 8px}.mdboost b{font-size:15.5px}.mdboost small{font-size:11.5px}}
+.result .mdl.mdt{margin:4px auto 8px;max-width:440px;text-align:left}      /* 12/25: 勝ち負けのすぐ下に出すメダルの行 */
 .result .mdl{white-space:nowrap}.result .mdl small{flex:0 0 auto}
 
 /* 12/24 勝ちのごほうびの2択（袋を2つ並べて、押した方が開く） */

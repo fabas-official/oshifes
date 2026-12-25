@@ -947,7 +947,7 @@
     ['この人の留守番デッキの成績　{n}勝 {m}敗', 'This player’s away deck record {n}W {m}L'], ['Fabas 公式の留守番デッキ（{x}）', 'Fabas official away deck ({x})'],
     ['🎉 あなたの紹介で、{n}人が始めました！', '🎉 Thanks to you, {n} people started playing!'], ['ごほうびに、パックの券を {n} 枚。', 'Reward: {n} pack tickets. '],
     ['これまでに紹介した人 {n}人（ごほうびは10人まで）', 'Referred so far: {n} (rewards up to 10)'],
-    ['パックの券を {n} 枚 もらいました！', 'You got {n} pack tickets!'], ['このコードは期限が切れています（{x} まで）', 'This code has expired (valid until {x})'], ['このコードは、まだ使えません（{x} から）', 'This code is not active yet (starts {x})'],
+    ['パックの券を {n} 枚 もらいました！', 'You got {n} pack tickets!'], ['このコードは期限が切れています（{x} まで）', 'This code has expired (valid until {x})'], ['2台で同じ時に交換した分があるので、あと {x} 枚ぶんは、これからもらうメダルから引かれます。', 'Two devices exchanged at the same time, so the next {x} medals you earn will go toward that.'], ['このコードは、まだ使えません（{x} から）', 'This code is not active yet (starts {x})'],
     ['🎁 パックの券 +{n}', '🎁 Pack ticket +{n}'], ['🏅 メダル +{n} 枚／今日はあと {m} パック開けられます', '🏅 Medals +{n} / {m} packs left to open today'], ['🏅 メダルを {n} 枚 もらいました！', '🏅 You got {n} medals!'], ['今日はあと {n} パック開けられます', '{n} packs left to open today'],
     ['いまは置き場に届いていません（{x}）。電波がもどれば、自動でそろいます。', 'Not reaching the server right now ({x}). It will sync once you are back online.'],
     ['札が {n} 種類ふえました', '{n} new kinds of cards'], ['いま {n} 人・{x}', 'Now {n} fans · {x}'],
