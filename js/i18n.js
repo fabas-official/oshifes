@@ -751,6 +751,18 @@
     '歌詞カードを表示する': 'Show lyrics', '歌詞は、歌詞サイト「プチリリ」を新しいタブで開きます。': 'Lyrics open on PetitLyrics (a Japanese site) in a new tab.',
     '歌詞': 'Lyrics (JP site)', '歌詞を見る': 'Lyrics', '作詞・作曲 うっちーP': 'Words & music: Ucchi-P',      // 12/23: 英語モードでは、開く先が日本語のサイトだと分かるように添える
     'この曲は Apple Music に無いので、試し聞きはできません': 'This song isn’t on Apple Music, so there’s no preview', '初めて引いた日': 'First pulled'
+    ,
+    // ---- 12/25: 初めての人の道案内 ----
+    '案内をやめる': 'Skip guide', 'つぎへ ›': 'Next ›', '「はじめる」を押そう': 'Tap “Start”',
+    'まずはここを押して、パックを開けよう': 'Start here: tap to open a pack', '画面を押すと、次の札が出ます': 'Tap the screen for the next card',
+    '札を押すと、裏が見られます': 'Tap a card to see its back', '「裏返す」を押すと、曲の紹介が出ます': 'Tap “Flip” to read about the song',
+    'ここで曲が聴けます（Apple Music）': 'Listen to the song here (Apple Music)', 'ここで歌詞が見られます': 'See the lyrics here', '「とじる」を押そう': 'Tap “Close”',
+    '「デッキを組む」を押そう': 'Tap “Build a deck”', '下の「デッキ」を押そう': 'Tap “Deck” below', 'おまかせを押すと、5枚が並びます': 'Tap Auto to line up 5 cards',
+    '下の「対戦」を押そう': 'Tap “Battle” below', 'まずはこの相手と戦ってみよう': 'Try battling this opponent first', 'ステージを2つ取った方の勝ち': 'Take 2 stages to win',
+    '「おまかせ」を押すと、札と置き場所が決まります': 'Tap “Auto” to pick a card and a stage', '「決定」を押して、札を出そう': 'Tap “Confirm” to play the card',
+    '袋を1つえらぼう': 'Pick one bag', '「パックへ」を押そう': 'Tap “To packs”', '下の「パック」を押そう': 'Tap “Packs” below',
+    'もう1パック開けられます。案内はここまで。あとは自由に遊んでね': 'You can open another pack. That’s the end of the guide — have fun!',
+    '案内はここまで。あとは自由に遊んでね': 'That’s the end of the guide — have fun!'
   };
 
   // ---------- 数字や名前が入る形（テンプレート）。{n}{m}{k}{v} は数字、それ以外はなんでも ----------

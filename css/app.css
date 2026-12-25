@@ -2774,3 +2774,18 @@ body.still .sssq,body.still .sssq *{animation:none!important}
 .wz .wzt small{color:#ffe08a}
 /* 12/24 夜: パソコンの並び（幅1000以上）で、選んだ札の題が長いと、下の帯の文が3行になって帯が4〜5px 高くなり、「ここに置く」ボタンの下が隠れた → 1行目は1行に収める（長い時は … で切る） */
 .acts .say .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 12/25: 初めての人の道案内。枠と指は飾り＝押す所は今までどおり押せる（押せるのは「つぎへ」と「案内をやめる」だけ） */
+.tut-ring,.tut-tip,.tut-quit{position:fixed;z-index:100}
+.tut-ring[hidden],.tut-tip[hidden],.tut-quit[hidden],.tut-box[hidden],.tut-next[hidden]{display:none}
+.tut-ring{pointer-events:none;border:3px solid #ffe58a;border-radius:14px;box-shadow:0 0 0 3px rgba(0,0,0,.55),0 0 18px 6px rgba(255,210,80,.85);animation:tutGlow 1.1s ease-in-out infinite}
+.tut-tip{pointer-events:none;display:flex;flex-direction:column;width:max-content;max-width:min(330px,calc(100vw - 16px))}
+.tut-tip.up{flex-direction:column-reverse}
+.tut-box{background:#fff8dc;color:#2a2030;border:2px solid #d9ab3c;border-radius:12px;padding:8px 12px;box-shadow:0 6px 18px rgba(0,0,0,.55);text-align:center}
+.tut-msg{margin:0;font-size:15px;font-weight:900;line-height:1.45}
+.tut-next{pointer-events:auto;margin-top:6px}
+.tut-hand{align-self:flex-start;width:40px;text-align:center;font-size:30px;line-height:36px;height:36px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8));animation:tutTap .9s ease-in-out infinite}
+.tut-quit{font:inherit;font-size:12px;font-weight:800;line-height:1.3;color:#fff;background:rgba(20,18,30,.82);border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:4px 10px;cursor:pointer}
+@keyframes tutGlow{50%{box-shadow:0 0 0 3px rgba(0,0,0,.55),0 0 6px 2px rgba(255,210,80,.55)}}
+@keyframes tutTap{50%{transform:translateY(5px)}}
+body.still .tut-ring,body.still .tut-hand{animation:none}

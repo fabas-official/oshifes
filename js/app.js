@@ -1944,7 +1944,7 @@
       rows.sort(function (a, b) { return (b.o.boss ? 1 : 0) - (a.o.boss ? 1 : 0) || b.o.power - a.o.power; });      // いつも強い相手が上
     }
     var cpu = rows.filter(function (r) { return /^\d/.test(r.ref); }).map(function (r) { return r.o; });
-    var games = S.data.rec.win + S.data.rec.lose + S.data.rec.draw, rec = games < 3 ? 'down' : 'same', recDone = false, h = '';
+    var games = S.data.rec.win + S.data.rec.lose + S.data.rec.draw, rec = games < 3 && !TUT.on ? 'down' : 'same', recDone = false, h = '';
     if (!cpu.some(function (o) { return o.tier === rec; })) rec = 'down';      // 「いい勝負」がいない段では、勝てる相手をおすすめにする
     rows.forEach(function (r) {
       var isRec = /^\d/.test(r.ref) && r.o.tier === rec && !recDone; if (isRec) recDone = true;
@@ -2009,6 +2009,10 @@
   // はじめての対戦の前に、覚える決まり3つだけを見せる
   function firstGuide() {
     ov2.className = 'ov';
+    if (TUT.on) {      // 12/25: 道案内の間は、決まりを1つと「おまかせ→決定」だけ（二重の長い説明にしない）
+      ov2.innerHTML = '<div class="bd how bth tutfg"><h3 style="font-size:21px">はじめての対戦</h3><div class="pn"><h3>ステージを2つ取った方の勝ち</h3></div><p class="easy1"><b>「おまかせ」→「決定」を5回押すだけ</b>でも遊べます。</p><button class="btn pri wide" data-a="close2">はじめる</button></div>';
+      ov2.hidden = false; return;
+    }
     ov2.innerHTML = '<div class="bd how bth"><h3 style="font-size:21px">はじめての対戦</h3><p class="mu" style="margin:0 0 4px">きょうの会場は <b style="color:#f6df9a">' + vLab(B.venue, B.place) + '</b>。覚えることは3つだけです。</p><p class="easy1">むずかしく考えなくて大丈夫です。<b>「おまかせ」→「決定」を5回押すだけ</b>でも遊べます。</p>' +
       '<div class="pn"><h3>1. ステージを2つ取った方の勝ち</h3><p>ステージは「昼の部・夕方の部・夜の部」の3つ。毎ターン、札を1枚えらんで、好きなステージに出します。そのステージに置いた札の<b>人気（札の右上の大きい数字）の合計</b>が多い方が、そのステージを取ります。</p></div>' +
       '<div class="pn"><h3>2. 昼 → 夕方 → 夜 の順に決着</h3>' + flowHtml(null) + '<p>3つのステージには、はじめからどこへでも出せます。早く決着するステージから取りに行くか、夜の部にためるかが、かけひきです。</p></div>' +
@@ -3632,6 +3636,8 @@
     tReward: function () { S.data.reward.left = R.rewardPerDay; S.data.reward.lose = R.rewardPerDay; S.save(); toast('ごほうびの回数を戻しました', '次の試合から、またカードがもらえます'); if (view === 'vs' && !B) renderVs(); },
     tPacks: function () { S.data.packs.left += 5; S.save(); renderPack(); },
     tFans: function () { var up = addFans(250); S.save(); nav(view); toast(up ? '会場ランクが上がりました' : 'ファン+250', 'いま ' + S.data.fans + ' 人・' + R.rank[curRank()].place); },
+    tutNext: tutNextPart,
+    tutQuit: function () { tutFinish(); tutStop(); },      // 12/25: 「案内をやめる」＝二度と出ない
     tStart: function (v) { if ((v === '1') !== Snd.on) Snd.toggle(); sndBtn(); var t = $('ttl0'); if (t) { t.classList.add('out'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 420); } homeBgm(); },
     lang: function () { if (window.I18N) I18N.toggle(); },      // 言葉の切りかえ（English / 日本語）。選んだ方を覚えて読み直す
     aboutTog: function () { S.data.aboutOff = !(S.data.aboutOff === true); S.save(); renderPack(); var e = document.querySelector('.about2'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center' }); },      // いちばん下の「完全無料」の説明の ON／OFF（はじめは ON）
@@ -3681,6 +3687,7 @@
     var an = el.getAttribute('data-a'), f = ACT[an];
     if (f && SND[an] !== '') Snd.play(SND[an] || 'tap');
     if (f) f(el.getAttribute('data-v'), el);
+    tutClick(an);      // 12/25: 道案内を次の段へ
   });
 
   // ================= 必殺技の見本の面（12/24 内田さん「各種の必殺技を見たい。見るにはカードが要るから、見せてほしい」）=================
@@ -3825,6 +3832,177 @@
     if (sum) { medalAdd(sum, 'rank'); setTimeout(function () { toast('🏅 メダル ' + fmtN(sum) + ' 枚', 'これまでに上がった会場の分を、まとめて受け取りました', false, 0, true); }, wait || 1800); }
     S.save();
   }
+  // ================= 初めての人の道案内（12/25 内田さん「初めての人はチュートリアル。まずはここポチ、みたいな」）=================
+  //   読ませる説明ではなく、押す所を1つずつ指す（言葉は1行）。指す枠と指は飾り（pointer-events:none）なので、押す所は今までどおり押せる。
+  //   次の段は「何を押したか」ではなく「いま出ている面と記録」から決める（tutTarget）＝指した所と別の所を押されても、その面に合った段へ移るか、静かに待つ。
+  //   記録: S.data.tut = { c: 札の裏を案内した, a: おまかせを押した }／S.data.tutDone = 1（終わった・やめた・前から遊んでいる人）
+  var TUT = { on: false, el: null, timer: 0, key: '', msg: null, t: 0, part: 0, size: '', end: 0 };      // part = 札の裏の中の順番（0 曲・1 歌詞・2 とじる）／end = 最後の言葉を出している間
+  function tutSave() { if (!(window.Sync && window.Sync.on)) S.save(); }      // 記録をそろえている端末では、開いただけで「新しい記録」にしない（次の保存の時に一緒に残る）
+  function tutGames() { var r = S.data.rec; return r.win + r.lose + r.draw; }
+  // 開いた時に1回: 出すかどうかを決める
+  function tutInit() {
+    var test = isTest(), d = S.data;
+    if (test && !/[?&]tut=1(&|$)/.test(location.search)) return;      // 自動の確かめ（前からある点検の道具）は、?tut=1 を付けた時だけ
+    if (C.REC || /[?&]rec=1(&|$)/.test(location.search) || INV.u || d.tutDone) return;      // 配信・録画用と、招待で来た人には出さない
+    if (!d.tut) {
+      if (d.opened || tutGames()) { d.tutDone = 1; tutSave(); return; }      // 前から遊んでいる人は、すぐ「済み」
+      d.tut = {}; tutSave();
+    }
+    tutStart();
+  }
+  function tutStart() {
+    var e = document.createElement('div'); e.id = 'tut';
+    e.innerHTML = '<i class="tut-ring" hidden></i><div class="tut-tip" hidden><span class="tut-hand">👆</span><div class="tut-box"><p class="tut-msg"></p><button class="btn sm pri tut-next" data-a="tutNext">つぎへ ›</button></div></div><button class="tut-quit" data-a="tutQuit" hidden>案内をやめる</button>';
+    document.body.appendChild(e);
+    TUT.on = true; TUT.el = e; TUT.key = ''; TUT.msg = null; TUT.part = 0; TUT.size = ''; TUT.node = null; TUT.end = 0;
+    TUT.timer = setInterval(tutTick, 150);      // 画面の回転・巻き・描き直しを追いかける
+    document.addEventListener('pointerdown', tutPress, true);
+    tutTick();
+  }
+  function tutStop() {
+    clearInterval(TUT.timer); TUT.on = false; TUT.end = 0;
+    document.removeEventListener('pointerdown', tutPress, true);
+    if (TUT.el && TUT.el.parentNode) TUT.el.parentNode.removeChild(TUT.el);
+    TUT.el = null;
+  }
+  function tutFinish() { S.data.tutDone = 1; delete S.data.tut; S.save(); }
+  // ボタンが押された後（document の click から）
+  function tutClick(an) {
+    if (!TUT.on) return;
+    if ((an === 'auto' || an === 'autoGo' || an === 'capAuto') && S.data.tut && S.deck().cards.length === R.deckSize) S.data.tut.a = 1, S.save();
+    setTimeout(tutTick, 30);
+  }
+  function tutPress() { if (TUT.end && Date.now() - TUT.end > 300) tutStop(); }      // 最後の言葉は、どこを押しても消える（ボタンでない所でも）
+  function tutNextPart() { TUT.part++; tutTick(); }
+  // いまの面で指す所を1つ決める。null = 静かに待つ。返す物 = { key, el, msg, next: 「つぎへ」を出す }
+  function tutTarget() {
+    var st = S.data.tut || (S.data.tut = {}), q = function (s, root) { return (root || document).querySelector(s); };
+    var at = function (key, el, msg, next) { return el ? { key: key, el: el, msg: msg, next: !!next } : null; };
+    var nav2 = function (v, msg) { return at('nav-' + v, q('.nav button[data-v=' + v + ']'), msg); };
+    var lyr = q('#lyrp');
+    if ($('ttl0') || $('sssq') || (lyr && !lyr.hidden) || $('volp')) return null;
+    if (!ov2.hidden) {
+      if (B && q('.tutfg', ov2)) return B && { key: 'guide', el: q('.btn[data-a=close2]', ov2), msg: '「はじめる」を押そう', low: true };      // 言葉は下に（上は読んでほしい決まり）
+      var big = q('#bigflip', ov2);
+      if (!big || !OP || st.c) return null;
+      // 札を大きく開いた面: 裏返す → 曲 → 歌詞 → とじる
+      var on = !!q('.flip.on', big), amp = q('.card.bkf .amp', big), lb = q('.cdrow [data-a=lyric], .cdrow a.lyr', ov2);
+      if (!on && TUT.part === 0) return at('flip', q('.cdrow [data-a=flipBtn]', ov2), '「裏返す」を押すと、曲の紹介が出ます');
+      if (TUT.part === 0 && !amp) TUT.part = 1;
+      if (TUT.part === 1 && !lb) TUT.part = 2;
+      if (TUT.part === 0) return at('amp', amp, 'ここで曲が聴けます（Apple Music）', true);
+      if (TUT.part === 1) return at('lyric', lb, 'ここで歌詞が見られます', true);
+      TUT.seen = 1;
+      return at('cardx', q('.cdrow [data-a=close2]', ov2), '「とじる」を押そう');
+    }
+    if (TUT.seen) { TUT.seen = 0; st.c = 1; S.save(); }      // 札の裏を最後まで案内して、とじた
+    TUT.part = 0;
+    if (B) {
+      if (ov.hidden) {
+        if (tutGames()) return null;      // 2戦目からは指さない
+        var go0 = q('button[data-a=go]:not([disabled])', bt), om = q('button[data-a=omakase]:not([disabled])', bt), first = B.st.turn <= 1;
+        if (go0) return at('go', go0, first ? '「決定」を押して、札を出そう' : '');
+        return at('omakase', om, first ? '「おまかせ」を押すと、札と置き場所が決まります' : '');
+      }
+      if (!q('.result', ov)) return null;
+      if (q('.rwpk2 .rwb:not([disabled])', ov)) return at('bag', q('.rwpk2 .rwbs', ov), '袋を1つえらぼう');
+      if (q('.rwtop.pkwait', ov)) return null;      // 袋が開いている途中
+      return at('topack', q('.rbar [data-a=endTo][data-v=pack]', ov), '「パックへ」を押そう');
+    }
+    if (!ov.hidden) {
+      if (q('.open-stage[data-a=next]', ov)) return at('reveal', q('.rvinfo .cnt', ov), OP && OP.i === 0 ? '画面を押すと、次の札が出ます' : '');      // 言葉は1枚目だけ（札の下の印を隠さない）
+      if (!q('.sum', ov)) return null;
+      if (!st.c && !tutGames()) {
+        var cards = Array.prototype.slice.call(ov.querySelectorAll('.sum .cw[data-a=card]'));
+        var good = cards.filter(function (c) { var df = defOf(c.getAttribute('data-v')); return df.apple && C.lyricBtn(df); })[0];
+        return at('card', good || cards[0], '札を押すと、裏が見られます');
+      }
+      return at('todeck', q('.sum2 [data-a=closeTo][data-v=deck]', ov), '「デッキを組む」を押そう');
+    }
+    // ふだんの面（パック・図鑑・デッキ・対戦 …）
+    if (tutGames()) return view === 'pack' ? at('end', q('.btn[data-a=open]', main), S.data.packs.left > 0 ? 'もう1パック開けられます。案内はここまで。あとは自由に遊んでね' : '案内はここまで。あとは自由に遊んでね') : nav2('pack', '下の「パック」を押そう');
+    if (!S.data.opened) return view === 'pack' ? at('open', q('.btn[data-a=open]', main), 'まずはここを押して、パックを開けよう') : nav2('pack', '下の「パック」を押そう');
+    var full = S.deck().cards.length === R.deckSize;
+    if (view === 'vs') {
+      var cpu = function (s) { return Array.prototype.filter.call(main.querySelectorAll(s), function (b) { return /^\d+$/.test(b.getAttribute('data-v')); })[0]; };      // 留守番・対人の相手は指さない（コンピューターだけ）
+      var opp = cpu('.opp.t-same [data-a=fight]') || cpu('.opp.t-down [data-a=fight]');      // 同じ強さの相手（はじめての1パックで勝率67%。tests/tut_winrate.py）
+      return opp ? at('fight', opp, 'まずはこの相手と戦ってみよう') : nav2('deck', '下の「デッキ」を押そう');
+    }
+    if (view === 'deck' && (!st.a || !full)) return at('auto', q('[data-a=auto]', main), 'おまかせを押すと、5枚が並びます');
+    return st.a && full ? nav2('vs', '下の「対戦」を押そう') : nav2('deck', '下の「デッキ」を押そう');
+  }
+  function tutTick() {
+    if (!TUT.on) return;
+    if (S.data.tutDone && !TUT.end) { tutStop(); return; }      // ほかの端末で済んでいた（記録をそろえた）
+    var e = TUT.el, ring = e.firstChild, tip = e.children[1], quit = e.children[2], g = TUT.end ? null : tutTarget();
+    if (TUT.end) {
+      var eb = main.querySelector('.btn[data-a=open]');
+      if (Date.now() - TUT.end > 12000 || view !== 'pack' || !ov.hidden || !ov2.hidden || B || !eb) { tutStop(); return; }
+      g = { key: 'end', el: eb, msg: TUT.endMsg, next: false };
+    }
+    quit.hidden = !!TUT.end || !!$('ttl0');
+    if (!g || !g.el.getClientRects().length) { ring.hidden = tip.hidden = true; TUT.key = ''; tutQuitPlace(quit, null); return; }
+    var fresh = g.key !== TUT.key;
+    if (fresh) TUT.key = g.key;
+    if (fresh || (g.el !== TUT.node && !g.el.closest('.nav, .rbar, .dock'))) { TUT.node = g.el; TUT.t = Date.now(); }      // 段が変わった時と、押す所が描き直された時（相手の入れ替えなど）
+    var size = window.innerWidth + 'x' + window.innerHeight;
+    if (size !== TUT.size) { TUT.size = size; TUT.t = Date.now(); }      // 画面を回した時も、もう一度見える所まで送る
+    if (Date.now() - TUT.t < 1200) tutShow(g.el);      // 段が変わった直後だけ、押す所が見える所まで送る（その後は、遊ぶ人の巻きに逆らわない）
+    if (g.key === 'end' && !TUT.end) { TUT.end = Date.now(); TUT.endMsg = g.msg; tutFinish(); quit.hidden = true; }      // 最後の言葉を出した時点で「済み」
+    var r = g.el.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, P = 5;
+    ring.hidden = false;
+    ring.style.cssText = 'left:' + (r.left - P) + 'px;top:' + (r.top - P) + 'px;width:' + (r.width + P * 2) + 'px;height:' + (r.height + P * 2) + 'px';
+    var box = tip.children[1], msg = box.firstChild, hand = tip.firstChild;
+    if (TUT.msg !== g.msg) { TUT.msg = g.msg; msg.textContent = g.msg; }      // 変わった時だけ書く（英語の置きかえと取り合わないように）
+    box.hidden = !g.msg; box.lastChild.hidden = !g.next;
+    tip.hidden = false; tip.style.left = '0px'; tip.style.top = '0px';
+    var tw = tip.offsetWidth, th = tip.offsetHeight, above = r.top - th - 10 >= 4, below = r.bottom + th + 10 <= vh - 4;
+    if (g.low && below) above = false;
+    var up = above || !below;      // 指は、言葉が上なら下向き・下なら上向き
+    var x = Math.max(8, Math.min(vw - tw - 8, r.left + r.width / 2 - tw / 2)), y = above ? r.top - th - 8 : (below ? r.bottom + 8 : Math.max(4, Math.min(vh - th - 4, r.top + 8)));
+    y = Math.max(4, Math.min(vh - th - 4, y));      // 押す所が画面の外へ巻かれても、言葉は端に残して指で向きを示す
+    tip.className = 'tut-tip' + (up ? ' up' : ' down');
+    hand.textContent = up ? '👇' : '👆';
+    hand.style.marginLeft = Math.max(0, Math.min(tw - 40, r.left + r.width / 2 - x - 20)) + 'px';
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    tutQuitPlace(quit, r);
+  }
+  // 押す所が、画面の外や下の帯（下の5つのボタン・結果の面の帯）に隠れていたら、見える所まで送る
+  function tutShow(el) {
+    if (el.closest('.nav, .rbar, .dock')) return;
+    var r = el.getBoundingClientRect(), top = 4, bot = window.innerHeight - 4, f;
+    if (!ov2.hidden) { /* 重ねた面は画面ぜんたい */ }
+    else if (!ov.hidden) { f = ov.querySelector('.rbar'); if (f) bot = f.getBoundingClientRect().top - 4; }
+    else if (!B) { f = document.querySelector('.hd'); if (f) top = Math.max(top, f.getBoundingClientRect().bottom); f = document.querySelector('.nav'); if (f) bot = f.getBoundingClientRect().top - 4; }
+    if (r.top < top || r.bottom > bot) el.scrollIntoView({ block: 'center' });
+  }
+  // 「案内をやめる」は、押す物にかぶらない所を選んで出す（上の端・下の端にいて空いていれば動かさない）
+  function tutQuitPlace(q, r) {
+    if (q.hidden) return;
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight, w = q.offsetWidth, h = q.offsetHeight, nv = document.querySelector('.nav'), low = vh - h - 4;
+    if (nv && ov.hidden && ov2.hidden && !B) low = nv.getBoundingClientRect().top - h - 4;
+    var tb = TUT.el.children[1], tr = tb.hidden ? null : tb.getBoundingClientRect();
+    var over = function (x, y, o) { return o && x < o.right + 6 && x + w > o.left - 6 && y < o.bottom + 6 && y + h > o.top - 6; };
+    var busy = function (x, y) {      // その点で、いちばん上に見えているのが押す物か
+      var n = document.elementsFromPoint(x, y).filter(function (e) { return !TUT.el.contains(e); })[0], b = n && n.closest && n.closest('button, a, input, iframe, [data-a]');
+      if (!b) return false;
+      var br = b.getBoundingClientRect(); return br.width * br.height < vw * vh * 0.2;      // 画面ぜんたいの「押すと次へ」の面は、数えない
+    };
+    var free = function (x, y) {      // 10px おきに調べる（小さい ✕ を見落とさないように）
+      if (x < 0 || y < 0 || y + h > vh || over(x, y, r) || over(x, y, tr)) return false;
+      var xs = [w - 1], ys = [1, h / 2, h - 1];
+      for (var dx = 1; dx < w - 1; dx += 10) xs.push(dx);
+      return !xs.some(function (px) { return ys.some(function (py) { return busy(x + px, y + py); }); });
+    };
+    var was = parseFloat(q.style.top);
+    if (q.style.left && (was === 2 || was === low) && free(parseFloat(q.style.left), was)) return;
+    var cols = [(vw - w) / 2, 4, vw - w - 4], rows = [2, low], best = null;
+    for (var y = 30; y < low; y += 24) rows.push(y);
+    for (var a = 0; !best && a < rows.length; a++) for (var c = 0; !best && c < 3; c++) { var x = cols[a < 2 ? c : (c + 1) % 3]; if (free(x, rows[a])) best = [x, rows[a]]; }      // 途中の高さでは、まん中より左右の端を先に
+    if (!best) best = [cols[0], 2];
+    q.style.left = best[0] + 'px'; q.style.top = best[1] + 'px';
+  }
+
   function init() {
     main = $('main'); ov = $('ov'); ov2 = $('ov2'); bt = $('bt');
     $('defs').innerHTML = C.defs;
@@ -3841,6 +4019,7 @@
     var bgm = /[?&]bg=(\d)/.exec(location.search); if (bgm) document.body.classList.add('bg' + bgm[1]);
     nav('pack');
     if (wazaOn()) wazaInit(); else titleScreen();      // 見本の面（waza=1）の時は、最初の絵は出さない
+    if (!wazaOn()) tutInit();      // 12/25: 初めての人の道案内
     if (trialNew) setTimeout(function () { toast('お試しデッキを入れました', 'デッキの面に3つあります。必殺技は対戦でめくった時に出ます', false, 0, true); }, 1200);
     setTimeout(fbCheck, 2500);      // ご意見箱のお礼が届いていれば受け取る（最初の画面はふだん出ないので、開いた時に見る）
     setTimeout(mtStart, 1500);      // 効き目メーター（どの入口から来たかを、名前なしで1回だけ書く）

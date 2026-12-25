@@ -110,6 +110,7 @@
     if ((od.refGot || 0) > (m.refGot || 0)) m.refGot = od.refGot;
     if (od.refBy && !m.refBy) m.refBy = od.refBy;
     if (od.refTitle) m.refTitle = true;
+    if (od.tutDone) m.tutDone = od.tutDone;      // 12/25: 道案内は、どちらかの端末で済んでいれば済み
     if (od.fbGot) { m.fbGot = m.fbGot || {}; Object.keys(od.fbGot).forEach(function (k) { if (!m.fbGot[k]) m.fbGot[k] = od.fbGot[k]; }); }
     if (od.stamp && (!m.stamp || (od.stamp.days || 0) > (m.stamp.days || 0))) m.stamp = JSON.parse(JSON.stringify(od.stamp));
     if (od.sets) { m.sets = m.sets || {}; Object.keys(od.sets).forEach(function (k) { if (od.sets[k]) m.sets[k] = od.sets[k]; }); }
