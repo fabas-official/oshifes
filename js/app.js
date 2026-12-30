@@ -438,12 +438,24 @@
       h += fxHtml(OP.res.reduce(function (a, r) { var fr = stackFx(r).fxRar; return ORDER.indexOf(fr) > ORDER.indexOf(a) ? fr : a; }, 'N'), 'over');
     }
     ov.innerHTML = h; OP.i = 99;
+    sumClear(z);
     if (nNew && !OP.zk) {            // はじめての札の分だけ、図鑑の数字を1つずつ増やして見せる
       OP.zk = 1; var zb = $('zkN'), zt = setInterval(function () {
         if (!zb.isConnected || zNow >= zEnd) { clearInterval(zt); return; }
         zNow++; zb.textContent = zNow; zb.classList.remove('tick'); void zb.offsetWidth; zb.classList.add('tick');
       }, 260);
     }
+  }
+
+  // 12/25: 背の低いパソコンでは、下に止まるボタンの帯が図鑑の数にかぶる → かぶる分だけ札を小さくする（小さくても元の 3/4 まで）
+  function sumClear(z) {
+    var zk = $('zkN'), bar = ov.querySelector('.sumact:not(.sum2)'), sum = ov.querySelector('.sum');
+    if (window.innerWidth < 900 || !zk || !bar || !sum) return;
+    var over = zk.parentNode.getBoundingClientRect().bottom - bar.getBoundingClientRect().top - 2;
+    if (over <= 0) return;
+    var z2 = Math.max(z * 0.75, z - over / 372), cols = sumFit().cols;
+    Array.prototype.forEach.call(sum.querySelectorAll('.card'), function (c) { c.style.zoom = z2.toFixed(3); });
+    sum.style.maxWidth = Math.ceil(cols * 260 * z2 + (cols - 1) * 12 + 2) + 'px';
   }
 
   // パックの面の、プレゼントの1行（次のパックに付く約束と、遊んだ日数の次の約束）
@@ -2197,13 +2209,20 @@
   // 12/06 内田さん「スマホで対戦…自分のカードを置いた場所が見えない」: スマホの縦はアドレスバーの分だけ背が低く、
   //   ステージの下半分（自分の札の列と「ここに置く」）が下の手札の枠の裏に入っていた。
   //   縦の時は、上の部分（相手・ステージ）を手札の枠の上にちょうど収まる大きさへ縮める（形は変えない）。
+  // 12/25: 背の低いパソコン（1366x768 など）の横並びでも、手札の帯が置いた札に重なったので、同じ縮め方を使う
   function fitPortrait(bt, dk, row) {
     var bin = bt.querySelector('.bin'), stg = bt.querySelector('.stages');
     if (!bin || !stg) return;
-    bin.style.zoom = '';
-    if (row || !dk) return;
+    bin.style.zoom = ''; bin.style.maxWidth = '';
+    if (!dk) return;
     var need = stg.getBoundingClientRect().bottom + bt.scrollTop + 6, avail = window.innerHeight - dk.offsetHeight;
-    if (need > avail) { bin.style.zoom = Math.max(0.6, avail / need).toFixed(3); bt.scrollTop = 0; }
+    var z = need > avail ? Math.max(0.6, avail / need) : 1;
+    if (row) {      // 12/25: 同じ画面の大きさの間は、いちばん小さい倍率のまま（選ぶたびに盤が伸び縮みしないように）。横幅は縮めない
+      var size = window.innerWidth + 'x' + window.innerHeight;
+      if (B.fitAt === size) z = Math.min(z, B.fitZ); B.fitAt = size; B.fitZ = z;
+      if (z < 1) bin.style.maxWidth = Math.round(parseFloat(bt.style.getPropertyValue('--bw')) / z) + 'px';
+    }
+    if (z < 1) { bin.style.zoom = z.toFixed(3); bt.scrollTop = 0; }
   }
   function zoneHtml(rows, side, s, zz, place) {
     return rows.map(function (r, j) {
@@ -2393,7 +2412,7 @@
     var what = { up: 'この札を出したステージの、自分の合計が上がります。', team: 'ファンみんなで盛り上げて、この札を出したステージの、自分の合計が上がります。', down: 'この札を出したステージの、相手の合計を下げます（0より下にはなりません）。', steal: 'この札を出したステージで、相手の合計からうばって、自分の合計に足します。' }[sk.type] ||
       { dodge: '守りの技。このステージに相手の「下げる・うばう」が来た時に、無かった事にします。', block: '守りの技。このステージに相手の「下げる・うばう」が来た時に、半分にします。', reflect: '守りの技。このステージに相手の「下げる・うばう」が来た時に、そのまま相手に返します。' }[sk.g];
     return '<div class="pn skinfo"><h3>必殺技「' + esc(sk.name) + '」</h3><p>' + what + '</p><div class="skgrow">' + rows + '</div>' +
-      '<p class="mu">' + (guard ? '相手の技が来た時に抽選します。' : '札をめくった時に抽選します。') + '1つのステージで出るのは、1人1回までです。同じ札を重ねるほど、出やすく・強くなります。</p><p class="sknote">試し版の間は、ランキングと対人戦には記録しません。</p></div>';
+      '<p class="mu">' + (guard ? '相手の技が来た時に抽選します。' : '札をめくった時に抽選します。') + '1つのステージで出るのは、1人1回までです。同じ札を重ねるほど、出やすく・強くなります。</p></div>';      // 12/25: 「試し版の間は記録しません」を消した（必殺技は公開の版でも有効で、記録も止めていない）
   }
   function breakdown(s) {
     var st = B.st, g = st.stages[s], sc = E.stageScore(st, s, true);
@@ -2959,15 +2978,26 @@
   function mtSend(m, o, done) {      // 届いた時だけ done（端末の覚えを進める）。届かなければ、次に開いた時・次の対戦の後にもう一度
     try { Online.meter(o).then(function () { done(); mtSet(m); }, function () { /* 数えられなくても遊びは止めない */ }); } catch (e) { /* 同じ */ }
   }
-  function mtStart() {      // ゲームを開いた時に1回
+  // 2026-12-30: リンクの下見ロボットが「来た」に混ざっていた（画面を1度も押していない）ので、1回でも押されるまで送らない。開く前から見張る
+  var MT_TOUCH = { done: false, then: null }, MT_EV = ['pointerdown', 'keydown', 'touchstart'];
+  function mtOnTouch() {
+    MT_TOUCH.done = true; MT_EV.forEach(function (n) { window.removeEventListener(n, mtOnTouch, true); });
+    var f = MT_TOUCH.then; MT_TOUCH.then = null; if (f) f();
+  }
+  MT_EV.forEach(function (n) { window.addEventListener(n, mtOnTouch, { capture: true, passive: true }); });
+  function mtStart() {      // ゲームを開いて1.5秒後に1回
     if (!netOn() || wazaOn()) return;
     var m = mtGet();
     if (!m) {
       var d = S.data, r = d.rec || {}, played = (d.opened || 0) > 0 || ((r.win || 0) + (r.lose || 0) + (r.draw || 0)) > 0 || (d.days || 1) > 1;
       m = { s: played ? 'old' : MT_SRC, t: Date.now(), ok: 0, n: 0, b: 0, g: '' }; mtSet(m);
     }
-    if (!m.ok) mtSend(m, { t: m.t, s: m.s, l: (window.I18N && I18N.lang) === 'en' ? 'en' : 'ja', d: /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 'sp' : 'pc' }, function () { m.ok = 1; });
-    else mtBattle();      // 前に届かなかった分があれば、ここで書く
+    if (m.ok) { mtBattle(); return; }      // 前に届かなかった分があれば、ここで書く
+    var come = function () {      // 2026-12-30: 「来た」の1行。先に押されていれば今（開いて1.5秒後）、まだなら最初に押された時
+      var now = mtGet() || m; if (now.ok) return;      // 待っている間に、ほかのタブが送っていたら送らない
+      mtSend(now, { t: now.t, s: now.s, l: (window.I18N && I18N.lang) === 'en' ? 'en' : 'ja', d: /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 'sp' : 'pc' }, function () { now.ok = 1; });
+    };
+    if (MT_TOUCH.done) come(); else MT_TOUCH.then = come;
   }
   function mtBattle() {      // 対戦が1つ終わるたびに呼ぶ。書くのは 1・3・10・30・100 戦目をこえた時だけ（置き場を混ませない）
     if (!netOn()) return; var m = mtGet(); if (!m || !m.ok) return;
@@ -3912,11 +3942,9 @@
     if (!ov.hidden) {
       if (q('.open-stage[data-a=next]', ov)) return at('reveal', q('.rvinfo .cnt', ov), OP && OP.i === 0 ? '画面を押すと、次の札が出ます' : '');      // 言葉は1枚目だけ（札の下の印を隠さない）
       if (!q('.sum', ov)) return null;
-      if (!st.c && !tutGames()) {
-        var cards = Array.prototype.slice.call(ov.querySelectorAll('.sum .cw[data-a=card]'));
-        var good = cards.filter(function (c) { var df = defOf(c.getAttribute('data-v')); return df.apple && C.lyricBtn(df); })[0];
-        return at('card', good || cards[0], '札を押すと、裏が見られます');
-      }
+      // 2026-12-30: 初戦までに押す回数が多かった（約27回）ので、札の裏の案内は必ず通る道から外し、まとめの面の近道をじかに指す。札を押せば今までどおり裏返せて、裏の案内も出る
+      var near = q('button[data-a=autoGo]', ov);      // デッキがもう5枚の人には無い → 下の「デッキを組む」
+      if (near) return at('autogo', near, (window.I18N && I18N.lang) === 'en' ? 'Tap here to line up 5 cards and battle\nTap a card to read its back' : 'ここを押すと、5枚そろって対戦へ\n札を押すと裏が読めます');      // 英語はここに直接書く（i18n.js の言いかえ表には無い言葉のため）
       return at('todeck', q('.sum2 [data-a=closeTo][data-v=deck]', ov), '「デッキを組む」を押そう');
     }
     // ふだんの面（パック・図鑑・デッキ・対戦 …）
