@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年賀状が一通、届いています｜うっちーP</title>
+<meta name="description" content="昨年、来てくれたあなたへ。封をあけると、年賀状が出てきます。">
+<meta name="theme-color" content="#fbf7ee">
+<link rel="canonical" href="https://fabas-official.github.io/oshifes/nenga/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fabas-official.github.io/oshifes/nenga/">
+<meta property="og:title" content="年賀状が一通、届いています">
+<meta property="og:description" content="昨年、来てくれたあなたへ。封をあけてみてください。">
+<meta property="og:image" content="https://fabas-official.github.io/oshifes/nenga/img/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%8D%3C/text%3E%3C/svg%3E">
+<style>
+/* 2027-01-01 年賀状のページ（2026-12-25 作成）。元日より前は開かない。外の読み込みなし・記録なし（入力も登録も無い） */
+:root{--paper:#fbf7ee;--ink:#543e34;--soft:#7a6257;--red:#cc3034;--green:#348054;--gold:#d6aa54;--line:#e8dcc4}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{min-height:100vh;min-height:100svh;background:radial-gradient(120% 70% at 50% 0,#fffdf8 0,var(--paper) 60%,#f6eedd 100%) fixed;color:var(--ink);font-family:"Klee One","Klee","UD Digi Kyokasho N-R","UD Digi Kyokasho NP-R","Hiragino Maru Gothic ProN","Yu Mincho","YuMincho",serif;line-height:1.9;text-align:center;word-break:auto-phrase;text-wrap:pretty;-webkit-text-size-adjust:100%;overflow-x:hidden}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.holly{position:fixed;width:min(27vw,170px);z-index:1;pointer-events:none}
+.holly.tl{left:-6px;top:-6px}.holly.br{right:-6px;bottom:-6px;transform:rotate(180deg)}
+main{position:relative;z-index:2;max-width:640px;margin:0 auto;padding:max(40px,7vh) 20px 90px}
+.title{display:block;width:min(70vw,440px);height:auto;margin:26px auto 10px}
+h1{font-size:clamp(20px,5.4vw,27px);font-weight:600;margin:.2em 0 .1em;letter-spacing:.03em}
+p{margin:.5em 0}
+.mu{color:var(--soft);font-size:15px}
+section[hidden]{display:none}
+section{animation:in .7s ease both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+button,.btn{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,.btn:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+/* 封筒 */
+.env{position:relative;display:block;width:min(84vw,430px);aspect-ratio:3/2;margin:58px auto 22px;border:0;padding:0;background:none;perspective:1100px;filter:drop-shadow(0 14px 22px rgba(120,90,60,.22));animation:sway 4.5s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-1.1deg)}50%{transform:rotate(1.1deg) translateY(-4px)}}
+.env .back{position:absolute;inset:0;border-radius:10px;background:#ecd9b6}
+.env .peek{position:absolute;left:9%;right:9%;top:7%;height:86%;border-radius:8px;background:#fffdf7;border:3px solid var(--red);box-shadow:inset 0 0 0 5px #fffdf7,inset 0 0 0 6px var(--gold);transition:transform .9s cubic-bezier(.2,.8,.25,1) .45s;display:flex;justify-content:center;padding-top:7%}
+.env .peek img{width:78%;height:auto;align-self:flex-start}
+.env .front{position:absolute;inset:0;border-radius:10px;background:linear-gradient(180deg,#fdf3df,#f6e6c8);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%)}
+.env .front::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom right,transparent 49.7%,rgba(150,115,70,.28) 50%,transparent 50.4%) left bottom/50% 100% no-repeat,linear-gradient(to bottom left,transparent 49.7%,rgba(150,115,70,.28) 50%,transparent 50.4%) right bottom/50% 100% no-repeat;opacity:.55}
+.env .flap{position:absolute;left:0;right:0;top:0;height:62%;transform-origin:50% 0;transition:transform .65s ease,opacity .2s linear .4s;background:linear-gradient(180deg,#fbeed4,#efdcb6);clip-path:polygon(0 0,100% 0,54% 96%,50% 100%,46% 96%);border-radius:10px 10px 0 0}
+.env .seal{position:absolute;left:50%;top:57%;width:18%;aspect-ratio:1;margin:-9% 0 0 -9%;border-radius:47% 53% 50% 50%/52% 48% 54% 46%;background:radial-gradient(circle at 36% 30%,#ec6a62,#c62c31 58%,#9f1d24);box-shadow:0 3px 6px rgba(120,30,30,.38),inset 0 0 0 5px rgba(255,255,255,.13);display:grid;place-items:center;transition:transform .35s ease,opacity .35s ease}
+.env .seal svg{width:56%;height:56%}
+.env.open{animation:none;cursor:default}
+.env.open .seal{transform:scale(1.25);opacity:0}
+.env.open .flap{transform:rotateX(178deg);opacity:.0}
+.env.open .peek{transform:translateY(-27%)}
+.hint{display:inline-block;margin-top:2px;padding:.35em 1.4em;border-radius:99px;border:0;background:var(--red);color:#fff;font-size:17px;letter-spacing:.06em}
+
+/* カード */
+.card{display:block;width:min(88vw,470px);height:auto;margin:4px auto 18px;border-radius:10px;box-shadow:0 16px 34px rgba(120,90,60,.24);animation:rise 1s cubic-bezier(.2,.8,.25,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(60px) scale(.86) rotate(-2deg)}to{opacity:1;transform:none}}
+.letter{max-width:470px;margin:0 auto;font-size:clamp(16px,4.3vw,17.5px);text-align:left;padding:4px 10px}
+.letter p{margin:.7em 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px 0 6px}
+.btn{display:inline-block;padding:.5em 1.3em;border-radius:99px;border:2px solid var(--line);background:rgba(255,255,255,.86);text-decoration:none;color:var(--ink);font-size:15.5px;white-space:nowrap}
+.btn.go{background:var(--green);border-color:var(--green);color:#fff}
+
+/* 小さなプレゼント */
+.gift{max-width:470px;margin:34px auto 0;border-radius:18px;border:2px dashed #dcc59a;background:rgba(255,255,255,.72);text-align:left}
+.gift summary{list-style:none;cursor:pointer;padding:15px 20px;font-size:16.5px;text-align:center}
+.gift summary::-webkit-details-marker{display:none}
+.gift summary::after{content:"（あける）";color:var(--soft);font-size:14px}
+html[lang=en] .gift summary::after{content:" (open)"}
+html .gift[open] summary::after{content:""}
+.gift .in{padding:0 18px 20px;font-size:16px}
+.code{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 10px;padding:10px;border-radius:12px;background:#fff7e2}
+.code b{font:700 clamp(20px,6vw,25px)/1.2 Georgia,"Times New Roman",serif;letter-spacing:.12em;color:var(--red);user-select:all}
+.code button{flex:none;white-space:nowrap;padding:.25em .9em;border-radius:99px;border:2px solid var(--gold);background:#fff;font-size:14.5px}
+.tiny{font-size:13px;color:var(--soft);line-height:1.75}
+footer{margin-top:44px;font-size:13px;color:var(--soft);line-height:1.9}
+footer a,.lang{color:var(--soft)}
+.lang{background:none;border:0;text-decoration:underline;font-size:13px;padding:4px 8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#snow{display:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<img class="holly tl" src="img/kado.png" alt=""><img class="holly br" src="img/kado.png" alt="">
+<main>
+  <section id="s1">
+    <img class="title" id="title" src="img/title.png" alt="あけましておめでとうございます" width="900" height="54">
+    <h1 data-t="h1">年賀状が一通、<br>届いています。</h1>
+    <button class="env" id="env" type="button" aria-label="封筒をあける">
+      <span class="back"></span>
+      <span class="peek"><img id="peek" src="img/title.png" alt=""></span>
+      <span class="front"></span>
+      <span class="flap"></span>
+      <span class="seal"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" fill-opacity=".9" d="M12 2.4a3.7 3.7 0 0 1 3.6 4.6 3.7 3.7 0 0 1 4.9 5.2 3.7 3.7 0 0 1-3.1 1.9 3.7 3.7 0 0 1-2.9 6.2 3.7 3.7 0 0 1-2.5-1.5 3.7 3.7 0 0 1-2.5 1.5 3.7 3.7 0 0 1-2.9-6.2 3.7 3.7 0 0 1-3.1-1.9A3.7 3.7 0 0 1 8.4 7 3.7 3.7 0 0 1 12 2.4z"/><circle cx="12" cy="12" r="2" fill="#c62c31"/></svg></span>
+    </button>
+    <button class="hint" id="open" type="button" data-t="open">封をあける</button>
+  </section>
+
+  <section id="s3" hidden>
+    <img class="card" id="card" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="1080" height="1350">
+    <div class="letter" id="letter"></div>
+    <div class="row"><a class="btn" id="save" href="#" download data-t="save">年賀状を保存する</a></div>
+
+    <details class="gift">
+      <summary data-t="g0">🧧 お年玉も、入れておきました</summary>
+      <div class="in" id="gift"></div>
+    </details>
+  </section>
+
+  <footer>
+    <p><span data-t="by">うっちーP（音楽グループ Fabas）より</span><br><a href="https://fabas-official.github.io/" data-t="site">Fabas の公式サイト</a></p>
+    <p data-t="ai">絵は生成AIで描き、色鉛筆ふうに仕上げました。</p>
+    <button class="lang" id="lang" type="button">English</button>
+  </footer>
+</main>
+<script>
+(function () {
+  'use strict';
+  var T = {
+    ja: {
+      title: '年賀状が一通、届いています｜うっちーP', head: 'あけましておめでとうございます', wait: '年賀状は、元日に<br>ひらきます。', wait2: '1月1日に、また来てくださいね。',
+      h1: '年賀状が一通、<br>届いています。', open: '封をあける',
+      save: '年賀状を保存する', g0: '🧧 お年玉も、入れておきました', g1: '🎁 小さなプレゼントも、入れておきました', by: 'うっちーP（音楽グループ Fabas）より', site: 'Fabas の公式サイト', ai: '絵は生成AIで描き、色鉛筆ふうに仕上げました。', lang: 'English',
+      la: '<p>来てくださったあなたへ。</p><p>昨年は、ここをのぞいてくださって、ありがとうございました。1回だけの方も、いつもの方も、そっと見ていてくださった方も、来てくださったことが、うれしかったです。</p><p>寒いので、あたたかくして、よいお正月をお過ごしください。今年も、どうぞよろしくお願いします。</p>',
+      alt: { a: '赤い着物の女の子の年賀状' },
+      gift: '<p>個人で作ったゲーム「推しフェス おはこカードバトル」で使える、お年玉です。ヒット曲がカードになっています。</p><p>ゲームの中の「🎁 プレゼントコードを入れる」に、この合言葉を入れてください。SSR のカード1枚と、パックの券3枚、メダル2,027枚がもらえます。</p><div class="code"><b>OTOSHIDAMA</b><button type="button" id="copy">コピー</button></div><p>1月15日まで使えます。お正月のひまつぶしに、もしよろしかったら。</p><div class="row"><a class="btn go" href="../?s=oto">ゲームをのぞいてみる</a></div><p class="tiny">無料・登録なし。合言葉は1人1回です。非公式のファンメイドで、歌手・レコード会社の公認ではありません。</p>',
+      gift2: '<p>個人で作ったゲーム「推しフェス おはこカードバトル」で使える合言葉です。ヒット曲がカードになっています。</p><p>ゲームの中の「🎁 プレゼントコードを入れる」に入れると、いちばん上のランク（SSSR）のカード1枚と、パックの券3枚、メダル5,000枚がもらえます。</p><div class="code"><b>OHAKO</b><button type="button" id="copy">コピー</button></div><div class="row"><a class="btn go" href="../?s=oto">ゲームをのぞいてみる</a></div><p class="tiny">3月31日まで。無料・登録なし。非公式のファンメイドで、歌手・レコード会社の公認ではありません。</p>',
+      copied: 'コピーしました'
+    },
+    en: {
+      title: 'A New Year card is waiting for you | Uchi-P', head: 'Happy New Year', wait: 'This card opens<br>on New Year’s Day.', wait2: 'Please come back on January 1.',
+      h1: 'A card is waiting for you.', open: 'Open the envelope',
+      save: 'Save the card', g0: '🧧 There is a New Year gift inside, too', g1: '🎁 There is a little gift inside, too', by: 'From Uchi-P (music group Fabas)', site: 'Fabas official site', ai: 'The pictures were made with generative AI and finished in a colored-pencil style.', lang: '日本語',
+      la: '<p>To you, who came to visit.</p><p>Thank you for looking in here last year. Whether it was once, many times, or just a quiet peek, I was happy you came.</p><p>Stay warm, and have a lovely start to the year. I hope to see you again in 2027.</p>',
+      alt: { a: 'New Year card: a girl in a red kimono' },
+      gift: '<p>In Japan, children receive a little gift called “otoshidama” at New Year. This one is for “Oshi Fes”, a small indie game I made, where Japanese hit songs become cards.</p><p>Tap the 🎁 gift code button in the game and enter this code. You will get one SSR card, three pack tickets and 2,027 medals.</p><div class="code"><b>OTOSHIDAMA</b><button type="button" id="copy">Copy</button></div><p>It works until January 15 (Japan time).</p><div class="row"><a class="btn go" href="../?lang=en&amp;s=oto">Take a look at the game</a></div><p class="tiny">Free, no sign-up, one use per person. It is an unofficial fan-made game, not endorsed by the artists or labels. Song titles stay in Japanese.</p>',
+      gift2: '<p>This is a gift code for “Oshi Fes”, a small indie game I made, where Japanese hit songs become cards.</p><p>Tap the 🎁 gift code button in the game and enter it. You will get one card of the top rank (SSSR), three pack tickets and 5,000 medals.</p><div class="code"><b>OHAKO</b><button type="button" id="copy">Copy</button></div><div class="row"><a class="btn go" href="../?lang=en&amp;s=oto">Take a look at the game</a></div><p class="tiny">Until March 31. Free, no sign-up. It is an unofficial fan-made game, not endorsed by the artists or labels. Song titles stay in Japanese.</p>',
+      copied: 'Copied'
+    }
+  };
+  var q = location.search, m = /[?&]lang=(ja|en)/.exec(q), L = m ? m[1] : (/^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en');
+  var pre = 'a', cur = '';
+  var $ = function (i) { return document.getElementById(i); };
+  // 日本の日付（YYYY-MM-DD）。手元の確かめの時だけ ?day= で日を替えられる
+  var day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (local) day = (/[?&]day=([\d-]{10})/.exec(q) || [])[1] || '2027-01-01';
+  var early = day < '2027-01-01', late = day > '2027-01-15';
+  function show(id) { ['s1', 's3'].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+  function img(c) { return 'img/nenga_' + c + (L === 'en' ? '_en' : '') + '.jpg'; }
+  function words() {
+    var t = T[L]; document.documentElement.lang = L; document.title = t.title;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (e) { var k = e.getAttribute('data-t'); if (t[k] != null) e.innerHTML = t[k]; });
+    $('title').src = $('peek').src = 'img/title' + (L === 'en' ? '_en' : '') + '.png'; $('title').alt = t.head; $('title').removeAttribute('height');
+    if (early) { document.querySelector('[data-t=h1]').innerHTML = t.wait; $('open').textContent = t.wait2; $('title').style.visibility = $('peek').style.visibility = 'hidden'; }
+    if (late) document.querySelector('[data-t=g0]').innerHTML = t.g1;
+    $('lang').textContent = t.lang; $('env').setAttribute('aria-label', t.open); $('gift').innerHTML = late ? t.gift2 : t.gift;
+    $('copy').addEventListener('click', copy); if (cur) card(cur, true);
+  }
+  function copy() {
+    var b = $('copy'), done = function () { b.textContent = T[L].copied; };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(late ? 'OHAKO' : 'OTOSHIDAMA').then(done, function () { }); return; }
+    var r = document.createRange(); r.selectNodeContents(document.querySelector('.code b')); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { if (document.execCommand('copy')) done(); } catch (e) { /* 選んだ状態のまま残るので、手で写せる */ }
+  }
+  function card(c, quiet) {
+    cur = c; var e = $('card'), src = img(c); e.alt = T[L].alt[c]; e.src = src; $('letter').innerHTML = T[L]['l' + c];
+    $('save').href = src; $('save').setAttribute('download', 'nengajo-2027.jpg');
+    if (!quiet) { show('s3'); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
+  }
+  var opened = false;
+  function open() {
+    if (opened || early) return; opened = true; $('env').classList.add('open'); if (pre) { new Image().src = img(pre); }
+    setTimeout(function () { card(pre); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 60 : 1500);
+  }
+  $('env').addEventListener('click', open); $('open').addEventListener('click', open);
+  $('lang').addEventListener('click', function () { L = L === 'ja' ? 'en' : 'ja'; words(); });
+  words();
+
+  // 花びらの粒（カードの絵と同じ、淡い紅・金）
+  var cv = $('snow'), x = cv.getContext('2d'), F = [], W, H, D = Math.min(2, window.devicePixelRatio || 1), COL = ['rgba(247,176,170,.55)', 'rgba(240,206,120,.55)', 'rgba(236,150,140,.42)'];
+  function size() { W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; x.setTransform(D, 0, 0, D, 0, 0); }
+  function mk(y) { return { x: Math.random() * W, y: y, r: 1.6 + Math.random() * 3.4, v: .25 + Math.random() * .55, p: Math.random() * 6.3, c: COL[Math.floor(Math.random() * 3)] }; }
+  size(); addEventListener('resize', size);
+  for (var i = 0; i < 26; i++) F.push(mk(Math.random() * H));
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) (function tick() {
+    x.clearRect(0, 0, W, H);
+    F.forEach(function (f, n) { f.y += f.v; f.p += .012; if (f.y > H + 8) F[n] = f = mk(-8); x.beginPath(); x.fillStyle = f.c; x.arc(f.x + Math.sin(f.p) * 14, f.y, f.r, 0, 6.3); x.fill(); });
+    requestAnimationFrame(tick);
+  })();
+})();
+</script>
+</body>
+</html>

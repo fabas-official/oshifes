@@ -52742,10 +52742,85 @@ window.CARDS = [
   "apple": "",
   "art": "",
   "ok": true
+ },
+ {
+  "id": "wk2653-1",
+  "no": 2084,
+  "set": "20a",
+  "title": "愛のFIRE",
+  "artist": "新浜レオン",
+  "year": 2026,
+  "kind": "flame",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "主題歌",
+   "2026年"
+  ],
+  "trait": "loud",
+  "trivia": "TVアニメ『名探偵コナン』のオープニングテーマ。2026年の日本レコード大賞で優秀作品賞に選ばれ、紅白でも歌う。",
+  "tags": [
+   "コナンOP",
+   "レコ大 優秀作品賞"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E6%84%9B%E3%81%AEfire/6783620460?i=6783620461&uo=4",
+  "yt": "",
+  "ok": true,
+  "wk": "2026-12-31"
+ },
+ {
+  "id": "wk2653-2",
+  "no": 2085,
+  "set": "20a",
+  "title": "革命道中 - On The Way",
+  "artist": "アイナ・ジ・エンド",
+  "year": 2025,
+  "kind": "flame",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "主題歌",
+   "2025年"
+  ],
+  "trait": "ichiban",
+  "trivia": "TVアニメ『ダンダダン』第2期のオープニングテーマ。アイナ・ジ・エンドは2026年の日本レコード大賞で最優秀歌唱賞に選ばれた。",
+  "tags": [
+   "ダンダダンOP",
+   "レコ大 最優秀歌唱賞"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E9%9D%A9%E5%91%BD%E9%81%93%E4%B8%AD-on-the-way/1821087726?i=1821087731&uo=4",
+  "yt": "",
+  "ok": true,
+  "wk": "2026-12-31"
+ },
+ {
+  "id": "wk2653-3",
+  "no": 2086,
+  "set": "20a",
+  "title": "運命さがし",
+  "artist": "マカロニえんぴつ",
+  "year": 2026,
+  "kind": "heart",
+  "rar": "SR",
+  "box": "phone",
+  "words": [
+   "2026年",
+   "4人組"
+  ],
+  "trait": "tori",
+  "trivia": "TikTok で「歌ってみた」が広がった曲。バンドは結成14周年で、この曲で紅白に初めて出場する。",
+  "tags": [
+   "TikTokで話題",
+   "紅白に初出場"
+  ],
+  "apple": "https://music.apple.com/jp/album/%E9%81%8B%E5%91%BD%E3%81%95%E3%81%8C%E3%81%97/6799944399?i=6799944400&uo=4",
+  "yt": "",
+  "ok": true,
+  "wk": "2026-12-31"
  }
 ];
-window.PACKS = [{"id": "sho", "name": "昭和の名曲", "short": "〜70年代", "ready": true, "count": 295, "col": ["#5a1410", "#b3261e", "#e8a33d"]}, {"id": "80a", "name": "80年代", "short": "80年代", "ready": true, "count": 320, "col": ["#2a2350", "#7b2c63", "#d9771f"]}, {"id": "90a", "name": "90年代", "short": "90年代", "ready": true, "count": 318, "col": ["#0f3d4a", "#1f6f8b", "#6a3fa0"]}, {"id": "00a", "name": "2000年代", "short": "2000年代", "ready": true, "count": 200, "col": ["#4a1030", "#c2416e", "#e8a33d"]}, {"id": "10a", "name": "2010年代", "short": "2010年代", "ready": true, "count": 153, "col": ["#102a2a", "#2f8f8f", "#7dffcf"]}, {"id": "20a", "name": "2020年代", "short": "2020年代", "ready": true, "count": 211, "col": ["#1a1040", "#6a3fd0", "#ff7ad9"]}, {"id": "ww", "name": "洋楽ヒット 〜90年代", "short": "洋楽〜90s", "ready": true, "count": 338, "col": ["#10281c", "#1d5a44", "#31507a"]}, {"id": "ww2", "name": "洋楽ヒット 2000年〜", "short": "洋楽2000〜", "ready": true, "count": 232, "col": ["#2e0b0b", "#7a1b2a", "#ffd60a"]}];
-window.WEEKLY = [{"week": "2026-W52", "added": "2026-12-24", "ids": ["wk2652-1", "wk2652-2", "wk2652-3"], "why": {"wk2652-1": "🏆 レコ大 優秀作品賞・🎤 紅白に出場", "wk2652-2": "🌱 レコ大 新人賞", "wk2652-3": "🌱 レコ大 新人賞"}, "why_en": {"wk2652-1": "🏆 Record Awards: Excellent Work · 🎤 Kohaku", "wk2652-2": "🌱 Record Awards: Best New Artist", "wk2652-3": "🌱 Record Awards: Best New Artist"}, "weekNote": "今週は、12/30のレコ大に出る3曲です（優秀作品賞1曲・新人賞2曲）", "weekNote_en": "This week: 3 songs performing at the Dec 30 Record Awards"}, {"week": "2026-W51", "added": "2026-12-17", "ids": ["wk2651-1", "wk2651-2", "wk2651-3"], "why": {"wk2651-1": "🏆 レコ大 優秀作品賞", "wk2651-2": "🏆 レコ大 優秀作品賞・🎤 紅白に初出場", "wk2651-3": "🌱 レコ大 新人賞"}, "why_en": {"wk2651-1": "🏆 Record Awards: Excellent Work", "wk2651-2": "🏆 Record Awards: Excellent Work · 🎤 First Kohaku", "wk2651-3": "🌱 Record Awards: Best New Artist"}, "weekNote": "今週は、12/30のレコ大で大賞や最優秀新人賞を争う3曲です", "weekNote_en": "This week: 3 songs in the running at the Dec 30 Record Awards"}, {"week": "2026-W50", "added": "2026-12-10", "ids": ["wk2650-1", "wk2650-2", "wk2650-3"], "why": {"wk2650-1": "🏆 レコ大 優秀作品賞・🎬 映画「スパイダーマン」日本版の主題歌", "wk2650-2": "🏆 レコ大 優秀作品賞・🎤 紅白に初出場", "wk2650-3": "🌱 レコ大 新人賞・🎤 デビュー8か月で紅白"}, "why_en": {"wk2650-1": "🏆 Record Awards: Excellent Work · 🎬 Spider-Man theme (Japan)", "wk2650-2": "🏆 Record Awards: Excellent Work · 🎤 First Kohaku", "wk2650-3": "🌱 Record Awards: Best New Artist · 🎤 Kohaku 8 months after debut"}, "weekNote": "今週は、日本レコード大賞で選ばれた3曲です", "weekNote_en": "This week: 3 songs honored at the 2026 Japan Record Awards"}];
+window.PACKS = [{"id": "sho", "name": "昭和の名曲", "short": "〜70年代", "ready": true, "count": 295, "col": ["#5a1410", "#b3261e", "#e8a33d"]}, {"id": "80a", "name": "80年代", "short": "80年代", "ready": true, "count": 320, "col": ["#2a2350", "#7b2c63", "#d9771f"]}, {"id": "90a", "name": "90年代", "short": "90年代", "ready": true, "count": 318, "col": ["#0f3d4a", "#1f6f8b", "#6a3fa0"]}, {"id": "00a", "name": "2000年代", "short": "2000年代", "ready": true, "count": 200, "col": ["#4a1030", "#c2416e", "#e8a33d"]}, {"id": "10a", "name": "2010年代", "short": "2010年代", "ready": true, "count": 153, "col": ["#102a2a", "#2f8f8f", "#7dffcf"]}, {"id": "20a", "name": "2020年代", "short": "2020年代", "ready": true, "count": 214, "col": ["#1a1040", "#6a3fd0", "#ff7ad9"]}, {"id": "ww", "name": "洋楽ヒット 〜90年代", "short": "洋楽〜90s", "ready": true, "count": 338, "col": ["#10281c", "#1d5a44", "#31507a"]}, {"id": "ww2", "name": "洋楽ヒット 2000年〜", "short": "洋楽2000〜", "ready": true, "count": 232, "col": ["#2e0b0b", "#7a1b2a", "#ffd60a"]}];
+window.WEEKLY = [{"week": "2026-W53", "added": "2026-12-31", "ids": ["wk2653-1", "wk2653-2", "wk2653-3"], "why": {"wk2653-1": "🏆 レコ大 優秀作品賞・🎤 紅白で歌う", "wk2653-2": "🎤 レコ大 最優秀歌唱賞（アイナ・ジ・エンド）", "wk2653-3": "🎤 紅白に初出場"}, "why_en": {"wk2653-1": "🏆 Record Awards: Excellent Work · 🎤 Kohaku", "wk2653-2": "🎤 Record Awards: Best Vocal Performance", "wk2653-3": "🎤 First-time Kohaku performer"}, "weekNote": "今週は、レコ大と紅白で話題の3曲です（優秀作品賞・最優秀歌唱賞・紅白初出場）", "weekNote_en": "This week: 3 songs from the Record Awards and Kohaku"}, {"week": "2026-W52", "added": "2026-12-24", "ids": ["wk2652-1", "wk2652-2", "wk2652-3"], "why": {"wk2652-1": "🏆 レコ大 優秀作品賞・🎤 紅白に出場", "wk2652-2": "🌱 レコ大 新人賞", "wk2652-3": "🌱 レコ大 新人賞"}, "why_en": {"wk2652-1": "🏆 Record Awards: Excellent Work · 🎤 Kohaku", "wk2652-2": "🌱 Record Awards: Best New Artist", "wk2652-3": "🌱 Record Awards: Best New Artist"}, "weekNote": "今週は、12/30のレコ大に出る3曲です（優秀作品賞1曲・新人賞2曲）", "weekNote_en": "This week: 3 songs performing at the Dec 30 Record Awards"}, {"week": "2026-W51", "added": "2026-12-17", "ids": ["wk2651-1", "wk2651-2", "wk2651-3"], "why": {"wk2651-1": "🏆 レコ大 優秀作品賞", "wk2651-2": "🏆 レコ大 優秀作品賞・🎤 紅白に初出場", "wk2651-3": "🌱 レコ大 新人賞"}, "why_en": {"wk2651-1": "🏆 Record Awards: Excellent Work", "wk2651-2": "🏆 Record Awards: Excellent Work · 🎤 First Kohaku", "wk2651-3": "🌱 Record Awards: Best New Artist"}, "weekNote": "今週は、12/30のレコ大で大賞や最優秀新人賞を争う3曲です", "weekNote_en": "This week: 3 songs in the running at the Dec 30 Record Awards"}, {"week": "2026-W50", "added": "2026-12-10", "ids": ["wk2650-1", "wk2650-2", "wk2650-3"], "why": {"wk2650-1": "🏆 レコ大 優秀作品賞・🎬 映画「スパイダーマン」日本版の主題歌", "wk2650-2": "🏆 レコ大 優秀作品賞・🎤 紅白に初出場", "wk2650-3": "🌱 レコ大 新人賞・🎤 デビュー8か月で紅白"}, "why_en": {"wk2650-1": "🏆 Record Awards: Excellent Work · 🎬 Spider-Man theme (Japan)", "wk2650-2": "🏆 Record Awards: Excellent Work · 🎤 First Kohaku", "wk2650-3": "🌱 Record Awards: Best New Artist · 🎤 Kohaku 8 months after debut"}, "weekNote": "今週は、日本レコード大賞で選ばれた3曲です", "weekNote_en": "This week: 3 songs honored at the 2026 Japan Record Awards"}];
 window.SEASONS = [{"id": "xm26", "kind": "xmas", "name": "クリスマス", "label": "クリスマス限定", "short": "クリスマス版", "year": "2026", "icon": "🎄", "start": "2026-12-01", "end": "2026-12-25", "word": "クリスマス", "bond": "聖夜", "no": "XM26", "ids": ["xm26-ww-019", "xm26-wwb-012", "xm26-00e-002", "xm26-80b-006", "xm26-00m-013", "xm26-90b-009", "xm26-00h-010", "xm26-90b-008", "xm26-80b-014", "xm26-00b-016", "xm26-90c-023", "xm26-wwg-030"]}, {"id": "ny27", "kind": "newyear", "name": "お正月", "label": "お正月限定", "short": "お正月版", "year": "2027", "icon": "🎍", "start": "2026-12-26", "end": "2027-01-07", "word": "お正月", "bond": "初春", "no": "NY27", "ids": ["ny27-80c-003", "ny27-80a-006", "ny27-00e-006", "ny27-wwg-006", "ny27-shod-031", "ny27-shoc-035"]}];
 window.SEASON_CARDS = [
  {
